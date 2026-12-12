@@ -11,3 +11,6 @@ AGENTS.md
 CLAUDE.md
 .claude/
 .vercel
+# Handover documents: they name the workspace path and the vault, so they stay local
+HANDOFF.md
+HANDOFF-*.md
