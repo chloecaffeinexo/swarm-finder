@@ -188,3 +188,15 @@ Pirate Face does not send an `Access-Control-Allow-Origin` header, so a browser 
 another domain cannot call it directly. The serverless function does the fan-out instead,
 which also means every visitor shares one cached copy of the OpenFace snapshot and the
 AI Seedbank table.
+
+## Known limitations
+
+- **Licence-gated magnets need a Pirate Face community key.** Pirate Face withholds the magnet
+  for some models behind a licence the client is asked to accept, the Gemma models being the ones
+  measured on 12 December 2026. Accepting needs a signed-in account, so the deployed site holds a
+  Pirate Face community API key in a Vercel environment variable, `PIRATEFACE_API_KEY`, never in
+  this repository and never in the page, and sends it only for a gated record. Without that
+  variable the tool still runs, and names the gate instead of showing the magnet.
+- **Discovery is bounded by what the searched sites publish.** A model Pirate Face holds that none
+  of the queried sources name for a given search will not appear at all. Every repository that does
+  appear is confirmed directly against Pirate Face, so nothing shown is wrongly labelled missing.

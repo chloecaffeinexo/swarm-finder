@@ -2,6 +2,17 @@
 
 Keep only the ten most recent entries. Move older entries to Backups/CHANGELOG-archive.md.
 
+## 2026-12-12 — Licence-gated magnets are released with a community key
+
+Pirate Face withholds the magnet for some models behind a licence it asks the client to accept,
+and agreeing needs a signed-in account: an anonymous `accept_terms=gemma` is answered 401 with
+"Sign in to accept the Gemma Terms of Use. Scripts send a Pirate Face community API key as
+Authorization: Bearer <key>". The deployed tool now reads `PIRATEFACE_API_KEY` from the
+environment, never from the repository or the page, and repeats a gated request with
+`accept_terms` and that key so the magnet is shown, noting the licence it was released under. With
+no key set the tool behaves as before, naming the gate. The README carries both this and the
+discovery limit under a Known limitations heading. Changed `lib/sources.mjs` and `README.md`.
+
 ## 2026-12-12 — Licence-gated Pirate Face records read as present
 
 Auditing the previous fix, nine of the seventeen models shown as not on Pirate Face for a
