@@ -1,0 +1,81 @@
+# Swarm Finder
+
+Check every open-weight torrent site for a model at once, and see where it is actually
+being seeded.
+
+The point of the project is the gap that was measured on 12 December 2026: the open-weight
+torrent sites do not share swarms with each other, because each one packs its own torrent.
+The same files, the same sha256 hashes, a different infohash, so seeders on one site do
+nothing for the other. Swarm Finder is the tool that makes that visible to a normal person
+with no filesystem to inspect and no tracker to scrape by hand.
+
+## What it does
+
+- One search box. Type a model name or a repository id.
+- Shows every site that has it, what each site reports, and what it actually has.
+- Reports seeders, leechers and a health band per site, where the site publishes them.
+- Marks a row **same swarm** only when its infohash is proven identical to the Pirate Face one.
+  Everything else is labelled **separate swarm**, because that is the honest answer.
+- Gives a copy button for the magnet, and a second one for a paste-ready block for a torrent
+  client, including the Pirate Face tracker URLs.
+- When a model is not on Pirate Face, links straight to the submission page with the repository
+  prefilled.
+
+Pirate Face is listed first, always, and the copy buttons default to its magnet. That is a
+deliberate editorial choice: it has the largest seeded catalogue, it verifies every file
+against Hugging Face, and, uniquely, other sites are built on top of its swarms rather than
+alongside them.
+
+## Sites queried, and how
+
+| Site | Method | Seeder counts |
+|---|---|---|
+| Pirate Face | `/api/catalog/search` then `/api/torrents?repo=` per hit | yes |
+| OpenFace | full JSONL snapshot at `/api/v1/snapshot/catalog.jsonl` | yes, per model |
+| AI Seedbank | server-rendered catalogue table at `/models` | no, filled in client side by that site |
+| drforbin.ai | index page, magnets in `data-copy` attributes | no |
+
+Not queried, and the reason is printed in the page's own footnote so nobody wonders:
+
+- **modelregistry.io**: the listing is rendered in the browser and the page source carries no
+  magnet or infohash.
+- **ModelSwarm**: publishes Pirate Face magnets unchanged, so it shares the Pirate Face swarm
+  rather than being a separate place to look.
+- **LibreAGI**: private tracker, members only, so its torrents cannot be joined from outside.
+
+Nothing here invents a number. Where a site does not publish seeder counts, the UI says
+"not published" rather than showing a zero.
+
+## Running it
+
+```bash
+npm start          # http://127.0.0.1:8787
+```
+
+No dependencies. Node 20 or newer. `server.js` serves the static page and the same handler
+Vercel runs as a function, so local and deployed behaviour match.
+
+## Deploying
+
+The layout is already Vercel-shaped: `api/search.js` becomes the function at `/api/search`,
+`index.html` is the static front end, and `vercel.json` sets clean URLs.
+
+```bash
+npx vercel deploy
+```
+
+## Layout
+
+```
+api/search.js     the serverless endpoint, also used by the local server
+lib/sources.mjs   one function per site, plus the assembly and ranking
+server.js         local dev server
+index.html        the page, no build step and no framework
+```
+
+## Why the server and not just the browser
+
+Pirate Face does not send an `Access-Control-Allow-Origin` header, so a browser page on
+another domain cannot call it directly. The serverless function does the fan-out instead,
+which also means every visitor shares one cached copy of the OpenFace snapshot and the
+AI Seedbank table.

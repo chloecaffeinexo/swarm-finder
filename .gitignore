@@ -1,0 +1,12 @@
+Backups/
+.env
+.env.*
+*.pem
+node_modules/
+__pycache__/
+.DS_Store
+
+# Local agent scaffolding for this workspace, not part of the published project
+AGENTS.md
+CLAUDE.md
+.claude/

@@ -1,0 +1,36 @@
+// Local dev server. Serves the static page and the same /api handler Vercel runs,
+// so what is tested here is what gets deployed.
+import http from 'node:http';
+import { readFile } from 'node:fs/promises';
+import { fileURLToPath } from 'node:url';
+import path from 'node:path';
+import handler from './api/search.js';
+
+const here = path.dirname(fileURLToPath(import.meta.url));
+const PORT = Number(process.env.PORT || 8787);
+const TYPES = { '.html': 'text/html; charset=utf-8', '.css': 'text/css', '.js': 'text/javascript', '.svg': 'image/svg+xml' };
+
+const server = http.createServer(async (req, res) => {
+  const url = new URL(req.url, `http://${req.headers.host}`);
+  if (url.pathname === '/api/search') {
+    await handler(req, res);
+    return;
+  }
+  const rel = url.pathname === '/' ? '/index.html' : url.pathname;
+  const file = path.join(here, path.normalize(rel).replace(/^(\.\.[/\\])+/, ''));
+  if (!file.startsWith(here)) { res.statusCode = 403; res.end('forbidden'); return; }
+  try {
+    const body = await readFile(file);
+    res.statusCode = 200;
+    res.setHeader('content-type', TYPES[path.extname(file)] || 'application/octet-stream');
+    res.end(body);
+  } catch {
+    res.statusCode = 404;
+    res.setHeader('content-type', 'text/plain');
+    res.end('not found');
+  }
+});
+
+server.listen(PORT, '127.0.0.1', () => {
+  console.log(`Swarm Finder running at http://127.0.0.1:${PORT}`);
+});

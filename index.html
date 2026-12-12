@@ -1,0 +1,288 @@
+<!doctype html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Swarm Finder - where open weights are actually seeded</title>
+<meta name="description" content="Check every open-weight torrent site for a model at once, see which swarms have seeders, and copy the settings straight into your torrent client.">
+<style>
+  :root {
+    --bg: #0d0f14;
+    --card: #161a22;
+    --card-2: #1d222c;
+    --line: #2c3440;
+    --fg: #f2f5f8;
+    --dim: #a9b4c2;
+    --pf: #2f9e6b;
+    --pf-soft: #173324;
+    --warn: #d9a441;
+    --bad: #d9614a;
+    --accent: #6ea8fe;
+    --radius: 12px;
+  }
+  * { box-sizing: border-box; }
+  html { font-size: 18px; }
+  body {
+    margin: 0; background: var(--bg); color: var(--fg);
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    font-size: 1rem; line-height: 1.55;
+  }
+  .wrap { max-width: 1100px; margin: 0 auto; padding: 1.5rem 1.25rem 4rem; }
+  header h1 { font-size: 2rem; margin: 0 0 .35rem; letter-spacing: -.01em; }
+  header p.lede { color: var(--dim); margin: 0 0 1.25rem; max-width: 62ch; }
+  form.search { display: flex; gap: .6rem; flex-wrap: wrap; margin-bottom: .75rem; }
+  input[type=search] {
+    flex: 1 1 22rem; min-height: 3rem; padding: .6rem .9rem; font-size: 1.05rem;
+    color: var(--fg); background: var(--card); border: 2px solid var(--line); border-radius: var(--radius);
+  }
+  input[type=search]:focus-visible, button:focus-visible, a:focus-visible {
+    outline: 3px solid var(--accent); outline-offset: 2px;
+  }
+  button {
+    min-height: 3rem; padding: .6rem 1.1rem; font-size: 1rem; font-weight: 600;
+    color: #0b0d11; background: var(--accent); border: 0; border-radius: var(--radius); cursor: pointer;
+  }
+  button.ghost { background: var(--card-2); color: var(--fg); border: 2px solid var(--line); }
+  .hint { color: var(--dim); font-size: .9rem; }
+  .status { min-height: 1.5rem; color: var(--dim); margin: .75rem 0 1rem; }
+  .card {
+    background: var(--card); border: 1px solid var(--line); border-radius: var(--radius);
+    padding: 1rem 1.1rem; margin-bottom: 1rem;
+  }
+  .card.pf-listed { border-left: 6px solid var(--pf); }
+  .card h2 { font-size: 1.25rem; margin: 0 0 .3rem; word-break: break-word; }
+  .meta { color: var(--dim); font-size: .92rem; margin: 0 0 .9rem; }
+  .badge {
+    display: inline-block; padding: .15rem .5rem; border-radius: 999px; font-size: .8rem;
+    font-weight: 700; letter-spacing: .02em; text-transform: uppercase; margin-right: .4rem;
+  }
+  .badge.pf { background: var(--pf-soft); color: #6ee7a8; border: 1px solid var(--pf); }
+  .badge.warn { background: #33290f; color: var(--warn); border: 1px solid var(--warn); }
+  .badge.bad { background: #331712; color: #ff9d8a; border: 1px solid var(--bad); }
+  .badge.info { background: #14243a; color: #9ec5ff; border: 1px solid #2e4c78; }
+  table { width: 100%; border-collapse: collapse; }
+  th, td { text-align: left; padding: .55rem .5rem; border-top: 1px solid var(--line); vertical-align: top; }
+  thead th { border-top: 0; color: var(--dim); font-size: .82rem; text-transform: uppercase; letter-spacing: .04em; }
+  tr.pf td { background: var(--pf-soft); }
+  td.site { font-weight: 700; white-space: nowrap; }
+  .num { font-variant-numeric: tabular-nums; }
+  .note { color: var(--dim); font-size: .87rem; }
+  .health { font-weight: 700; }
+  .health.immortal, .health.healthy { color: #6ee7a8; }
+  .health.vulnerable { color: var(--warn); }
+  .health.endangered, .health.dead { color: #ff9d8a; }
+  .health.unknown { color: var(--dim); }
+  .actions { display: flex; gap: .5rem; flex-wrap: wrap; margin-top: .9rem; }
+  .actions button, .actions a.btn {
+    min-height: 2.6rem; padding: .5rem .85rem; font-size: .95rem; border-radius: 10px;
+    display: inline-flex; align-items: center; text-decoration: none;
+  }
+  a.btn { background: var(--card-2); color: var(--fg); border: 2px solid var(--line); font-weight: 600; }
+  details { margin-top: .8rem; }
+  summary { cursor: pointer; color: var(--dim); font-size: .9rem; }
+  pre {
+    background: #0a0c10; border: 1px solid var(--line); border-radius: 10px; padding: .75rem;
+    overflow-x: auto; font-size: .85rem; color: #d8e2ee; white-space: pre-wrap; word-break: break-all;
+  }
+  footer { color: var(--dim); font-size: .88rem; border-top: 1px solid var(--line); margin-top: 2rem; padding-top: 1rem; }
+  footer ul { padding-left: 1.1rem; }
+  .empty { color: var(--dim); }
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <h1>Swarm Finder</h1>
+  <p class="lede">
+    Type a model name. This checks every open-weight torrent site at once and shows where it is
+    actually seeded, how healthy each swarm is, and what to paste into your torrent client.
+    Pirate Face is listed first because it is the site the others should be matching.
+  </p>
+  <form class="search" id="f">
+    <input type="search" id="q" name="q" placeholder="e.g. Qwen3.8-27B-GGUF" autocomplete="off" aria-label="Model name">
+    <button type="submit">Search swarms</button>
+    <button type="button" class="ghost" id="demo">Try an example</button>
+  </form>
+  <p class="hint">Sites checked: Pirate Face, OpenFace, AI Seedbank, drforbin.ai. Seeder counts are shown only where a site publishes them.</p>
+  <p class="status" id="status" role="status" aria-live="polite"></p>
+</header>
+
+<main id="out"></main>
+
+<footer>
+  <p><strong>How to read this.</strong> A swarm only helps you when its infohash matches another site's.
+  If two sites pack the same files differently they get separate swarms, and seeders on one do nothing for the other.
+  Rows marked <span class="badge pf">same swarm</span> are shared with Pirate Face.</p>
+  <p><strong>Why Pirate Face first.</strong> It has the largest seeded catalogue, verifies every file against
+  Hugging Face, and runs a tracker plus DHT discovery. If a model you want is not listed there, ask for it:</p>
+  <p><a href="https://pirateface.co/submit" rel="noopener">pirateface.co/submit</a></p>
+  <p class="note" id="gaps"></p>
+</footer>
+</div>
+
+<script>
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const bytes = (n) => {
+  if (!n && n !== 0) return 'unknown size';
+  const u = ['B','KB','MB','GB','TB'];
+  let i = 0, v = Number(n);
+  while (v >= 1024 && i < u.length - 1) { v /= 1024; i++; }
+  return `${v.toFixed(v < 10 && i > 0 ? 1 : 0)} ${u[i]}`;
+};
+const SITE_LABEL = {
+  pirateface: 'Pirate Face', openface: 'OpenFace', aiseedbank: 'AI Seedbank', drforbin: 'drforbin.ai'
+};
+const SITE_URL = {
+  pirateface: 'https://pirateface.co', openface: 'https://openface.co',
+  aiseedbank: 'https://aiseedbank.org', drforbin: 'https://drforbin.ai'
+};
+const health = (n) => {
+  if (typeof n !== 'number') return { label: 'not published', cls: 'unknown' };
+  if (n <= 0) return { label: 'dead', cls: 'dead' };
+  if (n < 3) return { label: 'endangered', cls: 'endangered' };
+  if (n < 5) return { label: 'vulnerable', cls: 'vulnerable' };
+  if (n < 10) return { label: 'healthy', cls: 'healthy' };
+  return { label: 'immortal', cls: 'immortal' };
+};
+
+function magnetRow(s) {
+  const h = health(s.seeders);
+  const seederText = typeof s.seeders === 'number' ? s.seeders : 'not published';
+  const leechText = typeof s.leechers === 'number' ? s.leechers : '-';
+  const badges = [];
+  if (s.site === 'pirateface') badges.push('<span class="badge pf">standard</span>');
+  if (s.pfCompatible && s.site !== 'pirateface') badges.push('<span class="badge pf">same swarm</span>');
+  if (s.site !== 'pirateface' && s.infohash && !s.pfCompatible) badges.push('<span class="badge warn">separate swarm</span>');
+  if (s.site === 'pirateface' && !s.listed) badges.push('<span class="badge warn">not listed yet</span>');
+  const files = s.fileCount ? `${s.fileCount} files` : '';
+  return `<tr class="${s.site === 'pirateface' ? 'pf' : ''}">
+    <td class="site">${esc(SITE_LABEL[s.site] || s.site)}<div>${badges.join('')}</div></td>
+    <td class="num">${esc(seederText)}<div class="note">seeders</div></td>
+    <td class="num">${esc(leechText)}<div class="note">leechers</div></td>
+    <td class="health ${h.cls}">${esc(h.label)}</td>
+    <td>${files ? `<div class="note">${esc(files)}</div>` : ''}
+      ${s.note ? `<div class="note">${esc(s.note)}</div>` : ''}
+      ${s.infohash ? `<div class="note">infohash ${esc(s.infohash.slice(0, 12))}...</div>` : ''}</td>
+    <td>${s.magnet ? `<button class="ghost copy" data-magnet="${esc(s.magnet)}">Copy magnet</button>` : '<span class="note">no magnet</span>'}</td>
+  </tr>`;
+}
+
+function card(r) {
+  const pf = r.sites.find((s) => s.site === 'pirateface');
+  const pfListed = pf && pf.listed;
+  const pfMagnet = pfListed ? pf.magnet : null;
+  const clientText = pfMagnet
+    ? `# ${r.repo}\n# Paste into qBittorrent, Transmission, Deluge, FrostByte or any BitTorrent client.\n${pfMagnet}\n\n# Extra tracker entries if your client asks for them:\nudp://tracker.pirateface.co:6969/announce\nhttp://tracker.pirateface.co:6969/announce`
+    : '';
+  const others = r.sites.filter((s) => s.site !== 'pirateface');
+  const anyElsewhere = others.some((s) => s.listed);
+  return `<section class="card ${pfListed ? 'pf-listed' : ''}">
+    <h2>${esc(r.repo)}</h2>
+    <p class="meta">
+      ${r.license ? `licence ${esc(r.license)}` : 'licence unknown'} ·
+      ${esc(bytes(r.sizeBytes))} ·
+      ${pfListed
+        ? `<span class="badge pf">on Pirate Face</span>`
+        : `<span class="badge warn">not on Pirate Face</span>`}
+      ${!pfListed && anyElsewhere ? `<span class="badge info">available elsewhere</span>` : ''}
+    </p>
+    <table>
+      <thead><tr><th>Site</th><th>Seeders</th><th>Leechers</th><th>Health</th><th>Notes</th><th>Get it</th></tr></thead>
+      <tbody>${r.sites.map(magnetRow).join('')}</tbody>
+    </table>
+    <div class="actions">
+      ${pfListed
+        ? `<button class="copy" data-magnet="${esc(pfMagnet)}">Copy Pirate Face magnet</button>
+           <button class="ghost copy" data-magnet="${esc(clientText)}">Copy client settings</button>`
+        : `<a class="btn" href="https://pirateface.co/submit?repo=${encodeURIComponent(r.repo)}" rel="noopener">Ask Pirate Face to list it</a>`}
+      ${pf ? `<a class="btn" href="${esc(pf.url)}" rel="noopener">Open on Pirate Face</a>` : ''}
+      <a class="btn" href="https://huggingface.co/${esc(r.repo)}" rel="noopener">Hugging Face page</a>
+    </div>
+    ${!pfListed && anyElsewhere ? `<p class="note" style="margin-top:.8rem">Pirate Face does not have this swarm.
+      A listing there needs a magnet, a pinned revision and matching file hashes, which the site checks against Hugging Face
+      before it goes live.</p>` : ''}
+  </section>`;
+}
+
+function indexOnly(list) {
+  if (!list.length) return '';
+  return `<section class="card">
+    <h2>Index-only listings</h2>
+    <p class="meta">These sites list a magnet that could not be matched to a repository id, so they are shown on their own.</p>
+    <table><thead><tr><th>Listing</th><th>Site</th><th>Seeders</th><th>Get it</th></tr></thead><tbody>
+    ${list.map((g) => g.sites.map((s) => `<tr>
+      <td>${esc(g.title || 'untitled')}<div class="note">infohash ${esc((s.infohash || '').slice(0, 12))}...</div></td>
+      <td class="site">${esc(SITE_LABEL[s.site] || s.site)}</td>
+      <td class="num">${typeof s.seeders === 'number' ? s.seeders : 'not published'}</td>
+      <td><button class="ghost copy" data-magnet="${esc(s.magnet)}">Copy magnet</button></td>
+    </tr>`).join('')).join('')}
+    </tbody></table>
+  </section>`;
+}
+
+function render(data) {
+  const out = document.getElementById('out');
+  if (!data.results.length && !data.indexOnly.length) {
+    out.innerHTML = `<p class="empty">Nothing found across the sources checked. Try a shorter name, or the repository id as it appears on Hugging Face (owner/name).</p>`
+      + gaps(data.gaps);
+    return;
+  }
+  out.innerHTML = data.results.map(card).join('') + indexOnly(data.indexOnly) + gaps(data.gaps);
+}
+
+function gaps(list) {
+  if (!list || !list.length) return '';
+  return `<details><summary>Sources not queried and why</summary><ul>`
+    + list.map((g) => `<li><strong>${esc(g.site)}</strong>: ${esc(g.reason)}</li>`).join('')
+    + `</ul></details>`;
+}
+
+async function run(q) {
+  const status = document.getElementById('status');
+  status.textContent = `Checking every site for "${q}"...`;
+  document.getElementById('out').innerHTML = '';
+  try {
+    const res = await fetch(`/api/search?q=${encodeURIComponent(q)}`);
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || res.statusText);
+    const live = data.results.filter((r) => r.onPirateFace).length;
+    status.textContent = `${data.results.length} repositories, ${live} of them live on Pirate Face. Data read `
+      + `${new Date(data.generatedAt).toLocaleString('en-AU')}.`;
+    render(data);
+    const u = new URL(location.href);
+    u.searchParams.set('q', q);
+    history.replaceState(null, '', u);
+  } catch (err) {
+    status.textContent = `Lookup failed: ${err.message}`;
+  }
+}
+
+document.getElementById('f').addEventListener('submit', (e) => {
+  e.preventDefault();
+  const q = document.getElementById('q').value.trim();
+  if (q) run(q);
+});
+document.getElementById('demo').addEventListener('click', () => {
+  document.getElementById('q').value = 'Qwen3-0.6B';
+  run('Qwen3-0.6B');
+});
+document.addEventListener('click', async (e) => {
+  const btn = e.target.closest('button.copy');
+  if (!btn) return;
+  const text = btn.getAttribute('data-magnet');
+  try { await navigator.clipboard.writeText(text); }
+  catch {
+    const ta = document.createElement('textarea');
+    ta.value = text; document.body.appendChild(ta); ta.select();
+    document.execCommand('copy'); ta.remove();
+  }
+  const old = btn.textContent;
+  btn.textContent = 'Copied';
+  setTimeout(() => { btn.textContent = old; }, 1200);
+});
+
+const initial = new URL(location.href).searchParams.get('q');
+if (initial) { document.getElementById('q').value = initial; run(initial); }
+</script>
+</body>
+</html>
