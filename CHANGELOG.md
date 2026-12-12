@@ -6,7 +6,8 @@ Keep only the ten most recent entries. Move older entries to Backups/CHANGELOG-a
 
 OpenFace's snapshot is about 7 MB and it was serving it at roughly 46 KB/s, which pushed a single
 search past two minutes and left the page spinning on "Checking every site". Rows are now held for
-an hour and served immediately even when stale, with the refresh running behind the response. Only
+an hour and served immediately even when stale, with the refresh running behind the response and
+allowed three minutes, because OpenFace has been serving the file at around 70 KB/s. Only
 the first search on a cold instance waits at all, and only five seconds; if the snapshot has not
 arrived by then that search runs without OpenFace, says so in the status line, and the next search
 on the same instance has it. Measured three searches in a row at 5.9s then 2.2s and 3.3s, against
