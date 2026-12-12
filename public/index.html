@@ -36,17 +36,22 @@
     --caution: #e0c07a;
   }
   html[data-theme="light"] {
+    /* Taken verbatim from qcai-dev-site/brand/STYLE-GUIDE.md so the light theme matches
+       dev.qcai.uk exactly: parchment paper, ink text, bronze accents. Measured on #f4ecd8:
+       body 16.00:1, muted 8.14:1, links 5.34:1, alert 10.10:1, caution 7.30:1. */
     --paper: #f4ecd8;
     --card: #f8f2e3;
     --fg: #14110b;
     --muted: #4d4433;
     --gold: #7d5a0f;
+    /* The midtone is for the dither only, never text. On parchment it is 2.0:1, which is
+       why the ornament reads as dark bronze ink rather than as a wash. */
     --gold-deep: #c9a24a;
     --line: rgba(20, 17, 11, 0.28);
     --on-gold: #fffaf0;
     --scan: rgba(20, 17, 11, .07);
     --grain: 0.12;
-    /* Deeper bronzes do the same job on parchment: alert 10.1:1, caution 7.3:1. */
+    /* Deeper bronzes do the same job on parchment as the pale tints do on black. */
     --alert: #4a3303;
     --caution: #664605;
   }
@@ -277,6 +282,7 @@
     <div id="gaps"></div>
     <p class="credit">
       Built by Chloe. &middot; <a href="https://dev.qcai.uk" rel="noopener">dev.qcai.uk</a>
+      &middot; <a href="https://github.com/chloecaffeinexo/swarm-finder" rel="noopener">Source on GitHub</a>
       <span class="titles">Developer &middot; Accessibility Advocate &middot; Sovereign Apostle</span>
     </p>
   </footer>
@@ -475,9 +481,10 @@ document.addEventListener('click', async (e) => {
   setTimeout(() => { btn.textContent = old; }, 1200);
 });
 
-// Masthead ornament: an elliptical glow with retro bands and scattered node dots, dithered
-// with the 8x8 ordered Bayer matrix in the three-tone palette. It is faded away from the
-// text column with a wide smoothstep so no hard dither edge ever appears.
+// Masthead ornament: the swarm itself, drawn literally. Peers are nodes and the links between
+// them are the pieces moving around, which is where the word swarm comes from. Node positions
+// come from a fixed seed so the composition is stable across redraws; the whole thing is
+// splatted into a value field and then dithered with the 8x8 ordered Bayer matrix.
 (function ornament() {
   const B = [0,32,8,40,2,34,10,42,48,16,56,24,50,18,58,26,12,44,4,36,14,46,6,38,60,28,52,20,62,30,54,22,
              3,35,11,43,1,33,9,41,51,19,59,27,49,17,57,25,15,47,7,39,13,45,5,37,63,31,55,23,61,29,53,21]
@@ -485,46 +492,140 @@ document.addEventListener('click', async (e) => {
   const cv = document.getElementById('ornament');
   if (!cv) return;
   const px = 3;
+
+  // Tiny deterministic PRNG, so the swarm is the same every time the page loads or resizes.
+  function mulberry32(a) {
+    return function () {
+      a |= 0; a = a + 0x6D2B79F5 | 0;
+      let t = Math.imul(a ^ a >>> 15, 1 | a);
+      t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+      return ((t ^ t >>> 14) >>> 0) / 4294967296;
+    };
+  }
+  const rnd = mulberry32(20261212);
+  const bell = (mean, spread) => mean + (rnd() + rnd() + rnd() - 1.5) * spread;
+
+  // Peers, gathered into one dense core with a looser arm trailing off, and a few of them
+  // brighter than the rest: a swarm has heavy seeders and near-abandoned peers.
+  const nodes = [];
+  for (let i = 0; i < 30; i++) {
+    const inCore = i % 4 !== 0;
+    nodes.push({
+      x: inCore ? bell(.56, .30) : bell(.86, .18),
+      y: inCore ? bell(.44, .30) : bell(.66, .22),
+      r: .020 + rnd() * .026,
+      w: .5 + rnd() * .5,
+    });
+  }
+  // Links: each peer joins its three nearest neighbours, then a minimum spanning tree is laid
+  // over the top. The tree is the point: it guarantees one connected swarm with a few long
+  // backbone links running between the dense clusters, instead of unlinked islands.
+  const edges = [];
+  const seen = new Set();
+  const addEdge = (i, j, weight) => {
+    const key = i < j ? i + ':' + j : j + ':' + i;
+    if (seen.has(key)) return;
+    seen.add(key);
+    edges.push({ a: i, b: j, weight });
+  };
+  const gap = (i, j) => {
+    const n = nodes[i], m = nodes[j];
+    return (m.x - n.x) * (m.x - n.x) + (m.y - n.y) * (m.y - n.y) * 1.4;
+  };
+  nodes.forEach((n, i) => {
+    nodes
+      .map((m, j) => ({ j, d: gap(i, j) }))
+      .filter((o) => o.j !== i)
+      .sort((a, b) => a.d - b.d)
+      .slice(0, 3)
+      .forEach((o) => addEdge(i, o.j, .30));
+  });
+  // Prim's algorithm, trivial at thirty nodes, and it guarantees global connectivity.
+  const inTree = new Set([0]);
+  while (inTree.size < nodes.length) {
+    let best = null;
+    for (const i of inTree) {
+      for (let j = 0; j < nodes.length; j++) {
+        if (inTree.has(j)) continue;
+        const d = gap(i, j);
+        if (!best || d < best.d) best = { i, j, d };
+      }
+    }
+    if (!best) break;
+    inTree.add(best.j);
+    addEdge(best.i, best.j, .20);
+  }
+
   function draw() {
     const rect = cv.getBoundingClientRect();
     if (rect.width < 20 || rect.height < 20) return;
-    // Palette and theme come from the CSS custom properties, so the ornament follows the
-    // day/night toggle with nothing hardcoded here. In light mode the tone curve inverts,
-    // which is what makes the glow read as dark bronze ink on parchment.
+    // The palette comes from the CSS custom properties, so the art follows the day/night
+    // toggle with nothing hardcoded here. Bright becomes the strongest ink in both themes.
     const cs = getComputedStyle(document.documentElement);
     const rgbOf = (name) => {
-      const v = cs.getPropertyValue(name).trim();
-      const n = parseInt(v.slice(1), 16);
+      const n = parseInt(cs.getPropertyValue(name).trim().slice(1), 16);
       return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
     };
     const PAL = [rgbOf('--paper'), rgbOf('--gold-deep'), rgbOf('--gold')];
-    const light = document.documentElement.getAttribute('data-theme') === 'light';
     const cw = Math.round(rect.width / px), ch = Math.round(rect.height / px);
     cv.width = cw; cv.height = ch;
     cv.style.imageRendering = 'pixelated';
+
+    const field = new Float32Array(cw * ch);
+    const blob = (cx, cy, r, amp, sharp) => {
+      const x0 = Math.max(0, Math.floor(cx - r)), x1 = Math.min(cw - 1, Math.ceil(cx + r));
+      const y0 = Math.max(0, Math.floor(cy - r)), y1 = Math.min(ch - 1, Math.ceil(cy + r));
+      for (let y = y0; y <= y1; y++) {
+        for (let x = x0; x <= x1; x++) {
+          const dx = x - cx, dy = y - cy, d2 = dx * dx + dy * dy;
+          if (d2 > r * r) continue;
+          field[y * cw + x] += amp * Math.pow(1 - Math.sqrt(d2) / r, sharp);
+        }
+      }
+    };
+    const pos = nodes.map((n) => ({ x: n.x * cw, y: n.y * ch, r: n.r * cw, w: n.w }));
+    const nodeR = Math.max(2.2, cw * .015);
+    // Links first, slightly softened where they meet a peer so the joins stay readable.
+    for (const e of edges) {
+      const A = pos[e.a], Bn = pos[e.b];
+      const dx = Bn.x - A.x, dy = Bn.y - A.y;
+      const steps = Math.max(2, Math.ceil(Math.hypot(dx, dy) * 1.5));
+      for (let s = 0; s <= steps; s++) {
+        const t = s / steps;
+        blob(A.x + dx * t, A.y + dy * t, 1.7, e.weight * (.6 + .4 * Math.sin(Math.PI * t)), 1.6);
+      }
+    }
+    // Peers on top of the links: a soft halo, then a bright core.
+    for (const p of pos) {
+      const r = nodeR * (.55 + p.w * .9);
+      blob(p.x, p.y, r * 1.9, .30 * p.w, 2.4);
+      blob(p.x, p.y, r * .65, .90 * p.w, 1.1);
+    }
+    // Fade away from the text column and dissolve at the top and bottom edges, with ramps
+    // wide enough that no hard dither edge appears.
+    for (let y = 0; y < ch; y++) {
+      const ny = y / ch;
+      const kv = Math.min(1, ny / .12) * Math.min(1, (1 - ny) / .30);
+      for (let x = 0; x < cw; x++) {
+        const i = y * cw + x;
+        if (!field[i]) continue;
+        const nx = x / cw;
+        let k = Math.max(0, Math.min(1, (nx - .04) / .34));
+        k = k * k * (3 - 2 * k);
+        field[i] *= k * kv;
+      }
+    }
+
     const ctx = cv.getContext('2d');
     const img = ctx.createImageData(cw, ch);
     for (let y = 0; y < ch; y++) {
       for (let x = 0; x < cw; x++) {
-        const nx = x / cw, ny = y / ch;
-        const gx = (nx - .85) * 1.5, gy = ny - 1.05;
-        const r = Math.sqrt(gx * gx + gy * gy);
-        let v = Math.pow(Math.max(0, 1 - r / .95), 1.6) * 1.15;
-        const band = ((y * px) % 40) < (6 + ny * 18) ? 0 : 1;
-        v *= .35 + .65 * band;
-        const seed = Math.sin(x * 12.9898 + y * 78.233) * 43758.5453;
-        if (seed - Math.floor(seed) > .9955) v += .5;
-        const k = Math.max(0, Math.min(1, (nx - .02) / .45));
-        v *= k * k * (3 - 2 * k);
-        // dissolve at the top and the bottom so the art never ends in a hard line
-        v *= Math.min(1, ny / .12) * Math.min(1, (1 - ny) / .35);
-        let vv = Math.max(0, Math.min(1, v));
-        if (light) vv = 1 - vv;
-        const t = vv * 2;
+        const i = y * cw + x;
+        const t = Math.max(0, Math.min(1, field[i])) * 2;
         let lvl = Math.floor(t);
         if (t - lvl > B[(y & 7) * 8 + (x & 7)]) lvl++;
         const c = PAL[Math.min(2, lvl)];
-        const o = (y * cw + x) * 4;
+        const o = i * 4;
         img.data[o] = c[0]; img.data[o + 1] = c[1]; img.data[o + 2] = c[2]; img.data[o + 3] = 255;
       }
     }
@@ -540,14 +641,19 @@ document.addEventListener('click', async (e) => {
 // and the ornament redrawn so the dither re-tones for the new palette.
 (function theme() {
   const btn = document.getElementById('themeBtn');
+  const meta = document.querySelector('meta[name=theme-color]');
+  const syncMeta = () => {
+    if (meta) meta.setAttribute('content',
+      document.documentElement.getAttribute('data-theme') === 'light' ? '#f4ecd8' : '#0a0908');
+  };
+  syncMeta(); // a returning visitor may already be on the light theme
   if (!btn) return;
   btn.addEventListener('click', () => {
     const root = document.documentElement;
     const next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
     root.setAttribute('data-theme', next);
     try { localStorage.setItem('theme', next); } catch (e) { /* private mode */ }
-    const meta = document.querySelector('meta[name=theme-color]');
-    if (meta) meta.setAttribute('content', next === 'light' ? '#f4ecd8' : '#0a0908');
+    syncMeta();
     if (window.__drawOrnament) window.__drawOrnament();
   });
 })();

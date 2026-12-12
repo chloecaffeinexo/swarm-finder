@@ -36,9 +36,17 @@ alongside them.
 
 The page uses Chloe's signature style, defined in `qcai-dev-site/brand/STYLE-GUIDE.md`: black
 and gold, Big Shoulders Display with a cream-over-gold heading, JetBrains Mono labels, square
-corners, CRT scanlines, film grain, and a dithered masthead ornament drawn with the same 8x8
-ordered Bayer engine. The ornament has its own grid column, so it cannot sit under the text at
-any width.
+corners, CRT scanlines, film grain, and a dithered gold rule. The light theme takes the guide's
+values verbatim, so it matches dev.qcai.uk exactly: parchment `#f4ecd8`, ink text and bronze
+accents.
+
+The masthead ornament is the swarm drawn literally: thirty peers as nodes, each linked to its
+three nearest neighbours, plus a minimum spanning tree so the whole set is genuinely one
+connected swarm with long backbone links between the dense clusters. It is built with the same
+8x8 ordered Bayer engine, from a fixed seed so it is identical on every load, in a grid column
+of its own so it cannot sit under text at any width.
+
+The footer links back to this repository and to dev.qcai.uk.
 
 ## Sites queried, and how
 
