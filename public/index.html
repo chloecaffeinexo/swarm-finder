@@ -543,9 +543,9 @@ document.addEventListener('click', async (e) => {
     const n = nodes[i], m = nodes[j];
     return (m.x - n.x) * (m.x - n.x) + (m.y - n.y) * (m.y - n.y) * 1.4;
   };
-  // Spokes: every peer links to the hub. Dimmer than the mesh, so the spokes read as the
-  // structure underneath and the peer-to-peer links sit on top of them.
-  for (let i = 1; i < nodes.length; i++) addEdge(0, i, .15);
+  // Spokes: every peer links to the hub. These carry the shape, so they are brightest at the
+  // hub and fade slightly outwards, the reverse of the mesh.
+  for (let i = 1; i < nodes.length; i++) addEdge(0, i, .22);
   // Mesh: peers also join their two nearest neighbours, which is what makes it read as a swarm
   // rather than as a plain star. The hub is excluded so the spokes stay clean.
   nodes.forEach((n, i) => {
@@ -594,13 +594,25 @@ document.addEventListener('click', async (e) => {
       const steps = Math.max(2, Math.ceil(Math.hypot(dx, dy) * 1.5));
       for (let s = 0; s <= steps; s++) {
         const t = s / steps;
-        // Spokes taper as they approach the hub, so the centre stays a read rather than a blob.
-        const taper = e.a === 0 ? .25 + .75 * t : 1;
+        // Spokes are strongest where they leave the hub and thin as they run out, so the centre
+        // stays the anchor of the composition.
+        const taper = e.a === 0 ? 1 - .5 * t : 1;
         blob(A.x + dx * t, A.y + dy * t, 1.7, e.weight * (.6 + .4 * Math.sin(Math.PI * t)) * taper, 1.6);
       }
     }
-    // Peers on top of the links: a soft halo, then a bright core.
-    for (const p of pos) {
+    // The hub itself: a soft glow, a ring to mark it out, and a bright core. Drawn separately
+    // from the other peers so the middle of the swarm is unmistakable.
+    const hubPos = pos[0];
+    blob(hubPos.x, hubPos.y, nodeR * 3.6, .20, 1.8);
+    const ringR = nodeR * 2.5;
+    const ringSteps = Math.max(24, Math.round(ringR * 5));
+    for (let a = 0; a < ringSteps; a++) {
+      const ang = (a / ringSteps) * Math.PI * 2;
+      blob(hubPos.x + Math.cos(ang) * ringR, hubPos.y + Math.sin(ang) * ringR, 1.1, .5, 1.2);
+    }
+    blob(hubPos.x, hubPos.y, nodeR * 1.4, 1.2, 1.0);
+    // Peers on top of the links: a soft halo, then a bright core. The hub is already drawn.
+    for (const p of pos.slice(1)) {
       const r = nodeR * (.55 + p.w * .9);
       blob(p.x, p.y, r * 1.9, .30 * p.w, 2.4);
       blob(p.x, p.y, r * .65, .90 * p.w, 1.1);
