@@ -215,5 +215,6 @@ something. If a source stops working, say which one and what you saw.
 
 ## Licence
 
-MIT. The source is on [GitHub](https://github.com/chloecaffeinexo/swarm-finder), and the tool is
-listed under "Open source" on [dev.qcai.uk](https://dev.qcai.uk).
+MIT, in [LICENSE](LICENSE). The source is on
+[GitHub](https://github.com/chloecaffeinexo/swarm-finder), and the tool is listed under
+"Open source" on [dev.qcai.uk](https://dev.qcai.uk).
