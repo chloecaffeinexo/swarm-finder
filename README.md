@@ -57,8 +57,9 @@ Vercel runs as a function, so local and deployed behaviour match.
 
 ## Deploying
 
-The layout is already Vercel-shaped: `api/search.js` becomes the function at `/api/search`,
-`index.html` is the static front end, and `vercel.json` sets clean URLs.
+The layout is already Vercel-shaped with no build step: `api/search.js` becomes the function at
+`/api/search`, and `public/` is served as the static front end, which Vercel picks up from the
+directory name alone. There is no `vercel.json`; the zero-config defaults do the right thing.
 
 ```bash
 npx vercel deploy
@@ -70,7 +71,7 @@ npx vercel deploy
 api/search.js     the serverless endpoint, also used by the local server
 lib/sources.mjs   one function per site, plus the assembly and ranking
 server.js         local dev server
-index.html        the page, no build step and no framework
+public/index.html the page, no build step and no framework
 ```
 
 ## Why the server and not just the browser

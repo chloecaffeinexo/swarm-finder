@@ -17,7 +17,8 @@ const server = http.createServer(async (req, res) => {
     return;
   }
   const rel = url.pathname === '/' ? '/index.html' : url.pathname;
-  const file = path.join(here, path.normalize(rel).replace(/^(\.\.[/\\])+/, ''));
+  // Static assets live in public/, which is also the directory Vercel serves.
+  const file = path.join(here, 'public', path.normalize(rel).replace(/^(\.\.[/\\])+/, ''));
   if (!file.startsWith(here)) { res.statusCode = 403; res.end('forbidden'); return; }
   try {
     const body = await readFile(file);
