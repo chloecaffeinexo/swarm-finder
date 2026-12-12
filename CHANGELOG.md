@@ -2,6 +2,17 @@
 
 Keep only the ten most recent entries. Move older entries to Backups/CHANGELOG-archive.md.
 
+## 2026-12-12 — A search no longer waits on the OpenFace download
+
+OpenFace's snapshot is about 7 MB and it was serving it at roughly 46 KB/s, which pushed a single
+search past two minutes and left the page spinning on "Checking every site". Rows are now held for
+an hour and served immediately even when stale, with the refresh running behind the response. Only
+the first search on a cold instance waits at all, and only five seconds; if the snapshot has not
+arrived by then that search runs without OpenFace, says so in the status line, and the next search
+on the same instance has it. Measured three searches in a row at 5.9s then 2.2s and 3.3s, against
+over 120s before. Also surfaced any source failure in the status line, which the page had been
+discarding. Changed `lib/sources.mjs` and `public/index.html`.
+
 ## 2026-12-12 — The request post reads as a post, not a reply
 
 The prewritten post to Pirate Face opened with the mention, so it arrived as a reply, and it linked

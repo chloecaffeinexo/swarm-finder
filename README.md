@@ -76,7 +76,7 @@ The footer links back to this repository and to dev.qcai.uk.
 | Site | Method | Seeder counts |
 |---|---|---|
 | Pirate Face | `/api/catalog/search` to name candidates, then `/api/torrents?repo=` per repository in play for authoritative presence | yes |
-| OpenFace | full JSONL snapshot at `/api/v1/snapshot/catalog.jsonl` | yes, per model |
+| OpenFace | full JSONL snapshot at `/api/v1/snapshot/catalog.jsonl`, cached an hour and refreshed behind the response so a search never waits on the download | yes, per model |
 | AI Seedbank | server-rendered catalogue table at `/models` | no, filled in client side by that site |
 | drforbin.ai | index page, magnets in `data-copy` attributes | no |
 

@@ -482,7 +482,8 @@ async function run(q) {
     const data = await res.json();
     if (!res.ok) throw new Error(data.error || res.statusText);
     const live = data.results.filter((r) => r.onPirateFace).length;
-    status.textContent = `${data.results.length} repositories, ${live} live on Pirate Face. Read ${new Date(data.generatedAt).toLocaleString('en-AU')}.`;
+    const notes = (data.sourceErrors || []).filter(Boolean).join(' ');
+    status.textContent = `${data.results.length} repositories, ${live} live on Pirate Face. Read ${new Date(data.generatedAt).toLocaleString('en-AU')}.${notes ? ` ${notes}` : ''}`;
     render(data);
     const u = new URL(location.href);
     u.searchParams.set('q', q);
