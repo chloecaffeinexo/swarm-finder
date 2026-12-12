@@ -514,23 +514,23 @@ document.addEventListener('click', async (e) => {
     };
   }
   const rnd = mulberry32(20261212);
-  const bell = (mean, spread) => mean + (rnd() + rnd() + rnd() - 1.5) * spread;
 
-  // Peers, gathered into one dense core with a looser arm trailing off, and a few of them
-  // brighter than the rest: a swarm has heavy seeders and near-abandoned peers.
-  const nodes = [];
-  for (let i = 0; i < 30; i++) {
-    const inCore = i % 4 !== 0;
+  // The swarm: one well-seeded peer in the middle and everyone else arranged around it. The
+  // arrangement is denser than a scatter and every peer links to the centre, which is the shape
+  // the word actually describes. Positions come from the fixed seed, so it is stable.
+  const HUB = { x: .54, y: .45 };
+  const nodes = [{ x: HUB.x, y: HUB.y, r: .055, w: 1, hub: true }];
+  for (let i = 0; i < 48; i++) {
+    const angle = rnd() * Math.PI * 2;
+    const radius = Math.sqrt(rnd()) * .47; // sqrt keeps the disc evenly covered, not centre-heavy
     nodes.push({
-      x: inCore ? bell(.56, .30) : bell(.86, .18),
-      y: inCore ? bell(.44, .30) : bell(.66, .22),
-      r: .020 + rnd() * .026,
-      w: .5 + rnd() * .5,
+      x: HUB.x + Math.cos(angle) * radius,
+      y: HUB.y + Math.sin(angle) * radius * 1.1,
+      r: .011 + rnd() * .022,
+      w: .35 + rnd() * .6,
+      hub: false,
     });
   }
-  // Links: each peer joins its three nearest neighbours, then a minimum spanning tree is laid
-  // over the top. The tree is the point: it guarantees one connected swarm with a few long
-  // backbone links running between the dense clusters, instead of unlinked islands.
   const edges = [];
   const seen = new Set();
   const addEdge = (i, j, weight) => {
@@ -543,29 +543,20 @@ document.addEventListener('click', async (e) => {
     const n = nodes[i], m = nodes[j];
     return (m.x - n.x) * (m.x - n.x) + (m.y - n.y) * (m.y - n.y) * 1.4;
   };
+  // Spokes: every peer links to the hub. Dimmer than the mesh, so the spokes read as the
+  // structure underneath and the peer-to-peer links sit on top of them.
+  for (let i = 1; i < nodes.length; i++) addEdge(0, i, .15);
+  // Mesh: peers also join their two nearest neighbours, which is what makes it read as a swarm
+  // rather than as a plain star. The hub is excluded so the spokes stay clean.
   nodes.forEach((n, i) => {
+    if (i === 0) return;
     nodes
       .map((m, j) => ({ j, d: gap(i, j) }))
-      .filter((o) => o.j !== i)
+      .filter((o) => o.j !== i && o.j !== 0)
       .sort((a, b) => a.d - b.d)
-      .slice(0, 3)
-      .forEach((o) => addEdge(i, o.j, .30));
+      .slice(0, 2)
+      .forEach((o) => addEdge(i, o.j, .26));
   });
-  // Prim's algorithm, trivial at thirty nodes, and it guarantees global connectivity.
-  const inTree = new Set([0]);
-  while (inTree.size < nodes.length) {
-    let best = null;
-    for (const i of inTree) {
-      for (let j = 0; j < nodes.length; j++) {
-        if (inTree.has(j)) continue;
-        const d = gap(i, j);
-        if (!best || d < best.d) best = { i, j, d };
-      }
-    }
-    if (!best) break;
-    inTree.add(best.j);
-    addEdge(best.i, best.j, .20);
-  }
 
   function draw() {
     const rect = cv.getBoundingClientRect();
@@ -603,7 +594,9 @@ document.addEventListener('click', async (e) => {
       const steps = Math.max(2, Math.ceil(Math.hypot(dx, dy) * 1.5));
       for (let s = 0; s <= steps; s++) {
         const t = s / steps;
-        blob(A.x + dx * t, A.y + dy * t, 1.7, e.weight * (.6 + .4 * Math.sin(Math.PI * t)), 1.6);
+        // Spokes taper as they approach the hub, so the centre stays a read rather than a blob.
+        const taper = e.a === 0 ? .25 + .75 * t : 1;
+        blob(A.x + dx * t, A.y + dy * t, 1.7, e.weight * (.6 + .4 * Math.sin(Math.PI * t)) * taper, 1.6);
       }
     }
     // Peers on top of the links: a soft halo, then a bright core.
