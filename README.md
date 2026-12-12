@@ -12,19 +12,31 @@ with no filesystem to inspect and no tracker to scrape by hand.
 ## What it does
 
 - One search box. Type a model name or a repository id.
+- Each model is one compact row that expands in place, so a long list stays scannable. The
+  collapsed line carries the name, licence, size, seeders and status; the detail holds the
+  per-site table and the links.
 - Shows every site that has it, what each site reports, and what it actually has.
 - Reports seeders, leechers and a health band per site, where the site publishes them.
 - Marks a row **same swarm** only when its infohash is proven identical to the Pirate Face one.
   Everything else is labelled **separate swarm**, because that is the honest answer.
-- Gives a copy button for the magnet, and a second one for a paste-ready block for a torrent
-  client, including the Pirate Face tracker URLs.
-- When a model is not on Pirate Face, links straight to the submission page with the repository
-  prefilled.
+- Gives a **Copy magnet via Pirate Face** button on each row, plus a second button for a
+  paste-ready block for a torrent client, including the Pirate Face tracker URLs.
+- Links out to Hugging Face and to every site that carries the model.
+- When a model is not on Pirate Face, the row offers a prewritten post to `@thepirateface`
+  asking them to list it, opened in X's composer so it is one click for a signed-in visitor.
+  The old `/submit` deep link is gone: that path now belongs to a user account, and the real
+  page is `/publish`.
 
 Pirate Face is listed first, always, and the copy buttons default to its magnet. That is a
 deliberate editorial choice: it has the largest seeded catalogue, it verifies every file
 against Hugging Face, and, uniquely, other sites are built on top of its swarms rather than
 alongside them.
+
+The page uses Chloe's signature style, defined in `qcai-dev-site/brand/STYLE-GUIDE.md`: black
+and gold, Big Shoulders Display with a cream-over-gold heading, JetBrains Mono labels, square
+corners, CRT scanlines, film grain, and a dithered masthead ornament drawn with the same 8x8
+ordered Bayer engine. The ornament has its own grid column, so it cannot sit under the text at
+any width.
 
 ## Sites queried, and how
 
