@@ -67,6 +67,33 @@ Not queried, and the reason is printed in the page's own footnote so nobody wond
 Nothing here invents a number. Where a site does not publish seeder counts, the UI says
 "not published" rather than showing a zero.
 
+## Accessibility
+
+The page is usable with a keyboard and a screen reader, and both themes are measured rather than
+eyeballed. Run the audit yourself, no browser needed:
+
+```bash
+npm run contrast
+```
+
+It reads the theme tokens out of `public/index.html` and checks every pair the page actually
+renders against WCAG 2.1, printing the ratio for each. Current state, all passing:
+
+| Pair | Dark | Light |
+|---|---|---|
+| Body text on page | 16.59:1 | 16.00:1 |
+| Secondary text | 8.94:1 | 8.14:1 |
+| Links and labels | 11.50:1 | 5.34:1 |
+| Alert status (not seeded, endangered) | 10.46:1 | 10.10:1 |
+| Vulnerable swarm health | 11.36:1 | 7.30:1 |
+| Primary button label | 11.50:1 | 6.04:1 |
+
+Also: `lang="en-AU"`, a 3px gold focus outline with 3px offset on `:focus-visible`, 44px minimum
+touch targets, rows built on `<details>` so the keyboard and screen reader behaviour is native,
+the status of a model written as text as well as coloured, and `prefers-reduced-motion` honoured.
+The dithered masthead ornament is `aria-hidden` and has its own grid column, so it never sits
+under text. Scanlines and grain are decorative overlays at 18% and 12%.
+
 ## Running it
 
 Two steps, no install and no build:

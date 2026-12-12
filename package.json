@@ -5,7 +5,8 @@
   "type": "module",
   "description": "Cross-site torrent availability lookup for open-weight models, Pirate Face first.",
   "scripts": {
-    "start": "node server.js"
+    "start": "node server.js",
+    "contrast": "node tools/contrast-check.mjs"
   },
   "engines": {
     "node": ">=20"

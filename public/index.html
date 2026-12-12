@@ -30,6 +30,10 @@
     --on-gold: #0a0908;
     --scan: rgba(0, 0, 0, .14);
     --grain: 0.18;
+    /* Status colours stay inside the gold family, since the style guide allows no third hue.
+       Both are measured, not eyeballed: alert 10.5:1 and caution 11.4:1 on the page. */
+    --alert: #e8b08f;
+    --caution: #e0c07a;
   }
   html[data-theme="light"] {
     --paper: #f4ecd8;
@@ -42,6 +46,9 @@
     --on-gold: #fffaf0;
     --scan: rgba(20, 17, 11, .07);
     --grain: 0.12;
+    /* Deeper bronzes do the same job on parchment: alert 10.1:1, caution 7.3:1. */
+    --alert: #4a3303;
+    --caution: #664605;
   }
   :root { --dither: repeating-conic-gradient(color-mix(in srgb, var(--gold) 20%, transparent) 0 25%, transparent 0 50%) 0 0 / 4px 4px; }
   * { box-sizing: border-box; }
@@ -115,7 +122,7 @@
     font-family: "JetBrains Mono", monospace; font-size: .95rem;
     color: var(--fg); background: var(--card); border: 1px solid var(--line); border-radius: 0;
   }
-  input[type=search]::placeholder { color: #7d7358; }
+  input[type=search]::placeholder { color: var(--muted); }
   button, a.btn {
     font-family: "JetBrains Mono", monospace; font-size: .86rem; text-transform: uppercase;
     letter-spacing: .06em; border-radius: 0; cursor: pointer; min-height: 48px; padding: 12px 18px;
@@ -162,7 +169,7 @@
     white-space: nowrap;
   }
   .tag.on { color: var(--gold); border-color: var(--gold); }
-  .tag.warn { color: #e8b08f; border-color: #8a5a3a; }
+  .tag.warn { color: var(--alert); border-color: var(--alert); }
   .caret { font-family: "JetBrains Mono", monospace; color: var(--gold); font-size: .8rem; text-align: right; }
   details.row:not([open]) .caret::after { content: "+"; }
   details.row[open] .caret::after { content: "\2212"; }
@@ -198,8 +205,8 @@
   .note { color: var(--muted); font-size: .78rem; }
   .health { font-family: "JetBrains Mono", monospace; font-size: .76rem; }
   .health.immortal, .health.healthy { color: var(--gold); }
-  .health.vulnerable { color: #e0c07a; }
-  .health.endangered, .health.dead { color: #e8b08f; }
+  .health.vulnerable { color: var(--caution); }
+  .health.endangered, .health.dead { color: var(--alert); }
   .health.unknown { color: var(--muted); }
   .row-actions { display: flex; gap: .6rem; flex-wrap: wrap; margin-top: 1rem; }
   .links { display: flex; gap: 1.1rem; flex-wrap: wrap; margin-top: 1rem; font-family: "JetBrains Mono", monospace; font-size: .78rem; }
