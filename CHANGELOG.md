@@ -2,6 +2,13 @@
 
 Keep only the ten most recent entries. Move older entries to Backups/CHANGELOG-archive.md.
 
+## 2026-12-12 — The README says what the tool now does
+
+The README had grown by accretion across the day's fixes, with the server explanation written twice
+and the licensing, mirroring and blocker behaviour described in fragments. It is rewritten as one
+pass: why the tool exists, what it does, which sites it queries and how, running and deploying it,
+the layout, accessibility, the look, the known limitations and the licence. No behaviour changed.
+
 ## 2026-12-12 — A mirror keeps the OpenFace snapshot quick
 
 Even with the response no longer waiting on it, OpenFace's 7 MB snapshot at around 70 KB/s meant its
