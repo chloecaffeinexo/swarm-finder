@@ -67,12 +67,21 @@ Nothing here invents a number. Where a site does not publish seeder counts, the 
 
 ## Running it
 
+Two steps, no install and no build:
+
 ```bash
-npm start          # http://127.0.0.1:8787
+git clone https://github.com/chloecaffeinexo/swarm-finder
+cd swarm-finder && npm start
 ```
 
-No dependencies. Node 20 or newer. `server.js` serves the static page and the same handler
-Vercel runs as a function, so local and deployed behaviour match.
+Then open <http://127.0.0.1:8787>. Node 20 or newer. There are no dependencies, so `npm install`
+does nothing and there is no build step; `npm start` is just `node server.js`.
+
+`server.js` serves `public/` and runs the same handler Vercel runs as a function, so what you see
+locally is what runs in production. That is deliberate, not incidental: Pirate Face sends no
+`Access-Control-Allow-Origin` header, so a browser page on another domain cannot call it directly
+and the fan-out has to happen server side. A server also means every visitor shares one cached copy
+of the OpenFace snapshot and the AI Seedbank table.
 
 ## Deploying
 

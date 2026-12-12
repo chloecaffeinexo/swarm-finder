@@ -1,10 +1,13 @@
 <!doctype html>
-<html lang="en-AU">
+<html lang="en-AU" data-theme="dark">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Swarm Finder - where open weights are actually seeded</title>
 <meta name="description" content="Check every open-weight torrent site for a model at once, see which swarms have seeders, and copy the magnet straight into your torrent client.">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<meta name="theme-color" content="#0a0908">
+<script>try { if (localStorage.getItem('theme') === 'light') document.documentElement.setAttribute('data-theme', 'light'); } catch (e) {}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@600;800&family=Cormorant+Garamond:ital,wght@1,500&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
@@ -12,6 +15,11 @@
   /* qcai signature style: black and gold, ordered dither, CRT scanlines, film grain.
      Palette and type values are taken from qcai-dev-site/brand/STYLE-GUIDE.md. */
   :root {
+    /* qcai signature style, both themes. Values come from qcai-dev-site/brand/STYLE-GUIDE.md
+       and match the dev page exactly, including the localStorage key 'theme'. */
+    --px: 3px;
+  }
+  html[data-theme="dark"] {
     --paper: #0a0908;
     --card: #12100c;
     --fg: #f3ead2;
@@ -20,17 +28,31 @@
     --gold-deep: #8a6a22;
     --line: rgba(230, 193, 90, 0.28);
     --on-gold: #0a0908;
-    --dither: repeating-conic-gradient(color-mix(in srgb, var(--gold) 20%, transparent) 0 25%, transparent 0 50%) 0 0 / 4px 4px;
+    --scan: rgba(0, 0, 0, .14);
+    --grain: 0.18;
   }
+  html[data-theme="light"] {
+    --paper: #f4ecd8;
+    --card: #f8f2e3;
+    --fg: #14110b;
+    --muted: #4d4433;
+    --gold: #7d5a0f;
+    --gold-deep: #c9a24a;
+    --line: rgba(20, 17, 11, 0.28);
+    --on-gold: #fffaf0;
+    --scan: rgba(20, 17, 11, .07);
+    --grain: 0.12;
+  }
+  :root { --dither: repeating-conic-gradient(color-mix(in srgb, var(--gold) 20%, transparent) 0 25%, transparent 0 50%) 0 0 / 4px 4px; }
   * { box-sizing: border-box; }
   html { font-size: 17px; }
   body { margin: 0; background: var(--paper); color: var(--fg); font-family: Inter, system-ui, sans-serif; line-height: 1.6; }
   .shell { max-width: 1040px; margin: 0 auto; padding: 0 28px; }
 
   .scan, .grain { position: fixed; inset: 0; pointer-events: none; z-index: 9; }
-  .scan { background: repeating-linear-gradient(to bottom, transparent 0 2px, rgba(0, 0, 0, .14) 2px 3px); }
+  .scan { background: repeating-linear-gradient(to bottom, transparent 0 2px, var(--scan) 2px 3px); }
   .grain {
-    opacity: .18; mix-blend-mode: overlay;
+    opacity: var(--grain); mix-blend-mode: overlay;
     background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 1.4 -.35'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
   }
 
@@ -42,6 +64,26 @@
     text-transform: uppercase; color: var(--muted); margin: 0 0 .6rem;
   }
   .eyebrow b { color: var(--gold); font-weight: 600; }
+  .masthead-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; flex-wrap: wrap; }
+  .theme-toggle {
+    font-family: "JetBrains Mono", monospace; font-size: .8rem; text-transform: uppercase;
+    letter-spacing: .08em; background: var(--paper); color: var(--fg);
+    border: 1px solid var(--line); padding: 10px 16px; min-height: 44px; border-radius: 0;
+  }
+  .theme-toggle:hover { border-color: var(--gold); background: var(--paper); color: var(--fg); }
+
+  /* Explanatory blocks fold away, so the page stays short until someone wants the detail. */
+  .fold { border-top: 1px solid var(--line); padding: .7rem 0; }
+  .fold > summary {
+    font-family: "JetBrains Mono", monospace; font-size: .76rem; text-transform: uppercase;
+    letter-spacing: .08em; color: var(--gold); cursor: pointer; list-style: none;
+  }
+  .fold > summary::-webkit-details-marker { display: none; }
+  .fold > summary::after { content: " +"; }
+  .fold[open] > summary::after { content: " \2212"; }
+  .fold > summary:hover { color: var(--fg); }
+  .fold > p { margin: .7rem 0 0; max-width: 38em; }
+  .fold ul { margin: .6rem 0 0; padding-left: 1.1rem; }
 
   header.masthead { position: relative; overflow: hidden; padding: 4.2rem 0 1rem; }
   /* Art gets its own grid column, so it can never sit under the text at any width.
@@ -126,10 +168,26 @@
   details.row[open] .caret::after { content: "\2212"; }
 
   .body { padding: .3rem 0 1.5rem 3.5rem; }
+  @media (max-width: 700px) {
+    /* Stack the per-site table, so nothing has to be scrolled sideways on a phone. */
+    table, thead, tbody, tr, td { display: block; width: 100%; }
+    thead { display: none; }
+    tr { border-top: 1px solid var(--line); padding: .6rem 0; }
+    tr:first-child { border-top: 0; }
+    td { border: 0; padding: .12rem 0; }
+    td.site { margin-bottom: .4rem; }
+    .row-actions { flex-direction: column; align-items: stretch; }
+    .row-actions button, .row-actions a.btn { width: 100%; justify-content: center; min-height: 48px; }
+    .links { gap: .5rem 1.2rem; }
+    .links a { display: inline-flex; align-items: center; min-height: 40px; }
+  }
   @media (max-width: 620px) {
-    details.row > summary { grid-template-columns: 2rem 1fr 1.2rem; }
+    .shell { padding: 0 16px; }
+    details.row > summary { grid-template-columns: 2rem 1fr 1.2rem; padding: .85rem .2rem; }
     .tags { grid-column: 2 / -1; justify-content: flex-start; margin-top: .35rem; }
-    .body { padding-left: .3rem; }
+    .body { padding-left: .2rem; }
+    .name { font-size: 1.15rem; }
+    .theme-toggle { width: 100%; justify-content: center; }
   }
   table { width: 100%; border-collapse: collapse; }
   th, td { text-align: left; padding: .5rem .6rem .5rem 0; border-top: 1px solid var(--line); vertical-align: top; }
@@ -168,7 +226,10 @@
 <header class="masthead">
   <div class="shell masthead-grid">
     <div class="masthead-copy">
-      <p class="eyebrow"><b>#1</b> Search &middot; <span>open weights</span> &middot; <b>Pirate Face first</b></p>
+      <div class="masthead-top">
+        <p class="eyebrow"><b>#1</b> Search &middot; <span>open weights</span> &middot; <b>Pirate Face first</b></p>
+        <button class="theme-toggle" id="themeBtn" aria-label="Toggle dark mode">Light / Dark</button>
+      </div>
       <h1>Swarm Finder.</h1>
       <p class="lede">
         Type a model name. This checks every open-weight torrent site at once and shows where it is
@@ -194,13 +255,19 @@
   <div class="results" id="out"></div>
 
   <footer>
-    <p><strong style="color:var(--fg)">How to read this.</strong> A swarm only helps you when its infohash
-      matches another site's. If two sites pack the same files differently they get separate swarms, and seeders
-      on one do nothing for the other. Rows marked <span class="tag on">same swarm</span> are shared with Pirate Face.</p>
-    <p><strong style="color:var(--fg)">Why Pirate Face first.</strong> Largest seeded catalogue, every file
-      verified against Hugging Face, and a tracker plus DHT discovery. If a model you want is not listed
-      there, <a href="https://pirateface.co/publish" rel="noopener">ask for it</a>.</p>
-    <p id="gaps"></p>
+    <details class="fold">
+      <summary>How to read this</summary>
+      <p>A swarm only helps you when its infohash matches another site's. If two sites pack the same files
+        differently they get separate swarms, and seeders on one do nothing for the other. Rows marked
+        <span class="tag on">same swarm</span> are shared with Pirate Face.</p>
+    </details>
+    <details class="fold">
+      <summary>Why Pirate Face first</summary>
+      <p>Largest seeded catalogue, every file verified against Hugging Face, and a tracker plus DHT
+        discovery. If a model you want is not listed there,
+        <a href="https://pirateface.co/publish" rel="noopener">ask for it</a>.</p>
+    </details>
+    <div id="gaps"></div>
     <p class="credit">
       Built by Chloe. &middot; <a href="https://dev.qcai.uk" rel="noopener">dev.qcai.uk</a>
       <span class="titles">Developer &middot; Accessibility Advocate &middot; Sovereign Apostle</span>
@@ -341,7 +408,7 @@ function indexOnly(list) {
 
 function gaps(list) {
   if (!list || !list.length) return '';
-  return `<details class="gapnote"><summary>Sources not queried, and why</summary><ul>`
+  return `<details class="fold"><summary>Sources not queried, and why</summary><ul>`
     + list.map((g) => `<li><strong>${esc(g.site)}</strong>: ${esc(g.reason)}</li>`).join('')
     + `</ul></details>`;
 }
@@ -405,7 +472,6 @@ document.addEventListener('click', async (e) => {
 // with the 8x8 ordered Bayer matrix in the three-tone palette. It is faded away from the
 // text column with a wide smoothstep so no hard dither edge ever appears.
 (function ornament() {
-  const PAL = [[10, 9, 8], [138, 106, 34], [230, 193, 90]];
   const B = [0,32,8,40,2,34,10,42,48,16,56,24,50,18,58,26,12,44,4,36,14,46,6,38,60,28,52,20,62,30,54,22,
              3,35,11,43,1,33,9,41,51,19,59,27,49,17,57,25,15,47,7,39,13,45,5,37,63,31,55,23,61,29,53,21]
             .map((v) => (v + .5) / 64);
@@ -415,6 +481,17 @@ document.addEventListener('click', async (e) => {
   function draw() {
     const rect = cv.getBoundingClientRect();
     if (rect.width < 20 || rect.height < 20) return;
+    // Palette and theme come from the CSS custom properties, so the ornament follows the
+    // day/night toggle with nothing hardcoded here. In light mode the tone curve inverts,
+    // which is what makes the glow read as dark bronze ink on parchment.
+    const cs = getComputedStyle(document.documentElement);
+    const rgbOf = (name) => {
+      const v = cs.getPropertyValue(name).trim();
+      const n = parseInt(v.slice(1), 16);
+      return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+    };
+    const PAL = [rgbOf('--paper'), rgbOf('--gold-deep'), rgbOf('--gold')];
+    const light = document.documentElement.getAttribute('data-theme') === 'light';
     const cw = Math.round(rect.width / px), ch = Math.round(rect.height / px);
     cv.width = cw; cv.height = ch;
     cv.style.imageRendering = 'pixelated';
@@ -434,7 +511,9 @@ document.addEventListener('click', async (e) => {
         v *= k * k * (3 - 2 * k);
         // dissolve at the top and the bottom so the art never ends in a hard line
         v *= Math.min(1, ny / .12) * Math.min(1, (1 - ny) / .35);
-        const t = Math.max(0, Math.min(1, v)) * 2;
+        let vv = Math.max(0, Math.min(1, v));
+        if (light) vv = 1 - vv;
+        const t = vv * 2;
         let lvl = Math.floor(t);
         if (t - lvl > B[(y & 7) * 8 + (x & 7)]) lvl++;
         const c = PAL[Math.min(2, lvl)];
@@ -444,9 +523,26 @@ document.addEventListener('click', async (e) => {
     }
     ctx.putImageData(img, 0, 0);
   }
+  window.__drawOrnament = draw;
   draw();
   let t;
   addEventListener('resize', () => { clearTimeout(t); t = setTimeout(draw, 150); });
+})();
+
+// Day / night toggle, same as the dev page: data-theme on <html>, saved to localStorage.theme,
+// and the ornament redrawn so the dither re-tones for the new palette.
+(function theme() {
+  const btn = document.getElementById('themeBtn');
+  if (!btn) return;
+  btn.addEventListener('click', () => {
+    const root = document.documentElement;
+    const next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+    root.setAttribute('data-theme', next);
+    try { localStorage.setItem('theme', next); } catch (e) { /* private mode */ }
+    const meta = document.querySelector('meta[name=theme-color]');
+    if (meta) meta.setAttribute('content', next === 'light' ? '#f4ecd8' : '#0a0908');
+    if (window.__drawOrnament) window.__drawOrnament();
+  });
 })();
 
 const initial = new URL(location.href).searchParams.get('q');
