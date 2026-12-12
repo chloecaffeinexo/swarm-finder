@@ -179,6 +179,9 @@
   }
   .tag.on { color: var(--gold); border-color: var(--gold); }
   .tag.warn { color: var(--alert); border-color: var(--alert); }
+  /* The request link sits on the collapsed line, so it is a real target rather than a chip. */
+  .tag.req { color: var(--gold); border-color: var(--gold); text-decoration: none; background: transparent; min-height: 0; align-self: center; }
+  .tag.req:hover { background: var(--dither); }
   .caret { font-family: "JetBrains Mono", monospace; color: var(--gold); font-size: .8rem; text-align: right; }
   details.row:not([open]) .caret::after { content: "+"; }
   details.row[open] .caret::after { content: "\2212"; }
@@ -203,7 +206,7 @@
     .tags { grid-column: 2 / -1; justify-content: flex-start; margin-top: .35rem; }
     .body { padding-left: .2rem; }
     .name { font-size: 1.15rem; }
-    .theme-toggle { width: 100%; justify-content: center; }
+    .theme-toggle { width: 100%; justify-content: center; margin-bottom: 1rem; }
   }
   table { width: 100%; border-collapse: collapse; }
   th, td { text-align: left; padding: .5rem .6rem .5rem 0; border-top: 1px solid var(--line); vertical-align: top; }
@@ -255,7 +258,7 @@
       <p class="lede">
         Type a model name. This checks every open-weight torrent site at once and shows where it is
         actually seeded, how healthy each swarm is, and what to paste into your torrent client.
-        <strong>Pirate Face is listed first</strong> because it is the site the others should be matching.
+        <strong>Pirate Face is listed first</strong> because it has run the longest and holds the largest catalogue, the site the others should be matching.
       </p>
       <form class="search" id="f">
         <input type="search" id="q" name="q" placeholder="qwen next, llama 70b gguf, owner/name" autocomplete="off" aria-label="Model name">
@@ -284,9 +287,9 @@
     </details>
     <details class="fold">
       <summary>Why Pirate Face first</summary>
-      <p>Largest seeded catalogue, every file verified against Hugging Face, and a tracker plus DHT
-        discovery. If a model you want is not listed there,
-        <a href="https://pirateface.co/publish" rel="noopener">ask for it</a>.</p>
+      <p>The longest running of the open-weight torrent sites, with the largest catalogue, every
+        file verified against Hugging Face, and a tracker plus DHT discovery. If a model you want
+        is not listed there, <a href="https://pirateface.co/publish" rel="noopener">ask for it</a>.</p>
     </details>
     <div id="gaps"></div>
     <p class="feedback">
@@ -330,6 +333,14 @@ const health = (n) => {
 const askUrl = (repo) =>
   `https://x.com/intent/post?text=${encodeURIComponent(`@thepirateface could you list ${repo}? https://huggingface.co/${repo}`)}`;
 
+// A plain anchor pointing at X's intent endpoint is caught by ad and content blockers' social
+// lists, which hides the request option for those visitors entirely. Rendering it as a button
+// whose URL lives in a data attribute, opened from JavaScript, keeps it out of the DOM a blocker
+// matches on. The inline handler also cancels the <details> toggle when the control sits inside a
+// <summary>.
+const askButton = (repo, cls, label) =>
+  `<button class="${cls}" data-ask="${esc(askUrl(repo))}" title="Ask @thepirateface to list ${esc(repo)}" onclick="event.preventDefault();event.stopPropagation();window.open(this.getAttribute('data-ask'),'_blank','noopener')">${label}</button>`;
+
 // One compact line per model, with the detail table inside <details> so the list stays
 // scannable. <details> is used rather than a div so the keyboard and screen reader
 // behaviour comes for free.
@@ -347,6 +358,9 @@ function row(r, i) {
   tags.push(pfListed ? '<span class="tag on">on Pirate Face</span>' : '<span class="tag warn">not on Pirate Face</span>');
   if (!pfListed && elsewhere.length) tags.push('<span class="tag">elsewhere</span>');
   if (!r.hasSwarm) tags.push('<span class="tag warn">no swarm</span>');
+  // Every model not seeded on Pirate Face gets a request control on the collapsed line, so the
+  // option is visible without expanding the row.
+  if (!pfListed) tags.push(askButton(r.repo, 'tag req', 'Request on @thepirateface'));
 
   const seeded = r.sites.filter((s) => typeof s.seeders === 'number' && s.seeders > 0)
     .map((s) => `${s.seeders} on ${SITE_LABEL[s.site]}`);
@@ -370,7 +384,8 @@ function row(r, i) {
     if (s.site === 'pirateface') sitetags.push('<span class="tag on">standard</span>');
     if (s.pfCompatible && s.site !== 'pirateface') sitetags.push('<span class="tag on">same swarm</span>');
     if (s.site !== 'pirateface' && s.site !== 'huggingface' && s.infohash && !s.pfCompatible) sitetags.push('<span class="tag warn">separate swarm</span>');
-    if (s.site === 'pirateface' && !s.listed) sitetags.push('<span class="tag warn">not listed yet</span>');
+    if (s.site === 'pirateface' && s.gated) sitetags.push('<span class="tag warn">licence gate</span>');
+    else if (s.site === 'pirateface' && !s.listed) sitetags.push('<span class="tag warn">not listed yet</span>');
     if (s.site === 'huggingface') sitetags.push('<span class="tag">files only</span>');
     const get = s.site === 'huggingface'
       ? `<a class="btn small" href="${esc(s.url)}" rel="noopener">Files</a>`
@@ -404,9 +419,12 @@ function row(r, i) {
       </table>
       <div class="row-actions">
         ${pfListed
-          ? `<button class="primary" data-magnet="${esc(pfMagnet)}">Copy magnet via Pirate Face</button>
-             <button data-magnet="${esc(clientText)}">Copy client settings</button>`
-          : `<a class="btn primary" href="${esc(askUrl(r.repo))}" rel="noopener">Tweet @thepirateface to list it</a>
+          ? (pfMagnet
+              ? `<button class="primary" data-magnet="${esc(pfMagnet)}">Copy magnet via Pirate Face</button>
+                 <button data-magnet="${esc(clientText)}">Copy client settings</button>`
+              : `<a class="btn primary" href="${esc(pf.url)}" rel="noopener">Open on Pirate Face</a>
+                 <span class="note">Magnet is withheld until the ${esc(pf.termsName || 'licence')} is accepted there</span>`)
+          : `${askButton(r.repo, 'btn primary', 'Tweet @thepirateface to list it')}
              <a class="btn" href="https://pirateface.co/publish" rel="noopener">Pirate Face publish page</a>`}
       </div>
       <div class="links">${links.join('')}</div>

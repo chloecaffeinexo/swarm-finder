@@ -2,6 +2,56 @@
 
 Keep only the ten most recent entries. Move older entries to Backups/CHANGELOG-archive.md.
 
+## 2026-12-12 — Licence-gated Pirate Face records read as present
+
+Auditing the previous fix, nine of the seventeen models shown as not on Pirate Face for a
+`gemma 2 2b` search were in fact approved on Pirate Face with the magnet withheld behind a licence
+gate: the API answers 200 with the file list, a `terms` object and an error asking the client to
+send `accept_terms=gemma`. Those records now read as on Pirate Face, carry a licence gate tag, and
+link to the site with the gate named, instead of being called missing and offering a request
+tweet. A `gemma 2 2b` search now shows 33 of 41 on Pirate Face, and the remaining eight each
+answer 404 from Pirate Face's own endpoint, so they are genuinely absent there. Also guarded the
+same-swarm infohash comparison against a record that has no infohash. Changed `lib/sources.mjs`,
+`public/index.html` and `README.md`.
+
+## 2026-12-12 — Presence on Pirate Face is confirmed, not guessed
+
+Chloe found the tool calling models "not on Pirate Face" when Pirate Face has them:
+`Qwen/Qwen4-35B-A3B` is approved there with a magnet, and a search for `qwen 4 35b` showed it as
+not listed, offering to tweet a request for a model already there. The cause was the fuzzy
+candidate search: neither Pirate Face's catalogue search nor Hugging Face's top 24 named that
+repository, so its torrent endpoint was never queried. Every repository in play is now confirmed
+against `pirateface.co/api/torrents?repo=`, which is authoritative, with a ten-minute cache so a
+warm instance stays quick. Measured on `gemma 2 2b`, repositories shown as on Pirate Face rose
+from 9 to 24 of 39, each newly positive row verified to hold an infohash, and a repository Pirate
+Face does not hold still reads as not listed. Changed `lib/sources.mjs` and `README.md`.
+
+## 2026-12-12 — Blockers cannot hide the request button, and Pirate Face's case is stated
+
+A visitor running an ad or content blocker saw no request option at all on a not-on-Pirate-Face
+model: those blockers' social lists hide any `<a href="...x.com/intent...">`, which stripped the
+link and left only the publish page, exactly the fault Chloe's screenshot showed. The request
+control is now a `<button>` carrying its URL in a data attribute and opening the composer from
+JavaScript, so no matching href sits in the DOM to hide, and the same control appears on the
+collapsed row. Checked in a browser that a request button inside a `<summary>` opens the composer
+without toggling the row. The phone masthead's Light / Dark toggle collided with the SWARM FINDER
+heading and now has a 1rem gap beneath it. The reason Pirate Face is listed first is rewritten to
+lead on it being the longest running site with the largest catalogue, on the page and in the
+README. Contrast re-run: every pair passes in both themes. Changed `public/index.html` and
+`README.md`.
+
+## 2026-12-12 — The request link reaches the collapsed row
+
+Every model not seeded on Pirate Face already offered a prewritten post to `@thepirateface`, but
+the link only rendered inside the expanded detail, so a visitor scanning the list saw nothing to
+act on: a `gemma 2 2b` search returns 30 not-listed rows and the affordance was hidden behind 30
+expansions. The request link now also sits on the collapsed summary line, right of the status
+chips, for any row where Pirate Face has no listed torrent, including a repository Pirate Face
+mirrors but has not yet published. It opens the X composer in a new tab, and a `stopPropagation`
+handler keeps the click from also toggling the row open. The big button inside the detail is
+unchanged. Contrast re-run: all pairs pass in both themes, the link taking the existing gold-on-
+paper pairing (11.50:1 dark, 5.34:1 light). Changed `public/index.html` only.
+
 ## 2026-12-12 — Swarm Finder built, published, and listed on the dev site
 
 Built and shipped a cross-site torrent availability tool, from a question Chloe asked in a chat:

@@ -26,8 +26,15 @@ with no filesystem to inspect and no tracker to scrape by hand.
 - Links out to Hugging Face and to every site that carries the model.
 - When a model is not on Pirate Face, the row offers a prewritten post to `@thepirateface`
   asking them to list it, opened in X's composer so it is one click for a signed-in visitor.
+  That option sits on the collapsed line as well, so it is reachable without expanding a row,
+  and it is rendered as a button rather than a link: ad and content blockers' social lists hide
+  `x.com/intent` anchors, which removed the option for those visitors entirely.
   The old `/submit` deep link is gone: that path now belongs to a user account, and the real
   page is `/publish`.
+- When Pirate Face holds a model but withholds its magnet behind a licence gate (the Gemma
+  models do this, the API asking the client to send `accept_terms=gemma`), the row is marked
+  **on Pirate Face** with a **licence gate** tag and a link to the site, rather than being called
+  missing.
 - A **Light / Dark** toggle, the same mechanism as dev.qcai.uk: `data-theme` on `<html>`, the
   choice saved to `localStorage.theme`, the palette swapped, and the artwork re-toned to match.
 - The explanatory blocks and the source note fold away, so the page stays short until someone
@@ -37,9 +44,9 @@ with no filesystem to inspect and no tracker to scrape by hand.
 - The footer asks for bug reports, with an issue link and a DM link.
 
 Pirate Face is listed first, always, and the copy buttons default to its magnet. That is a
-deliberate editorial choice: it has the largest seeded catalogue, it verifies every file
-against Hugging Face, and, uniquely, other sites are built on top of its swarms rather than
-alongside them.
+deliberate editorial choice: it has run the longest and holds the largest catalogue of the
+open-weight torrent sites, it verifies every file against Hugging Face, and, uniquely, other
+sites are built on top of its swarms rather than alongside them.
 
 The page uses Chloe's signature style, defined in `qcai-dev-site/brand/STYLE-GUIDE.md`: black
 and gold, Big Shoulders Display with a cream-over-gold heading, JetBrains Mono labels, square
@@ -66,7 +73,7 @@ The footer links back to this repository and to dev.qcai.uk.
 
 | Site | Method | Seeder counts |
 |---|---|---|
-| Pirate Face | `/api/catalog/search` then `/api/torrents?repo=` per hit | yes |
+| Pirate Face | `/api/catalog/search` to name candidates, then `/api/torrents?repo=` per repository in play for authoritative presence | yes |
 | OpenFace | full JSONL snapshot at `/api/v1/snapshot/catalog.jsonl` | yes, per model |
 | AI Seedbank | server-rendered catalogue table at `/models` | no, filled in client side by that site |
 | drforbin.ai | index page, magnets in `data-copy` attributes | no |
@@ -77,7 +84,10 @@ search does not find repositories its own torrent endpoint holds. Measured 12 De
 `lmms-lab/llava-next-qwen-32b` is listed and approved on Pirate Face, and its catalogue search
 does not return it. Nor does any site's search cope with a query containing a space, so a
 multi-word query is retried on its widest word and every word is then required to appear in the
-repository name.
+repository name. So presence on Pirate Face is never taken from a search result: every repository
+the page is about to show is confirmed against `pirateface.co/api/torrents?repo=`, which answers
+404 when Pirate Face does not hold it. That is what stops a listed model being shown as "not on
+Pirate Face" with a request to list it.
 
 Not queried, and the reason is printed in the page's own footnote so nobody wonders:
 - **modelregistry.io**: the listing is rendered in the browser and the page source carries no
