@@ -2,6 +2,15 @@
 
 Keep only the ten most recent entries. Move older entries to Backups/CHANGELOG-archive.md.
 
+## 2026-12-12 — The request post reads as a post, not a reply
+
+The prewritten post to Pirate Face opened with the mention, so it arrived as a reply, and it linked
+Hugging Face, so its link preview card was Hugging Face's. The wording now reads: "I just checked
+Swarm Finder (https://swarm-finder.vercel.app) and <model> is not on Pirate Face. @thepirateface
+could you list it?" The mention is at the end, the only link is the tool, and the model is named in
+full. Measured at 131 to 172 characters for a range of repository names, well inside the limit.
+Changed `public/index.html` and `README.md`.
+
 ## 2026-12-12 — Licence-gated magnets are released with a community key
 
 Pirate Face withholds the magnet for some models behind a licence it asks the client to accept,

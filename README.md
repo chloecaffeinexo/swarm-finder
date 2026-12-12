@@ -24,8 +24,10 @@ with no filesystem to inspect and no tracker to scrape by hand.
 - Gives a **Copy magnet via Pirate Face** button on each row, plus a second button for a
   paste-ready block for a torrent client, including the Pirate Face tracker URLs.
 - Links out to Hugging Face and to every site that carries the model.
-- When a model is not on Pirate Face, the row offers a prewritten post to `@thepirateface`
-  asking them to list it, opened in X's composer so it is one click for a signed-in visitor.
+- When a model is not on Pirate Face, the row offers a prewritten post that names the model,
+  links the tool (so the link preview is Swarm Finder rather than Hugging Face), and asks
+  `@thepirateface` at the end to list it, opened in X's composer so it is one click for a
+  signed-in visitor.
   That option sits on the collapsed line as well, so it is reachable without expanding a row,
   and it is rendered as a button rather than a link: ad and content blockers' social lists hide
   `x.com/intent` anchors, which removed the option for those visitors entirely.

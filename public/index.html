@@ -330,8 +330,10 @@ const health = (n) => {
 
 // Pirate Face's /submit path belongs to a user account now, so a request goes out as a post
 // instead. x.com/intent/post opens the composer prefilled for whoever is already signed in.
+// The wording names the tool and links it, keeps the @mention at the end so it reads as a normal
+// post rather than a reply, and leaves the model named in full.
 const askUrl = (repo) =>
-  `https://x.com/intent/post?text=${encodeURIComponent(`@thepirateface could you list ${repo}? https://huggingface.co/${repo}`)}`;
+  `https://x.com/intent/post?text=${encodeURIComponent(`I just checked Swarm Finder (https://swarm-finder.vercel.app) and ${repo} is not on Pirate Face. @thepirateface could you list it?`)}`;
 
 // A plain anchor pointing at X's intent endpoint is caught by ad and content blockers' social
 // lists, which hides the request option for those visitors entirely. Rendering it as a button
