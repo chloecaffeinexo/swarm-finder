@@ -28,6 +28,13 @@ with no filesystem to inspect and no tracker to scrape by hand.
   asking them to list it, opened in X's composer so it is one click for a signed-in visitor.
   The old `/submit` deep link is gone: that path now belongs to a user account, and the real
   page is `/publish`.
+- A **Light / Dark** toggle, the same mechanism as dev.qcai.uk: `data-theme` on `<html>`, the
+  choice saved to `localStorage.theme`, the palette swapped, and the artwork re-toned to match.
+- The explanatory blocks and the source note fold away, so the page stays short until someone
+  wants the detail.
+- Works on a phone: the per-site table stacks into readable lines rather than scrolling
+  sideways, row actions go full width at 48px, and gutters drop to 16px.
+- The footer asks for bug reports, with an issue link and a DM link.
 
 Pirate Face is listed first, always, and the copy buttons default to its magnet. That is a
 deliberate editorial choice: it has the largest seeded catalogue, it verifies every file
@@ -40,11 +47,18 @@ corners, CRT scanlines, film grain, and a dithered gold rule. The light theme ta
 values verbatim, so it matches dev.qcai.uk exactly: parchment `#f4ecd8`, ink text and bronze
 accents.
 
-The masthead ornament is the swarm drawn literally: thirty peers as nodes, each linked to its
-three nearest neighbours, plus a minimum spanning tree so the whole set is genuinely one
-connected swarm with long backbone links between the dense clusters. It is built with the same
-8x8 ordered Bayer engine, from a fixed seed so it is identical on every load, in a grid column
-of its own so it cannot sit under text at any width.
+The masthead ornament is the swarm drawn literally: one well-seeded peer in the middle with
+forty-eight peers around it, and a spoke from every one of them back to the centre. Peer-to-peer
+links sit on top of the spokes, so it reads as a swarm rather than as a plain star. It is built
+with the same 8x8 ordered Bayer engine, from a fixed seed so it is identical on every load, and
+in a grid column of its own so it cannot sit under text at any width.
+
+The canvas is transparent everywhere the art is not: the paper is left to the page rather than
+painted into the image. That is what stops the artwork reading as a rectangle pasted onto the
+page, and it means the art sits correctly on the parchment in light mode and on the near-black
+in dark mode without being redrawn to a different background colour. The page also declares
+`color-scheme: dark light`, which is the signal that stops a browser forcing dark mode onto
+light pages from inverting the page around the art.
 
 The footer links back to this repository and to dev.qcai.uk.
 
@@ -97,10 +111,15 @@ renders against WCAG 2.1, printing the ratio for each. Current state, all passin
 | Primary button label | 11.50:1 | 6.04:1 |
 
 Also: `lang="en-AU"`, a 3px gold focus outline with 3px offset on `:focus-visible`, 44px minimum
-touch targets, rows built on `<details>` so the keyboard and screen reader behaviour is native,
-the status of a model written as text as well as coloured, and `prefers-reduced-motion` honoured.
-The dithered masthead ornament is `aria-hidden` and has its own grid column, so it never sits
-under text. Scanlines and grain are decorative overlays at 18% and 12%.
+touch targets at every width, rows built on `<details>` so the keyboard and screen reader
+behaviour is native, the status of a model written as text as well as coloured, and
+`prefers-reduced-motion` honoured. The dithered masthead ornament is `aria-hidden`, has its own
+grid column so it never sits under text, and is transparent everywhere it is not drawing ink.
+Scanlines are a 1px line every 3px at 14% in dark and 7% in light, with film grain at 18% and
+12% respectively.
+
+Both themes are deliberate rather than one being a fallback, and the page declares
+`color-scheme: dark light` so a browser that forces dark mode onto light pages leaves it alone.
 
 ## Running it
 

@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Swarm Finder - where open weights are actually seeded</title>
 <meta name="description" content="Check every open-weight torrent site for a model at once, see which swarms have seeders, and copy the magnet straight into your torrent client.">
+<meta name="color-scheme" content="dark light">
 <link rel="icon" type="image/svg+xml" href="/favicon.svg">
 <meta name="theme-color" content="#0a0908">
 <script>try { if (localStorage.getItem('theme') === 'light') document.documentElement.setAttribute('data-theme', 'light'); } catch (e) {}</script>
@@ -18,6 +19,9 @@
     /* qcai signature style, both themes. Values come from qcai-dev-site/brand/STYLE-GUIDE.md
        and match the dev page exactly, including the localStorage key 'theme'. */
     --px: 3px;
+    /* Declaring both schemes is what tells a browser that forces dark mode onto light pages
+       to leave this one alone, instead of inverting the page around the artwork. */
+    color-scheme: dark light;
   }
   html[data-theme="dark"] {
     --paper: #0a0908;
@@ -640,6 +644,10 @@ document.addEventListener('click', async (e) => {
         const t = Math.max(0, Math.min(1, field[i])) * 2;
         let lvl = Math.floor(t);
         if (t - lvl > B[(y & 7) * 8 + (x & 7)]) lvl++;
+        // Level 0 is the paper, and the paper is the page's job. Leaving those cells fully
+        // transparent is what stops the canvas reading as an image pasted onto the page, and it
+        // means the artwork sits on whatever background the page is using, in either theme.
+        if (lvl === 0) continue;
         const c = PAL[Math.min(2, lvl)];
         const o = i * 4;
         img.data[o] = c[0]; img.data[o + 1] = c[1]; img.data[o + 2] = c[2]; img.data[o + 3] = 255;
