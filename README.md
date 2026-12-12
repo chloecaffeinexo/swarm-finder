@@ -35,8 +35,15 @@ alongside them.
 | AI Seedbank | server-rendered catalogue table at `/models` | no, filled in client side by that site |
 | drforbin.ai | index page, magnets in `data-copy` attributes | no |
 
-Not queried, and the reason is printed in the page's own footnote so nobody wonders:
+Hugging Face is also queried, but only as a name resolver, and its rows are dropped when a
+torrent site already carries the repository. That is not decoration: Pirate Face's catalogue
+search does not find repositories its own torrent endpoint holds. Measured 12 December 2026,
+`lmms-lab/llava-next-qwen-32b` is listed and approved on Pirate Face, and its catalogue search
+does not return it. Nor does any site's search cope with a query containing a space, so a
+multi-word query is retried on its widest word and every word is then required to appear in the
+repository name.
 
+Not queried, and the reason is printed in the page's own footnote so nobody wonders:
 - **modelregistry.io**: the listing is rendered in the browser and the page source carries no
   magnet or infohash.
 - **ModelSwarm**: publishes Pirate Face magnets unchanged, so it shares the Pirate Face swarm

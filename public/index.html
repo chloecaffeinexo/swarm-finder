@@ -86,6 +86,8 @@
   }
   footer { color: var(--dim); font-size: .88rem; border-top: 1px solid var(--line); margin-top: 2rem; padding-top: 1rem; }
   footer ul { padding-left: 1.1rem; }
+  .credit { margin-top: 1rem; color: var(--fg); font-size: .95rem; }
+  .credit a { color: var(--accent); }
   .empty { color: var(--dim); }
 </style>
 </head>
@@ -117,6 +119,8 @@
   Hugging Face, and runs a tracker plus DHT discovery. If a model you want is not listed there, ask for it:</p>
   <p><a href="https://pirateface.co/submit" rel="noopener">pirateface.co/submit</a></p>
   <p class="note" id="gaps"></p>
+  <p class="credit">Built by Chloe. Development page and other tools:
+    <a href="https://dev.qcai.uk" rel="noopener">dev.qcai.uk</a></p>
 </footer>
 </div>
 
@@ -130,11 +134,13 @@ const bytes = (n) => {
   return `${v.toFixed(v < 10 && i > 0 ? 1 : 0)} ${u[i]}`;
 };
 const SITE_LABEL = {
-  pirateface: 'Pirate Face', openface: 'OpenFace', aiseedbank: 'AI Seedbank', drforbin: 'drforbin.ai'
+  pirateface: 'Pirate Face', openface: 'OpenFace', aiseedbank: 'AI Seedbank',
+  drforbin: 'drforbin.ai', huggingface: 'Hugging Face'
 };
 const SITE_URL = {
   pirateface: 'https://pirateface.co', openface: 'https://openface.co',
-  aiseedbank: 'https://aiseedbank.org', drforbin: 'https://drforbin.ai'
+  aiseedbank: 'https://aiseedbank.org', drforbin: 'https://drforbin.ai',
+  huggingface: 'https://huggingface.co'
 };
 const health = (n) => {
   if (typeof n !== 'number') return { label: 'not published', cls: 'unknown' };
@@ -152,9 +158,13 @@ function magnetRow(s) {
   const badges = [];
   if (s.site === 'pirateface') badges.push('<span class="badge pf">standard</span>');
   if (s.pfCompatible && s.site !== 'pirateface') badges.push('<span class="badge pf">same swarm</span>');
-  if (s.site !== 'pirateface' && s.infohash && !s.pfCompatible) badges.push('<span class="badge warn">separate swarm</span>');
+  if (s.site !== 'pirateface' && s.site !== 'huggingface' && s.infohash && !s.pfCompatible) badges.push('<span class="badge warn">separate swarm</span>');
   if (s.site === 'pirateface' && !s.listed) badges.push('<span class="badge warn">not listed yet</span>');
+  if (s.site === 'huggingface') badges.push('<span class="badge info">files only</span>');
   const files = s.fileCount ? `${s.fileCount} files` : '';
+  const get = s.site === 'huggingface'
+    ? `<a class="btn" href="${esc(s.url)}" rel="noopener">Open files</a>`
+    : (s.magnet ? `<button class="ghost copy" data-magnet="${esc(s.magnet)}">Copy magnet</button>` : '<span class="note">no magnet</span>');
   return `<tr class="${s.site === 'pirateface' ? 'pf' : ''}">
     <td class="site">${esc(SITE_LABEL[s.site] || s.site)}<div>${badges.join('')}</div></td>
     <td class="num">${esc(seederText)}<div class="note">seeders</div></td>
@@ -163,7 +173,7 @@ function magnetRow(s) {
     <td>${files ? `<div class="note">${esc(files)}</div>` : ''}
       ${s.note ? `<div class="note">${esc(s.note)}</div>` : ''}
       ${s.infohash ? `<div class="note">infohash ${esc(s.infohash.slice(0, 12))}...</div>` : ''}</td>
-    <td>${s.magnet ? `<button class="ghost copy" data-magnet="${esc(s.magnet)}">Copy magnet</button>` : '<span class="note">no magnet</span>'}</td>
+    <td>${get}</td>
   </tr>`;
 }
 
@@ -185,6 +195,7 @@ function card(r) {
         ? `<span class="badge pf">on Pirate Face</span>`
         : `<span class="badge warn">not on Pirate Face</span>`}
       ${!pfListed && anyElsewhere ? `<span class="badge info">available elsewhere</span>` : ''}
+      ${!r.hasSwarm ? `<span class="badge warn">no swarm found</span>` : ''}
     </p>
     <table>
       <thead><tr><th>Site</th><th>Seeders</th><th>Leechers</th><th>Health</th><th>Notes</th><th>Get it</th></tr></thead>
@@ -223,7 +234,10 @@ function indexOnly(list) {
 function render(data) {
   const out = document.getElementById('out');
   if (!data.results.length && !data.indexOnly.length) {
-    out.innerHTML = `<p class="empty">Nothing found across the sources checked. Try a shorter name, or the repository id as it appears on Hugging Face (owner/name).</p>`
+    out.innerHTML = `<p class="empty">Nothing found for "${esc(data.query)}".
+      Search on a couple of words rather than a whole title, for example <em>qwen next</em> or
+      <em>llama 70b gguf</em>, and every word has to appear in the repository name.
+      You can also paste the repository id exactly as Hugging Face shows it (owner/name).</p>`
       + gaps(data.gaps);
     return;
   }
