@@ -2,6 +2,16 @@
 
 Keep only the ten most recent entries. Move older entries to Backups/CHANGELOG-archive.md.
 
+## 2026-12-12 — A mirror keeps the OpenFace snapshot quick
+
+Even with the response no longer waiting on it, OpenFace's 7 MB snapshot at around 70 KB/s meant its
+rows rarely arrived. A scheduled GitHub workflow (`.github/workflows/openface-snapshot.yml`) now
+downloads the snapshot hourly, trims it to the fields the site reads with `tools/trim-openface.mjs`
+(the per-file lists, which nothing uses, are dropped), and publishes the small file as a release
+asset. A search fetches that mirror first and falls back to OpenFace itself, so a missing or stale
+mirror never leaves the site without the rows. Added `tools/trim-openface.mjs` and the workflow;
+changed `lib/sources.mjs` and `README.md`.
+
 ## 2026-12-12 — A search no longer waits on the OpenFace download
 
 OpenFace's snapshot is about 7 MB and it was serving it at roughly 46 KB/s, which pushed a single

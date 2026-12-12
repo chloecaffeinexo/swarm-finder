@@ -1,0 +1,37 @@
+name: OpenFace snapshot mirror
+
+# OpenFace serves its catalogue snapshot slowly at times (about 70 KB/s on 12 December 2026),
+# which is far too slow to fetch inside a search. This job downloads it here, off the request
+# path, trims it to the fields Swarm Finder reads, and replaces a release asset that the site
+# fetches instead. It needs no secrets: it uses the token GitHub provides to the run.
+
+on:
+  schedule:
+    - cron: '23 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  mirror:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Download the snapshot
+        run: curl -fsSL --retry 3 --max-time 900 -o raw.jsonl https://openface.co/api/v1/snapshot/catalog.jsonl
+
+      - name: Trim to the fields the site reads
+        run: node tools/trim-openface.mjs raw.jsonl openface-catalog.jsonl
+
+      - name: Publish as a release asset
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view openface-snapshot >/dev/null 2>&1 || \
+            gh release create openface-snapshot \
+              --title "OpenFace snapshot mirror" \
+              --notes "Rolling mirror of the OpenFace catalogue snapshot, trimmed to the fields Swarm Finder reads. Replaced on a schedule by .github/workflows/openface-snapshot.yml." \
+              --latest=false
+          gh release upload openface-snapshot openface-catalog.jsonl --clobber

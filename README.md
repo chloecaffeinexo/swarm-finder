@@ -76,7 +76,7 @@ The footer links back to this repository and to dev.qcai.uk.
 | Site | Method | Seeder counts |
 |---|---|---|
 | Pirate Face | `/api/catalog/search` to name candidates, then `/api/torrents?repo=` per repository in play for authoritative presence | yes |
-| OpenFace | full JSONL snapshot at `/api/v1/snapshot/catalog.jsonl`, cached an hour and refreshed behind the response so a search never waits on the download | yes, per model |
+| OpenFace | its JSONL snapshot, mirrored hourly as a trimmed copy by a scheduled workflow (`tools/trim-openface.mjs`) and fetched from there, with the live snapshot as fallback; cached an hour and refreshed behind the response | yes, per model |
 | AI Seedbank | server-rendered catalogue table at `/models` | no, filled in client side by that site |
 | drforbin.ai | index page, magnets in `data-copy` attributes | no |
 
@@ -170,6 +170,8 @@ public/index.html   the page, no build step and no framework
 public/favicon.svg  the pirate flag
 server.js           local dev server
 tools/contrast-check.mjs  the accessibility audit
+tools/trim-openface.mjs   trims the OpenFace snapshot for the hourly mirror
+.github/workflows/openface-snapshot.yml  the scheduled OpenFace mirror
 ```
 
 ## Something not working?
