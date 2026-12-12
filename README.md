@@ -1,5 +1,7 @@
 # Swarm Finder
 
+**[Open the live app](https://swarm-finder.vercel.app)** - runs in the browser, nothing to install.
+
 Check every open-weight torrent site for a model at once, and see where it is actually
 being seeded.
 
