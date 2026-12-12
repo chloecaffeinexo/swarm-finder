@@ -133,11 +133,25 @@ npx vercel deploy
 ## Layout
 
 ```
-api/search.js     the serverless endpoint, also used by the local server
-lib/sources.mjs   one function per site, plus the assembly and ranking
-server.js         local dev server
-public/index.html the page, no build step and no framework
+api/search.js       the serverless endpoint, also used by the local server
+lib/sources.mjs     one function per site, plus the assembly and ranking
+public/index.html   the page, no build step and no framework
+public/favicon.svg  the pirate flag
+server.js           local dev server
+tools/contrast-check.mjs  the accessibility audit
 ```
+
+## Something not working?
+
+Please tell me, so I can fix it as soon as I can.
+
+- [Open an issue](https://github.com/chloecaffeinexo/swarm-finder/issues) on GitHub. This is the
+  better route, because it stays visible to anyone else hitting the same thing.
+- Or [DM me on X](https://x.com/_QCAI) at @_QCAI.
+
+All of it is welcome: a site that has moved or changed its API, a model that should be listed,
+something that looks wrong on your phone, a contrast problem, or the tool being wrong about
+something. If a source stops working, say which one and what you saw.
 
 ## Why the server and not just the browser
 
