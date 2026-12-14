@@ -265,8 +265,14 @@
         <button type="submit" class="primary">Search swarms</button>
         <button type="button" id="demo">Example</button>
       </form>
-      <p class="hint">Checked: Pirate Face, OpenFace, AI Seedbank, drforbin.ai. Every word you type has to
+      <p class="hint">Checked: Pirate Face, OpenFace, NostrFace, AI Seedbank, drforbin.ai. Every word you type has to
         appear in the repository name. Seeder counts show only where a site publishes them.</p>
+      <p class="hint"><strong>New (14 Dec):</strong> NostrFace is now checked too. It packs its torrents to Pirate Face's
+        open <a href="https://github.com/pirateface/pirateface_cli/blob/main/docs/PACKING_SPEC.md" rel="noopener">Canonical
+        Packing Standard v1</a>, so its swarms are Pirate Face's swarms and its seeders count towards the same swarm.
+        The standard's other announced adopters, <a href="https://openagents.com" rel="noopener">OpenAgents</a> and
+        <a href="https://kyc.rip" rel="noopener">XBToshi</a>, publish no searchable catalog yet; they are named under
+        "Sources not queried" below.</p>
     </div>
     <canvas id="ornament" aria-hidden="true"></canvas>
   </div>
@@ -283,7 +289,9 @@
       <summary>How to read this</summary>
       <p>A swarm only helps you when its infohash matches another site's. If two sites pack the same files
         differently they get separate swarms, and seeders on one do nothing for the other. Rows marked
-        <span class="tag on">same swarm</span> are shared with Pirate Face.</p>
+        <span class="tag on">same swarm</span> are shared with Pirate Face. Sites that pack to
+        Pirate Face's <a href="https://github.com/pirateface/pirateface_cli/blob/main/docs/PACKING_SPEC.md" rel="noopener">Canonical
+        Packing Standard v1</a> produce its infohash from the same files, which is why NostrFace rows match.</p>
     </details>
     <details class="fold">
       <summary>Why Pirate Face first</summary>
@@ -316,7 +324,7 @@ const bytes = (n) => {
   return `${v.toFixed(v < 10 && i > 0 ? 1 : 0)} ${u[i]}`;
 };
 const SITE_LABEL = {
-  pirateface: 'Pirate Face', openface: 'OpenFace', aiseedbank: 'AI Seedbank',
+  pirateface: 'Pirate Face', openface: 'OpenFace', nostrface: 'NostrFace', aiseedbank: 'AI Seedbank',
   drforbin: 'drforbin.ai', huggingface: 'Hugging Face'
 };
 const health = (n) => {

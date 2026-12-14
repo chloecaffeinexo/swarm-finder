@@ -56,8 +56,19 @@ are built on top of its swarms rather than alongside them.
 |---|---|---|
 | Pirate Face | catalogue search to name candidates, then the per-repo torrent endpoint for every repository in play | yes |
 | OpenFace | a small hourly mirror of its snapshot, with the live snapshot as fallback | yes, per model |
+| NostrFace | one machine-readable catalog (`/api/stats.json`, about 1.4 MB), held 15 minutes and refreshed behind the response | yes, scraped from the swarm |
 | AI Seedbank | server-rendered catalogue table at `/models` | no, filled in client side by that site |
 | drforbin.ai | index page, magnets in `data-copy` attributes | no |
+
+**NostrFace packs to Pirate Face's standard.** Pirate Face published its Canonical Packing
+Standard v1 on 14 December 2026 (`docs/PACKING_SPEC.md` in `pirateface/pirateface_cli`), which
+makes independent tools produce Pirate Face's own infohash from the same files. NostrFace is the
+first announced adopter with a public catalog, and measured the same day its torrent for
+`OBLITERATUS/Inkling-2-Mini-OBLITERATED` carries Pirate Face's infohash byte for byte, so its rows
+read as "same swarm" here and its seeders count towards the shared swarm. The standard's other
+announced adopters, OpenAgents and XBToshi, are listed below under "not queried": their adoption
+lives inside their own tooling and they publish no searchable catalog. NostrFace also indexes 123
+datasets, which searches here leave out; they are model searches (Chloe's call, 14 Dec).
 
 **Hugging Face is a name resolver, not a source.** Its rows are dropped when a torrent site already
 carries the repository. That is not decoration: Pirate Face's catalogue search does not find
@@ -94,6 +105,10 @@ Not queried, and the reason is printed in the page's own footnote so nobody wond
 - **ModelSwarm**: publishes Pirate Face magnets unchanged, so it shares the Pirate Face swarm
   rather than being a separate place to look.
 - **LibreAGI**: private tracker, members only, so its torrents cannot be joined from outside.
+- **XBToshi**: a Packing Standard v1 adopter, but it publishes no model catalog; it is no-KYC
+  payments infrastructure (kyc.rip), so there is nothing to search.
+- **OpenAgents**: a Packing Standard v1 adopter, but its conformance lives inside its agent
+  platform (openagents.com), which publishes no searchable torrent index.
 
 Nothing here invents a number. Where a site does not publish seeder counts, the UI says "not
 published" rather than showing a zero.
@@ -114,7 +129,7 @@ does nothing and there is no build step; `npm start` is just `node server.js`.
 locally is what runs in production. That is deliberate rather than incidental. Pirate Face sends no
 `Access-Control-Allow-Origin` header, so a page on another domain cannot call it directly and the
 fan-out has to happen server side. A server also lets one warm instance share its cache of the
-Pirate Face lookups, the OpenFace snapshot and the AI Seedbank table.
+Pirate Face lookups, the OpenFace snapshot, the NostrFace catalog and the AI Seedbank table.
 
 ## Deploying
 
