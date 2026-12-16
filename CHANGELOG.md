@@ -2,6 +2,21 @@
 
 Keep only the ten most recent entries. Move older entries to Backups/CHANGELOG-archive.md.
 
+## 2026-12-16 — The icon becomes the swarm skull
+
+Chloe made a new mark with ChatGPT: a Jolly Roger whose two eye sockets and nasal node are wired
+together as three connected nodes, gold on the black flag, in the site's own palette (`#0a0908` ink,
+`#e6c15a` gold, `#f3ead2` cream). It replaces the pixel-drawn flag. `public/favicon.svg` holds the
+mark as a vector, with its geometry measured off the 1024px source rather than redrawn: the octagon
+chamfer, the twelve-point skull outline, both eye circles at r 116.75, a bar from each eye centre
+down to the node circle at r 74.5, and the two tooth slots. Rendered in Chrome it matches the source
+to a mean channel difference of 0.53, with 0.5% of pixels off by more than 16 and every one of those
+an antialiased edge. `public/favicon.png` carries the source at native size, and `favicon-32.png`,
+`favicon-64.png`, `favicon.ico` and `apple-touch-icon.png` the fixed sizes, the touch icon composited
+onto the ink because iOS ignores alpha; the page head links all five. At 16px the tab icon reads
+soft, since the node links are thinner than that size can hold, and it is clean from 32px up. Changed
+`public/favicon.svg`, the new icon files, `public/index.html`, `README.md`.
+
 ## 2026-12-14 — NostrFace added as a checked source; the Packing Standard's adopters named
 
 Pirate Face published its Canonical Packing Standard v1 on 13 December 2026, and three adopters were
@@ -103,16 +118,4 @@ heading and now has a 1rem gap beneath it. The reason Pirate Face is listed firs
 lead on it being the longest running site with the largest catalogue, on the page and in the
 README. Contrast re-run: every pair passes in both themes. Changed `public/index.html` and
 `README.md`.
-
-## 2026-12-12 — The request link reaches the collapsed row
-
-Every model not seeded on Pirate Face already offered a prewritten post to `@thepirateface`, but
-the link only rendered inside the expanded detail, so a visitor scanning the list saw nothing to
-act on: a `gemma 2 2b` search returns 30 not-listed rows and the affordance was hidden behind 30
-expansions. The request link now also sits on the collapsed summary line, right of the status
-chips, for any row where Pirate Face has no listed torrent, including a repository Pirate Face
-mirrors but has not yet published. It opens the X composer in a new tab, and a `stopPropagation`
-handler keeps the click from also toggling the row open. The big button inside the detail is
-unchanged. Contrast re-run: all pairs pass in both themes, the link taking the existing gold-on-
-paper pairing (11.50:1 dark, 5.34:1 light). Changed `public/index.html` only.
 

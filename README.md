@@ -147,7 +147,8 @@ npx vercel deploy
 api/search.js                            the serverless endpoint, also used by the local server
 lib/sources.mjs                          one function per site, plus the assembly and ranking
 public/index.html                        the page, no build step and no framework
-public/favicon.svg                       the pirate flag
+public/favicon.svg                       the mark, drawn as a vector traced from the source art
+public/favicon.png + favicon-32/64       the same mark at fixed sizes, plus favicon.ico and apple-touch-icon.png
 server.js                                local dev server
 tools/contrast-check.mjs                 the accessibility audit
 tools/trim-openface.mjs                  trims the OpenFace snapshot for the hourly mirror
