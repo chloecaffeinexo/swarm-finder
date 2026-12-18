@@ -1,7 +1,13 @@
-# Swarm Finder
+<h1 align="center">Swarm Finder</h1>
 
-**[Open the live app](https://swarm.qcai.uk)** (also at [swarm-finder.vercel.app](https://swarm-finder.vercel.app),
-which keeps working). It runs in the browser, with nothing to install.
+<p align="center"><strong>One model, one swarm. Find where open-weight AI models are actually seeded.</strong></p>
+
+<h2 align="center"><a href="https://swarm.qcai.uk">&#9654; OPEN THE LIVE APP: swarm.qcai.uk</a></h2>
+
+<p align="center">Runs in the browser, nothing to install.
+Also live at <a href="https://swarm-finder.vercel.app">swarm-finder.vercel.app</a>.</p>
+
+---
 
 Check every open-weight torrent site for a model at once, and see where it is actually being
 seeded.
@@ -245,3 +251,7 @@ something. If a source stops working, say which one and what you saw.
 MIT, in [LICENSE](LICENSE). The source is on
 [GitHub](https://github.com/chloecaffeinexo/swarm-finder), and the tool is listed under
 "Open source" on [dev.qcai.uk](https://dev.qcai.uk).
+
+---
+
+<h3 align="center"><a href="https://swarm.qcai.uk">Try it now: swarm.qcai.uk</a></h3>
