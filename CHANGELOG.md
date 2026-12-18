@@ -2,6 +2,16 @@
 
 Keep only the ten most recent entries. Move older entries to Backups/CHANGELOG-archive.md.
 
+## 2026-12-18 — The README points hard at the live app, with a hero image
+
+The README opens with a centred hero: the title, the one-line pitch, a 1920x480 banner in the site's
+own palette (ink, gold, cream, ordered dither, the swarm skull, an "Open the live app: swarm.qcai.uk"
+call to action) where the whole image is the link, then the full-size text link beside it, which stays
+for screen readers and search. A closing "Try it now" line points back at the app from the bottom of
+the document. The GitHub repo's homepage field carries swarm.qcai.uk beside the description. The
+banner is `public/promo-header.png`, rendered from the palette values in the page, and Chloe approved
+its look. Changed `README.md`, `public/promo-header.png`.
+
 ## 2026-12-18 — swarm.qcai.uk becomes the address, and the page metadata says what it is
 
 The browser title is now "Swarm Finder - One Model, One Swarm" (Chloe's wording), with a search-ready
@@ -108,14 +118,3 @@ environment, never from the repository or the page, and repeats a gated request 
 no key set the tool behaves as before, naming the gate. The README carries both this and the
 discovery limit under a Known limitations heading. Changed `lib/sources.mjs` and `README.md`.
 
-## 2026-12-12 — Licence-gated Pirate Face records read as present
-
-Auditing the previous fix, nine of the seventeen models shown as not on Pirate Face for a
-`gemma 2 2b` search were in fact approved on Pirate Face with the magnet withheld behind a licence
-gate: the API answers 200 with the file list, a `terms` object and an error asking the client to
-send `accept_terms=gemma`. Those records now read as on Pirate Face, carry a licence gate tag, and
-link to the site with the gate named, instead of being called missing and offering a request
-tweet. A `gemma 2 2b` search now shows 33 of 41 on Pirate Face, and the remaining eight each
-answer 404 from Pirate Face's own endpoint, so they are genuinely absent there. Also guarded the
-same-swarm infohash comparison against a record that has no infohash. Changed `lib/sources.mjs`,
-`public/index.html` and `README.md`.
