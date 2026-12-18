@@ -7,6 +7,7 @@ import path from 'node:path';
 import catalog from '../endpoints/catalog.js';
 import handler from '../endpoints/search.js';
 import vote from '../endpoints/vote.js';
+import view from '../endpoints/view.js';
 import {views, viewHtml} from './views.mjs';
 
 const here = fileURLToPath(new URL('..', import.meta.url));
@@ -17,6 +18,7 @@ const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, `http://${req.headers.host}`);
   if (url.pathname === '/api/catalog') return catalog(req,res);
   if (url.pathname === '/api/vote') return vote(req,res);
+  if (url.pathname === '/api/view') return view(req,res);
   if (url.pathname === '/api/search') {
     await handler(req, res);
     return;

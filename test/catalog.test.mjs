@@ -93,3 +93,14 @@ test('stub packs sized in kilobytes are not model sizes', () => {
   assert.equal(junkItem.sizeBytes, null);
   assert.equal(realItem.sizeBytes, 219717563412);
 });
+
+test('browse ranks by 24 hour views first, unviewed models keep seeder order', () => {
+  const hot = { ...row('a','a',1,0), repo: 'org/hot' };
+  const quiet = { ...row('b','b',50,5), repo: 'org/quiet' };
+  const items = listing([hot, quiet], {view:'browse', views:{'org/hot':7}}, now).items;
+  assert.deepEqual(items.map(x=>x.repo), ['org/hot','org/quiet']);
+  assert.equal(items[0].views, 7);
+  // With no view data the old seeders order stands.
+  const noViews = listing([hot, quiet], {view:'browse'}, now).items;
+  assert.deepEqual(noViews.map(x=>x.repo), ['org/quiet','org/hot']);
+});
