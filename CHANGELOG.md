@@ -2,6 +2,30 @@
 
 Keep only the ten most recent entries. Move older entries to Backups/CHANGELOG-archive.md.
 
+## 2026-12-18 — Honest numbers, both Pirate Face packs, and hardening (v0.3.1)
+
+Seeder reports are no longer added together. The NemoChonk card had shown 180 + 221 + 223 = 624
+for one shared swarm, counting the same peers three times; every report now stays labelled with
+its source, and a swarm's figure is the highest single-source report, so a duplicate mirror can
+no longer beat a genuinely stronger swarm. Pirate Face's hidden v1.1 packs surface as their own
+rows: the API serves the legacy v1.0 torrent by default while holding the v1.1 pack, so a repo now
+shows both (Qwen3-0.6B: v1.0 with 13 seeders, v1.1 with 1, separate swarms). NostrFace keeps
+every distinct pack instead of one row per model, which restores the cross-site matches the old
+collapse discarded (Inkling-2-Mini shows all three packs again), and the 26 rows whose infohash
+field held a git revision are dropped instead of rendering as dead zero-seeder swarms. Matching
+respects generations and whole quant tokens: "qwen 3" no longer returns Qwen4, and "Q4_K_M" no
+longer matches Q4_K_S.
+
+Hardening: bdecode bounds both loops and caps depth at 32, so a malformed or hostile .torrent
+cannot hang the function; Pirate Face requests are spaced, counted and capped (19 outbounds for a
+full search against 85 before), and the confirmation fan-out stops at 16 repos ranked by
+relevance, with the request-to-list button shown only after a definitive Pirate Face answer,
+never on a timeout. The public search path no longer accepts licence terms or sends any keyed
+request, so the PIRATEFACE_API_KEY variable is simply unused. Metainfo and scrape fan-outs run
+with bounded concurrency, and every catalogue-sourced URL passes an http/https scheme check
+before it can become a link. The API response now carries meta.piratefaceRequests, the counted
+outbound cost of the query.
+
 ## 2026-12-18 — Real seeder counts everywhere a number exists, and two new sources (v0.3.0)
 
 Three sources that showed "not published" now show real numbers, and two "not queried" sites turned
@@ -123,11 +147,4 @@ XBToshi publish no searchable catalog (agent platform, payments infrastructure),
 KNOWN_GAPS and the page's "Sources not queried" footnote instead of as sources. The page now says
 NostrFace is checked, links the spec, and names all three adopters; the README's source table and
 "not queried" list match. Changed `lib/sources.mjs`, `public/index.html`, `README.md`.
-
-## 2026-12-12 — The README says what the tool now does
-
-The README had grown by accretion across the day's fixes, with the server explanation written twice
-and the licensing, mirroring and blocker behaviour described in fragments. It is rewritten as one
-pass: why the tool exists, what it does, which sites it queries and how, running and deploying it,
-the layout, accessibility, the look, the known limitations and the licence. No behaviour changed.
 

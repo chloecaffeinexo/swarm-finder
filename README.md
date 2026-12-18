@@ -20,13 +20,16 @@ seeded.
 
 ## Why it exists
 
-The open-weight torrent sites do not share swarms with each other. Each one packs its own torrent,
-so the same files with the same sha256 hashes come out with a different infohash, and seeders on
-one site do nothing for the other. OpenFace and Pirate Face are even the same protocol, BitTorrent
-v1+v2, and for `Qwen/Qwen3-0.6B` and `deepseek-ai/DeepSeek-V4-Flash` their files are byte
-identical; what differs is the packing. Each site's own search is good at finding its own
-listings, and no help at all with anyone else's. Swarm Finder does that comparison in one place,
-so it takes a browser rather than a filesystem to inspect and a tracker to scrape by hand.
+Two listings of the same model are only the same swarm when the packing matches byte for byte:
+same files, same order, same piece length, same padding. The Canonical Packing Standard (published
+14 December 2026) made that achievable, and sites that pack to it genuinely join one swarm:
+NostrFace carries Pirate Face's own infohash on conformant packs, and OpenFace and NostrFace agree
+on the large majority of the repos they share. But a single file still splits the seeders (Pirate
+Face packs 9 files, OpenFace 10; the extra file is `.gitattributes`), and Pirate Face's API still
+serves its legacy v1.0 pack by default while holding the v1.1 pack. Each site's own search is good
+at finding its own listings, and no help at all with anyone else's. Swarm Finder does that
+comparison in one place, so it takes a browser rather than a filesystem to inspect and a tracker to
+scrape by hand.
 
 ## What it does
 
@@ -119,9 +122,9 @@ an hour and served immediately even when stale, with the refresh running behind 
 search never waits on the download.
 
 **Pirate Face withholds some magnets behind a licence** it asks the client to accept, the Gemma
-models being the ones measured. Accepting needs a signed-in account, so the deployed site holds a
-Pirate Face community key in a Vercel environment variable and repeats a gated request with
-`accept_terms` so the magnet is shown. The key is never in this repository and never in the page.
+models being the ones measured. Accepting needs a signed-in account, so a gated record is shown
+with the gate named and a link to accept it there. The public search path never accepts terms on a
+visitor's behalf and never sends a keyed request: no API key of any kind is used or required.
 
 **AI Seedbank's counts come from its own published swarm stats.** Its catalogue page fills its
 seeder column client side from a JSON endpoint it publishes (`votes.aiseedbank.org/swarm-stats`,
@@ -267,9 +270,9 @@ Both themes are deliberate rather than one being a fallback, and the page declar
   trackers are not in that number, and the row says so.
 - **LibreAGI rows carry no magnet.** Its tracker is members only and its torrents are packed
   private, so the row shows what its public catalogue publishes and nothing more.
-- **Licence-gated magnets need the community key.** Without `PIRATEFACE_API_KEY` set in the
-  deployment, a gated record is shown with the gate named rather than with its magnet. The rest of
-  the tool is unaffected.
+- **Licence-gated magnets are named, not fetched.** A gated record shows the gate and a link to
+  accept it on Pirate Face. No key is read by the search path, so nothing about a visitor's query
+  ever reaches Pirate Face authenticated.
 - **OpenFace lags by up to an hour** in the mirror, since the snapshot is refreshed hourly. The
   live snapshot is the fallback when the mirror is missing.
 
