@@ -5,7 +5,7 @@
   "type": "module",
   "description": "Cross-site torrent availability lookup for open-weight models, promoting the Canonical Packing Standard over any one site.",
   "scripts": {
-    "start": "node server.js",
+    "start": "node tools/local.mjs",
     "contrast": "node tools/contrast-check.mjs",
     "test": "node --test"
   },
