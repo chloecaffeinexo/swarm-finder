@@ -219,32 +219,11 @@ renders against WCAG 2.1, printing the ratio for each. Current state, all passin
 Also: `lang="en-AU"`, a 3px gold focus outline with a 3px offset on `:focus-visible`, touch targets
 of at least 40px with 48px on the main controls, rows built on `<details>` so the keyboard and
 screen reader behaviour is native, the status of a model written as text as well as coloured, and
-`prefers-reduced-motion` honoured. The dithered masthead ornament is `aria-hidden`, has its own
-grid column so it never sits under text, and is transparent everywhere it is not drawing ink.
-Scanlines are a 1px line every 3px at 14% in dark and 7% in light, with film grain at 18% and 12%.
+`prefers-reduced-motion` honoured. The masthead ornament is `aria-hidden` and has its own grid
+column, so it never sits under text.
 
 Both themes are deliberate rather than one being a fallback, and the page declares
 `color-scheme: dark light` so a browser that forces dark mode onto light pages leaves it alone.
-
-## The look
-
-The page uses Chloe's signature style, defined in `qcai-dev-site/brand/STYLE-GUIDE.md`: black and
-gold, Big Shoulders Display with a cream-over-gold heading, JetBrains Mono labels, square corners,
-CRT scanlines, film grain, and a dithered gold rule. The light theme takes the guide's values
-verbatim, so it matches dev.qcai.uk exactly: parchment `#f4ecd8`, ink text and bronze accents.
-
-The masthead ornament is the swarm drawn literally: one well-seeded peer in the middle with
-forty-eight peers around it, and a spoke from every one of them back to the centre. Peer-to-peer
-links sit on top of the spokes, so it reads as a swarm rather than a plain star. It is built with
-the same 8x8 ordered Bayer engine, from a fixed seed so it is identical on every load, and in a
-grid column of its own so it cannot sit under text at any width.
-
-The canvas is transparent everywhere the art is not: the paper is left to the page rather than
-painted into the image. That is what stops the artwork reading as a rectangle pasted onto the page,
-and it means the art sits correctly on the parchment in light mode and on the near-black in dark
-mode without being drawn for one background. The page also declares `color-scheme: dark light`,
-the signal that stops a browser forcing dark mode onto light pages from inverting the page around
-the art.
 
 ## Known limitations
 

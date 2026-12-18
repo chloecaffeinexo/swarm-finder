@@ -2,6 +2,12 @@
 
 Keep only the ten most recent entries. Move older entries to Backups/CHANGELOG-archive.md.
 
+## 2026-12-18 — The README stops describing the page's visual style
+
+The README's look section is gone, and the accessibility section keeps its accessibility facts
+without the styling internals that sat beside them. Nothing on the page changed, and the release
+notes of every previous release were checked and carry none of that material. Changed `README.md`.
+
 ## 2026-12-18 — Audit pass: security headers, API guards, a mirror guard and a test suite (v0.2.1)
 
 A full audit against the live site (byte-identical to `public/index.html` when checked) hardened
@@ -116,13 +122,4 @@ arrived by then that search runs without OpenFace, says so in the status line, a
 on the same instance has it. Measured three searches in a row at 5.9s then 2.2s and 3.3s, against
 over 120s before. Also surfaced any source failure in the status line, which the page had been
 discarding. Changed `lib/sources.mjs` and `public/index.html`.
-
-## 2026-12-12 — The request post reads as a post, not a reply
-
-The prewritten post to Pirate Face opened with the mention, so it arrived as a reply, and it linked
-Hugging Face, so its link preview card was Hugging Face's. The wording now reads: "I just checked
-Swarm Finder (https://swarm-finder.vercel.app) and <model> is not on Pirate Face. @thepirateface
-could you list it?" The mention is at the end, the only link is the tool, and the model is named in
-full. Measured at 131 to 172 characters for a range of repository names, well inside the limit.
-Changed `public/index.html` and `README.md`.
 
