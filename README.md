@@ -23,11 +23,12 @@ so it takes a browser rather than a filesystem to inspect and a tracker to scrap
   the links.
 - Shows every site that has the model, what each site reports, and what it actually holds.
 - Reports seeders, leechers and a health band per site, where the site publishes them.
-- Marks a row **same swarm** only when its infohash is proven identical to the Pirate Face one.
-  Anything else is **separate swarm**, because that is the honest answer.
-- Gives a **Copy magnet via Pirate Face** button on each row, plus a second button with a
-  paste-ready block for a torrent client, including the Pirate Face tracker URLs. When Pirate Face
-  holds the model but withholds the magnet behind a licence, the row instead links to the site and
+- Marks a row **same swarm** only when its infohash is proven identical to another listing's,
+  on any two sites. Anything else is **separate swarm**, because that is the honest answer.
+- Gives a **Copy magnet** button on each row for the model's best swarm, built from every listing
+  on that swarm: same infohash, all the trackers and webseeds the sites on the swarm publish, and
+  no single site's branding. A second button gives a paste-ready block for a torrent client.
+  When the only listing holds its magnet behind a licence, the row instead links to the site and
   names the licence.
 - Links out to Hugging Face and to every site that carries the model.
 - Offers a request when the model is missing. If Pirate Face does not hold it, the row carries a
@@ -45,10 +46,11 @@ so it takes a browser rather than a filesystem to inspect and a tracker to scrap
   row actions go full width, and the gutters narrow to 16px.
 - The footer asks for bug reports, with an issue link and a DM link.
 
-Pirate Face is listed first, always, and the copy buttons default to its magnet. That is a
-deliberate editorial choice: it has run the longest and holds the largest catalogue of the
-open-weight torrent sites, it verifies every file against Hugging Face, and, uniquely, other sites
-are built on top of its swarms rather than alongside them.
+Every site packed to the Canonical Packing Standard is treated equally here. That is a
+deliberate editorial choice, updated 17 December 2026: the standard now has several adopters with
+public catalogues and a publisher dropping official magnets packed to it, so the tool promotes
+the standard rather than any one site. What a row is judged on is whether its infohash matches
+another listing's, never which site it sits on.
 
 ## Which sites it queries, and how
 
@@ -57,18 +59,24 @@ are built on top of its swarms rather than alongside them.
 | Pirate Face | catalogue search to name candidates, then the per-repo torrent endpoint for every repository in play | yes |
 | OpenFace | a small hourly mirror of its snapshot, with the live snapshot as fallback | yes, per model |
 | NostrFace | one machine-readable catalog (`/api/stats.json`, about 1.4 MB), held 15 minutes and refreshed behind the response | yes, scraped from the swarm |
+| Official publisher drops | a small hand-curated list of magnets publishers post themselves, currently Mistral's NemoChonk drops of 17 December 2026 | not published |
 | AI Seedbank | server-rendered catalogue table at `/models` | no, filled in client side by that site |
 | drforbin.ai | index page, magnets in `data-copy` attributes | no |
 
-**NostrFace packs to Pirate Face's standard.** Pirate Face published its Canonical Packing
-Standard v1 on 14 December 2026 (`docs/PACKING_SPEC.md` in `pirateface/pirateface_cli`), which
-makes independent tools produce Pirate Face's own infohash from the same files. NostrFace is the
-first announced adopter with a public catalog, and measured the same day its torrent for
-`OBLITERATUS/Inkling-2-Mini-OBLITERATED` carries Pirate Face's infohash byte for byte, so its rows
-read as "same swarm" here and its seeders count towards the shared swarm. The standard's other
-announced adopters, OpenAgents and XBToshi, are listed below under "not queried": their adoption
-lives inside their own tooling and they publish no searchable catalog. NostrFace also indexes 123
-datasets, which searches here leave out; they are model searches (Chloe's call, 14 Dec).
+**The Packing Standard is what unites swarms.** Pirate Face's Canonical Packing Standard
+(`docs/PACKING_SPEC.md` in `pirateface/pirateface_cli`, now v1.1) makes independent tools produce
+the same infohash from the same files. NostrFace adopted it and, measured 14 December 2026, its
+torrent for `OBLITERATUS/Inkling-2-Mini-OBLITERATED` carries Pirate Face's infohash byte for byte.
+OpenFace packs to the standard too, but at its own revision, so its infohash differs until the
+revisions line up (measured 17 December 2026, its `deepseek-ai/DeepSeek-V4.1-Flash-1214` does not
+match Pirate Face's), and its rows read "same swarm" only where the infohash actually does.
+Mistral's official NemoChonk magnets of 17 December 2026 carry the same infohashes Pirate Face,
+NostrFace and OpenFace were serving, so the official drop, three catalogues and any seeder all
+count towards one swarm. The comparison is dynamic: nothing is marked same swarm except on a
+measured infohash match. The standard's other announced adopters, OpenAgents and XBToshi, are
+listed below under "not queried": their adoption lives inside their own tooling and they publish
+no searchable catalog. NostrFace also indexes 123 datasets, which searches here leave out; they
+are model searches (Chloe's call, 14 Dec).
 
 **Hugging Face is a name resolver, not a source.** Its rows are dropped when a torrent site already
 carries the repository. That is not decoration: Pirate Face's catalogue search does not find
@@ -87,8 +95,8 @@ with a request to list it.
 and its own swarm health, and it serves the file slowly at times (measured at around 70 KB/s on
 12 December 2026, which pushed a single search past two minutes). A scheduled GitHub workflow
 (`.github/workflows/openface-snapshot.yml`) downloads the snapshot hourly, trims it to the fields
-this tool reads with `tools/trim-openface.mjs`, and publishes the small file (511 rows, about
-512 KB) as a release asset. The tool fetches that mirror first and falls back to OpenFace itself,
+this tool reads with `tools/trim-openface.mjs`, and publishes the small file (2,313 rows, about
+2.4 MB, measured 17 December 2026) as a release asset. The tool fetches that mirror first and falls back to OpenFace itself,
 so a missing or stale mirror never leaves the site without the rows. The snapshot is then held for
 an hour and served immediately even when stale, with the refresh running behind the response, so a
 search never waits on the download.
@@ -102,6 +110,8 @@ Not queried, and the reason is printed in the page's own footnote so nobody wond
 
 - **modelregistry.io**: the listing is rendered in the browser and the page source carries no magnet
   or infohash.
+- **modeltorrent.org**: evaluated 17 December 2026; its `catalog.json` is machine-readable but
+  holds seven demo-scale entries, so there is nothing worth indexing yet.
 - **ModelSwarm**: publishes Pirate Face magnets unchanged, so it shares the Pirate Face swarm
   rather than being a separate place to look.
 - **LibreAGI**: private tracker, members only, so its torrents cannot be joined from outside.

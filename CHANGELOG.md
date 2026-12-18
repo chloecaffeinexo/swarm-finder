@@ -1,7 +1,23 @@
 # Changelog
 
 Keep only the ten most recent entries. Move older entries to Backups/CHANGELOG-archive.md.
+## 2026-12-17 — The standard is promoted, not the site; official publisher drops are indexed
 
+The Canonical Packing Standard now has several adopters with public catalogues and a publisher
+dropping official magnets packed to it, so the tool promotes the standard instead of Pirate Face
+(Chloe's call, 17 December 2026). Same-swarm detection is generalised in `lib/sources.mjs`: rows
+are clustered on the infohash between any two sites rather than measured against Pirate Face, every
+row in a shared cluster names the other sites on its swarm, each result exposes its swarms with
+combined seeders, and the primary magnet is composed from every listing on the best swarm, one
+infohash carrying all the trackers and webseeds those sites publish and no site's branding. Results
+sort by whether a swarm exists, then relevance and seeders, never by site. The page drops the
+"Pirate Face first" eyebrow, lede and fold for a "one model, one swarm" framing, per-site rows
+carry a "standard pack" tag, and the status line counts swarms rather than Pirate Face presence.
+A curated official-publisher-drops source is added, starting with Mistral's NemoChonk Nano and
+Flash magnets of 17 December 2026, which were measured to carry the same infohashes Pirate Face,
+NostrFace and OpenFace serve, so the drops land on the shared swarm through the ordinary
+comparison. modeltorrent.org is named under "not queried" after evaluation (seven demo entries).
+Changed `lib/sources.mjs`, `public/index.html`, `README.md`, `package.json`.
 ## 2026-12-16 — The icon becomes the swarm skull
 
 Chloe made a new mark with ChatGPT: a Jolly Roger whose two eye sockets and nasal node are wired
@@ -16,7 +32,6 @@ an antialiased edge. `public/favicon.png` carries the source at native size, and
 onto the ink because iOS ignores alpha; the page head links all five. At 16px the tab icon reads
 soft, since the node links are thinner than that size can hold, and it is clean from 32px up. Changed
 `public/favicon.svg`, the new icon files, `public/index.html`, `README.md`.
-
 ## 2026-12-14 — NostrFace added as a checked source; the Packing Standard's adopters named
 
 Pirate Face published its Canonical Packing Standard v1 on 13 December 2026, and three adopters were
@@ -31,14 +46,12 @@ XBToshi publish no searchable catalog (agent platform, payments infrastructure),
 KNOWN_GAPS and the page's "Sources not queried" footnote instead of as sources. The page now says
 NostrFace is checked, links the spec, and names all three adopters; the README's source table and
 "not queried" list match. Changed `lib/sources.mjs`, `public/index.html`, `README.md`.
-
 ## 2026-12-12 — The README says what the tool now does
 
 The README had grown by accretion across the day's fixes, with the server explanation written twice
 and the licensing, mirroring and blocker behaviour described in fragments. It is rewritten as one
 pass: why the tool exists, what it does, which sites it queries and how, running and deploying it,
 the layout, accessibility, the look, the known limitations and the licence. No behaviour changed.
-
 ## 2026-12-12 — A mirror keeps the OpenFace snapshot quick
 
 Even with the response no longer waiting on it, OpenFace's 7 MB snapshot at around 70 KB/s meant its
@@ -48,7 +61,6 @@ downloads the snapshot hourly, trims it to the fields the site reads with `tools
 asset. A search fetches that mirror first and falls back to OpenFace itself, so a missing or stale
 mirror never leaves the site without the rows. Added `tools/trim-openface.mjs` and the workflow;
 changed `lib/sources.mjs` and `README.md`.
-
 ## 2026-12-12 — A search no longer waits on the OpenFace download
 
 OpenFace's snapshot is about 7 MB and it was serving it at roughly 46 KB/s, which pushed a single
@@ -60,7 +72,6 @@ arrived by then that search runs without OpenFace, says so in the status line, a
 on the same instance has it. Measured three searches in a row at 5.9s then 2.2s and 3.3s, against
 over 120s before. Also surfaced any source failure in the status line, which the page had been
 discarding. Changed `lib/sources.mjs` and `public/index.html`.
-
 ## 2026-12-12 — The request post reads as a post, not a reply
 
 The prewritten post to Pirate Face opened with the mention, so it arrived as a reply, and it linked
@@ -69,7 +80,6 @@ Swarm Finder (https://swarm-finder.vercel.app) and <model> is not on Pirate Face
 could you list it?" The mention is at the end, the only link is the tool, and the model is named in
 full. Measured at 131 to 172 characters for a range of repository names, well inside the limit.
 Changed `public/index.html` and `README.md`.
-
 ## 2026-12-12 — Licence-gated magnets are released with a community key
 
 Pirate Face withholds the magnet for some models behind a licence it asks the client to accept,
@@ -80,7 +90,6 @@ environment, never from the repository or the page, and repeats a gated request 
 `accept_terms` and that key so the magnet is shown, noting the licence it was released under. With
 no key set the tool behaves as before, naming the gate. The README carries both this and the
 discovery limit under a Known limitations heading. Changed `lib/sources.mjs` and `README.md`.
-
 ## 2026-12-12 — Licence-gated Pirate Face records read as present
 
 Auditing the previous fix, nine of the seventeen models shown as not on Pirate Face for a
@@ -92,7 +101,6 @@ tweet. A `gemma 2 2b` search now shows 33 of 41 on Pirate Face, and the remainin
 answer 404 from Pirate Face's own endpoint, so they are genuinely absent there. Also guarded the
 same-swarm infohash comparison against a record that has no infohash. Changed `lib/sources.mjs`,
 `public/index.html` and `README.md`.
-
 ## 2026-12-12 — Presence on Pirate Face is confirmed, not guessed
 
 Chloe found the tool calling models "not on Pirate Face" when Pirate Face has them:
@@ -104,18 +112,3 @@ against `pirateface.co/api/torrents?repo=`, which is authoritative, with a ten-m
 warm instance stays quick. Measured on `gemma 2 2b`, repositories shown as on Pirate Face rose
 from 9 to 24 of 39, each newly positive row verified to hold an infohash, and a repository Pirate
 Face does not hold still reads as not listed. Changed `lib/sources.mjs` and `README.md`.
-
-## 2026-12-12 — Blockers cannot hide the request button, and Pirate Face's case is stated
-
-A visitor running an ad or content blocker saw no request option at all on a not-on-Pirate-Face
-model: those blockers' social lists hide any `<a href="...x.com/intent...">`, which stripped the
-link and left only the publish page, exactly the fault Chloe's screenshot showed. The request
-control is now a `<button>` carrying its URL in a data attribute and opening the composer from
-JavaScript, so no matching href sits in the DOM to hide, and the same control appears on the
-collapsed row. Checked in a browser that a request button inside a `<summary>` opens the composer
-without toggling the row. The phone masthead's Light / Dark toggle collided with the SWARM FINDER
-heading and now has a 1rem gap beneath it. The reason Pirate Face is listed first is rewritten to
-lead on it being the longest running site with the largest catalogue, on the page and in the
-README. Contrast re-run: every pair passes in both themes. Changed `public/index.html` and
-`README.md`.
-

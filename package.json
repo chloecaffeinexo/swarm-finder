@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Cross-site torrent availability lookup for open-weight models, Pirate Face first.",
+  "description": "Cross-site torrent availability lookup for open-weight models, promoting the Canonical Packing Standard over any one site.",
   "scripts": {
     "start": "node server.js",
     "contrast": "node tools/contrast-check.mjs"

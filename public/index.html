@@ -255,27 +255,30 @@
   <div class="shell masthead-grid">
     <div class="masthead-copy">
       <div class="masthead-top">
-        <p class="eyebrow"><b>#1</b> Search &middot; <span>open weights</span> &middot; <b>Pirate Face first</b></p>
+        <p class="eyebrow"><b>#1</b> Search &middot; <span>open weights</span> &middot; <b>one model, one swarm</b></p>
         <button class="theme-toggle" id="themeBtn" aria-label="Toggle dark mode">Light / Dark</button>
       </div>
       <h1>Swarm Finder.</h1>
       <p class="lede">
         Type a model name. This checks every open-weight torrent site at once and shows where it is
         actually seeded, how healthy each swarm is, and what to paste into your torrent client.
-        <strong>Pirate Face is listed first</strong> because it has run the longest and holds the largest catalogue, the site the others should be matching.
+        Sites packed to the <a href="https://github.com/pirateface/pirateface_cli/blob/main/docs/PACKING_SPEC.md" rel="noopener">Canonical
+        Packing Standard</a> share one swarm per model, so every seeder on any of them helps all the others.
       </p>
       <form class="search" id="f">
         <input type="search" id="q" name="q" placeholder="qwen next, llama 70b gguf, owner/name" autocomplete="off" aria-label="Model name">
         <button type="submit" class="primary">Search swarms</button>
         <button type="button" id="demo">Example</button>
       </form>
-      <p class="hint">Checked: Pirate Face, OpenFace, NostrFace, AI Seedbank, drforbin.ai. Every word you type has to
-        appear in the repository name. Seeder counts show only where a site publishes them.</p>
-      <p class="hint"><strong>New (14 Dec):</strong> NostrFace is now checked too. It packs its torrents to Pirate Face's
-        open <a href="https://github.com/pirateface/pirateface_cli/blob/main/docs/PACKING_SPEC.md" rel="noopener">Canonical
-        Packing Standard v1</a>, so its swarms are Pirate Face's swarms and its seeders count towards the same swarm.
-        The standard's other announced adopters, <a href="https://openagents.com" rel="noopener">OpenAgents</a> and
-        <a href="https://kyc.rip" rel="noopener">XBToshi</a>, publish no searchable catalog yet; they are named under
+      <p class="hint">Checked: Pirate Face, OpenFace, NostrFace, AI Seedbank, drforbin.ai, plus official publisher
+        magnets as they are posted. Every word you type has to appear in the repository name. Seeder counts show
+        only where a site publishes them.</p>
+      <p class="hint"><strong>New (17 Dec):</strong> Mistral posted <a href="https://x.com/MistralAI/status/2133584867233268201" rel="noopener">official
+        magnets for NemoChonk Nano and Flash</a>, packed to the standard, so the same swarm is now carried by Pirate
+        Face, NostrFace, OpenFace and Mistral's own post, and their seeders all count together. NostrFace and OpenFace
+        have both adopted the <a href="https://github.com/pirateface/pirateface_cli/blob/main/docs/PACKING_SPEC.md" rel="noopener">Canonical
+        Packing Standard</a>; the standard's other announced adopters, <a href="https://openagents.com" rel="noopener">OpenAgents</a> and
+        <a href="https://kyc.rip" rel="noopener">XBToshi</a>, publish no searchable catalog yet and are named under
         "Sources not queried" below.</p>
     </div>
     <canvas id="ornament" aria-hidden="true"></canvas>
@@ -293,15 +296,18 @@
       <summary>How to read this</summary>
       <p>A swarm only helps you when its infohash matches another site's. If two sites pack the same files
         differently they get separate swarms, and seeders on one do nothing for the other. Rows marked
-        <span class="tag on">same swarm</span> are shared with Pirate Face. Sites that pack to
-        Pirate Face's <a href="https://github.com/pirateface/pirateface_cli/blob/main/docs/PACKING_SPEC.md" rel="noopener">Canonical
-        Packing Standard v1</a> produce its infohash from the same files, which is why NostrFace rows match.</p>
+        <span class="tag on">same swarm</span> share an infohash with at least one other listing. Sites that pack to
+        the <a href="https://github.com/pirateface/pirateface_cli/blob/main/docs/PACKING_SPEC.md" rel="noopener">Canonical
+        Packing Standard</a> produce the same infohash from the same files, which is why standard-packed rows match;
+        a site that packs the standard at a different revision gets its own swarm until the revisions line up.</p>
     </details>
     <details class="fold">
-      <summary>Why Pirate Face first</summary>
-      <p>The longest running of the open-weight torrent sites, with the largest catalogue, every
-        file verified against Hugging Face, and a tracker plus DHT discovery. If a model you want
-        is not listed there, <a href="https://pirateface.co/publish" rel="noopener">ask for it</a>.</p>
+      <summary>Why the packing standard, not any one site</summary>
+      <p>Every site here is treated equally: what matters is whether a listing is packed to the
+        <a href="https://github.com/pirateface/pirateface_cli/blob/main/docs/PACKING_SPEC.md" rel="noopener">Canonical
+        Packing Standard</a>, because that is what unites their seeders into one swarm per model. The primary magnet
+        on each card is built from the shared swarm itself, carrying every tracker and webseed the sites on that
+        swarm publish. If a model you want is not listed anywhere with a swarm, <a href="https://pirateface.co/publish" rel="noopener">ask for it</a>.</p>
     </details>
     <div id="gaps"></div>
     <p class="feedback">
@@ -328,9 +334,12 @@ const bytes = (n) => {
   return `${v.toFixed(v < 10 && i > 0 ? 1 : 0)} ${u[i]}`;
 };
 const SITE_LABEL = {
-  pirateface: 'Pirate Face', openface: 'OpenFace', nostrface: 'NostrFace', aiseedbank: 'AI Seedbank',
-  drforbin: 'drforbin.ai', huggingface: 'Hugging Face'
+  pirateface: 'Pirate Face', openface: 'OpenFace', nostrface: 'NostrFace', mistral: 'Mistral (official)',
+  aiseedbank: 'AI Seedbank', drforbin: 'drforbin.ai', huggingface: 'Hugging Face'
 };
+// Sites that pack to the Canonical Packing Standard, so their listings carry the standard's
+// tag whatever their seeder count. Pirate Face is one of these, no more.
+const STANDARD_SITES = new Set(['pirateface', 'openface', 'nostrface', 'mistral']);
 const health = (n) => {
   if (typeof n !== 'number') return { label: 'not published', cls: 'unknown' };
   if (n <= 0) return { label: 'dead', cls: 'dead' };
@@ -361,23 +370,29 @@ const askButton = (repo, cls, label) =>
 function row(r, i) {
   const pf = r.sites.find((s) => s.site === 'pirateface');
   const pfListed = Boolean(pf && pf.listed);
-  const pfMagnet = pfListed ? pf.magnet : null;
   const others = r.sites.filter((s) => s.site !== 'pirateface' && s.site !== 'huggingface');
-  const elsewhere = others.filter((s) => s.magnet);
-  const clientText = pfMagnet
-    ? `# ${r.repo}\n# Paste into qBittorrent, Transmission, Deluge, FrostByte or any BitTorrent client.\n${pfMagnet}\n\n# Extra tracker entries if your client asks for them:\nudp://tracker.pirateface.co:6969/announce\nhttp://tracker.pirateface.co:6969/announce`
+  // The primary swarm is chosen server side (most known seeders with a magnet), and its
+  // magnet is composed from every listing on that swarm, so the copy buttons are neutral:
+  // same infohash, all trackers and webseeds, no single site's branding.
+  const primary = r.primarySwarm || null;
+  const primaryMagnet = r.primaryMagnet || null;
+  const shared = Boolean(primary && primary.sites.length > 1);
+  const clientText = primaryMagnet
+    ? `# ${r.repo}\n# Paste into qBittorrent, Transmission, Deluge, FrostByte or any BitTorrent client.\n${primaryMagnet}\n\n# Extra tracker entries if your client asks for them:\n${(r.primaryTrackers || []).join('\n')}`
     : '';
 
   const tags = [];
-  tags.push(pfListed ? '<span class="tag on">on Pirate Face</span>' : '<span class="tag warn">not on Pirate Face</span>');
-  if (!pfListed && elsewhere.length) tags.push('<span class="tag">elsewhere</span>');
+  if (shared) tags.push(`<span class="tag on">same swarm on ${primary.sites.length} sites</span>`);
+  else if (primary) tags.push('<span class="tag on">one listing, one swarm</span>');
   if (!r.hasSwarm) tags.push('<span class="tag warn">no swarm</span>');
-  // Every model not seeded on Pirate Face gets a request control on the collapsed line, so the
-  // option is visible without expanding the row.
-  if (!pfListed) tags.push(askButton(r.repo, 'tag req', 'Request on @thepirateface'));
+  // A model with no swarm anywhere gets a request control on the collapsed line, so the
+  // option is visible without expanding the row. Pirate Face is the one site with a request
+  // path, so that is where the ask goes; the tool itself promotes the standard, not the site.
+  if (!r.hasSwarm || !pfListed) tags.push(askButton(r.repo, 'tag req', 'Request on @thepirateface'));
 
   const seeded = r.sites.filter((s) => typeof s.seeders === 'number' && s.seeders > 0)
     .map((s) => `${s.seeders} on ${SITE_LABEL[s.site]}`);
+  if (shared && primary.seeders > 0) seeded.unshift(`${primary.seeders} on the shared swarm`);
   const seedLine = seeded.length ? seeded.join(' &middot; ') : (r.hasSwarm ? 'no seeders reported' : 'no swarm');
 
   const bits = [];
@@ -395,9 +410,9 @@ function row(r, i) {
     const seederText = typeof s.seeders === 'number' ? s.seeders : 'not published';
     const leechText = typeof s.leechers === 'number' ? s.leechers : '-';
     const sitetags = [];
-    if (s.site === 'pirateface') sitetags.push('<span class="tag on">standard</span>');
-    if (s.pfCompatible && s.site !== 'pirateface') sitetags.push('<span class="tag on">same swarm</span>');
-    if (s.site !== 'pirateface' && s.site !== 'huggingface' && s.infohash && !s.pfCompatible) sitetags.push('<span class="tag warn">separate swarm</span>');
+    if (STANDARD_SITES.has(s.site)) sitetags.push('<span class="tag on">standard pack</span>');
+    if (s.sameSwarm && s.sameSwarm.length) sitetags.push(`<span class="tag on">same swarm</span>`);
+    else if (s.infohash && primary && String(s.infohash).toLowerCase() !== primary.infohash) sitetags.push('<span class="tag warn">separate swarm</span>');
     if (s.site === 'pirateface' && s.gated) sitetags.push('<span class="tag warn">licence gate</span>');
     else if (s.site === 'pirateface' && !s.listed) sitetags.push('<span class="tag warn">not listed yet</span>');
     if (s.site === 'huggingface') sitetags.push('<span class="tag">files only</span>');
@@ -432,14 +447,14 @@ function row(r, i) {
         <tbody>${siteRows}</tbody>
       </table>
       <div class="row-actions">
-        ${pfListed
-          ? (pfMagnet
-              ? `<button class="primary" data-magnet="${esc(pfMagnet)}">Copy magnet via Pirate Face</button>
-                 <button data-magnet="${esc(clientText)}">Copy client settings</button>`
-              : `<a class="btn primary" href="${esc(pf.url)}" rel="noopener">Open on Pirate Face</a>
-                 <span class="note">Magnet is withheld until the ${esc(pf.termsName || 'licence')} is accepted there</span>`)
-          : `${askButton(r.repo, 'btn primary', 'Tweet @thepirateface to list it')}
-             <a class="btn" href="https://pirateface.co/publish" rel="noopener">Pirate Face publish page</a>`}
+        ${primaryMagnet
+          ? `<button class="primary" data-magnet="${esc(primaryMagnet)}">Copy magnet${shared ? ' (shared swarm)' : ''}</button>
+             <button data-magnet="${esc(clientText)}">Copy client settings</button>`
+          : (pfListed
+              ? `<a class="btn primary" href="${esc(pf.url)}" rel="noopener">Open on Pirate Face</a>
+                 <span class="note">Magnet is withheld until the ${esc(pf.termsName || 'licence')} is accepted there</span>`
+              : `${askButton(r.repo, 'btn primary', 'Tweet @thepirateface to list it')}
+                 <a class="btn" href="https://pirateface.co/publish" rel="noopener">Pirate Face publish page</a>`)}
       </div>
       <div class="links">${links.join('')}</div>
     </div>
@@ -493,9 +508,10 @@ async function run(q) {
     const res = await fetch(`/api/search?q=${encodeURIComponent(q)}`);
     const data = await res.json();
     if (!res.ok) throw new Error(data.error || res.statusText);
-    const live = data.results.filter((r) => r.onPirateFace).length;
+    const withSwarm = data.results.filter((r) => r.hasSwarm).length;
+    const sharedSwarm = data.results.filter((r) => r.primarySwarm && r.primarySwarm.sites.length > 1).length;
     const notes = (data.sourceErrors || []).filter(Boolean).join(' ');
-    status.textContent = `${data.results.length} repositories, ${live} live on Pirate Face. Read ${new Date(data.generatedAt).toLocaleString('en-AU')}.${notes ? ` ${notes}` : ''}`;
+    status.textContent = `${data.results.length} repositories, ${withSwarm} with a swarm, ${sharedSwarm} shared across more than one site. Read ${new Date(data.generatedAt).toLocaleString('en-AU')}.${notes ? ` ${notes}` : ''}`;
     render(data);
     const u = new URL(location.href);
     u.searchParams.set('q', q);
