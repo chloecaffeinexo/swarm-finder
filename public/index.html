@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Swarm Finder - One Model, One Swarm</title>
-<meta name="description" content="Find where open-weight AI models are actually seeded: one search across Pirate Face, OpenFace, NostrFace and official magnets, with real seeder counts.">
+<meta name="description" content="Find where open-weight AI models are actually seeded: one search across Pirate Face, OpenFace, NostrFace, AI Seedbank, drforbin.ai, modelregistry.io, LibreAGI and official magnets, with real seeder counts.">
 <link rel="canonical" href="https://swarm.qcai.uk/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Swarm Finder">
@@ -132,6 +132,7 @@
   .fold > summary:hover { color: var(--fg); }
   .fold > p { margin: .7rem 0 0; max-width: 38em; }
   .fold ul { margin: .6rem 0 0; padding-left: 1.1rem; }
+  .masthead .fold { margin-top: 1rem; }
 
   header.masthead { position: relative; overflow: hidden; padding: 4.2rem 0 1rem; }
   /* Art gets its own grid column, so it can never sit under the text at any width.
@@ -298,16 +299,28 @@
         <button type="submit" class="primary">Search swarms</button>
         <button type="button" id="demo">Example</button>
       </form>
-      <p class="hint">Checked: Pirate Face, OpenFace, NostrFace, AI Seedbank, drforbin.ai, plus official publisher
-        magnets as they are posted. Every word you type has to appear in the repository name. Seeder counts show
-        only where a site publishes them.</p>
-      <p class="hint"><strong>New (17 Dec):</strong> Mistral posted <a href="https://x.com/MistralAI/status/2133584867233268201" rel="noopener">official
-        magnets for NemoChonk Nano and Flash</a>, packed to the standard, so the same swarm is now carried by Pirate
-        Face, NostrFace, OpenFace and Mistral's own post, and their seeders all count together. NostrFace and OpenFace
-        have both adopted the <a href="https://github.com/pirateface/pirateface_cli/blob/main/docs/PACKING_SPEC.md" rel="noopener">Canonical
-        Packing Standard</a>; the standard's other announced adopters, <a href="https://openagents.com" rel="noopener">OpenAgents</a> and
-        <a href="https://kyc.rip" rel="noopener">XBToshi</a>, publish no searchable catalog yet and are named under
-        "Sources not queried" below.</p>
+      <p class="hint">Checked: Pirate Face, OpenFace, NostrFace, AI Seedbank, drforbin.ai, modelregistry.io, LibreAGI, plus
+        official publisher magnets as they are posted. Every word you type has to appear in the repository name. Seeder
+        counts show only where a site publishes them or a tracker answers a scrape, and a scraped row says which
+        tracker it asked.</p>
+      <details class="fold">
+        <summary>What changed in this update (18 Dec)</summary>
+        <p><strong>Real seeder counts on three more sources.</strong> AI Seedbank rows now carry the live counts its
+          own page shows, read from the swarm stats that site publishes. drforbin.ai rows are scraped live from
+          opentrackr, the one tracker in its magnets that answers an HTTP scrape, and each row says so. Where a
+          number exists nowhere, the row still says "not published" rather than showing a zero.</p>
+        <p><strong>Two new sources.</strong> modelregistry.io had been listed as not queryable because its listing
+          was believed to be rendered in the browser; measured today it is static HTML that publishes seed and peer
+          counts on every card, so it is now indexed, and its metainfo gives each listing's infohash for the
+          same-swarm comparison. LibreAGI is a members-only tracker, but it publishes a signed public catalogue:
+          its rows appear with licence and size and are labelled members only, because its private swarms cannot
+          be joined from outside.</p>
+        <p><strong>From 17 Dec:</strong> Mistral's <a href="https://x.com/MistralAI/status/2133584867233268201" rel="noopener">official
+          NemoChonk magnets</a>, packed to the standard, share one swarm with Pirate Face, NostrFace and OpenFace, so
+          their seeders count together. OpenAgents and XBToshi have adopted the <a href="https://github.com/pirateface/pirateface_cli/blob/main/docs/PACKING_SPEC.md" rel="noopener">Canonical
+          Packing Standard</a> but publish no searchable catalog yet, and are named under
+          "Sources not queried" below.</p>
+      </details>
     </div>
     <canvas id="ornament" aria-hidden="true"></canvas>
   </div>
@@ -363,7 +376,8 @@ const bytes = (n) => {
 };
 const SITE_LABEL = {
   pirateface: 'Pirate Face', openface: 'OpenFace', nostrface: 'NostrFace', mistral: 'Mistral (official)',
-  aiseedbank: 'AI Seedbank', drforbin: 'drforbin.ai', huggingface: 'Hugging Face'
+  aiseedbank: 'AI Seedbank', drforbin: 'drforbin.ai', modelregistry: 'modelregistry.io',
+  libreagi: 'LibreAGI', huggingface: 'Hugging Face'
 };
 // Sites that pack to the Canonical Packing Standard, so their listings carry the standard's
 // tag whatever their seeder count. Pirate Face is one of these, no more.
@@ -443,6 +457,8 @@ function row(r, i) {
     else if (s.infohash && primary && String(s.infohash).toLowerCase() !== primary.infohash) sitetags.push('<span class="tag warn">separate swarm</span>');
     if (s.site === 'pirateface' && s.gated) sitetags.push('<span class="tag warn">licence gate</span>');
     else if (s.site === 'pirateface' && !s.listed) sitetags.push('<span class="tag warn">not listed yet</span>');
+    if (s.site === 'libreagi') sitetags.push('<span class="tag warn">members only</span>');
+    if (s.site === 'modelregistry') sitetags.push('<span class="tag">DHT-only magnet</span>');
     if (s.site === 'huggingface') sitetags.push('<span class="tag">files only</span>');
     const get = s.site === 'huggingface'
       ? `<a class="btn small" href="${esc(s.url)}" rel="noopener">Files</a>`

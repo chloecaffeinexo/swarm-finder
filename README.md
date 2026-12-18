@@ -35,7 +35,9 @@ so it takes a browser rather than a filesystem to inspect and a tracker to scrap
   line carries the name, licence, size, seeders and status; the detail holds the per-site table and
   the links.
 - Shows every site that has the model, what each site reports, and what it actually holds.
-- Reports seeders, leechers and a health band per site, where the site publishes them.
+- Reports seeders, leechers and a health band per site, filled wherever a number is actually
+  published: by the site, or by a live scrape of the public tracker in its magnet, labelled with
+  the tracker it asked.
 - Marks a row **same swarm** only when its infohash is proven identical to another listing's,
   on any two sites. Anything else is **separate swarm**, because that is the honest answer.
 - Gives a **Copy magnet** button on each row for the model's best swarm, built from every listing
@@ -72,9 +74,11 @@ another listing's, never which site it sits on.
 | Pirate Face | catalogue search to name candidates, then the per-repo torrent endpoint for every repository in play | yes |
 | OpenFace | a small hourly mirror of its snapshot, with the live snapshot as fallback | yes, per model |
 | NostrFace | one machine-readable catalog (`/api/stats.json`, about 1.4 MB), held 15 minutes and refreshed behind the response | yes, scraped from the swarm |
-| Official publisher drops | a small hand-curated list of magnets publishers post themselves, currently Mistral's NemoChonk drops of 17 December 2026 | not published |
-| AI Seedbank | server-rendered catalogue table at `/models` | no, filled in client side by that site |
-| drforbin.ai | index page, magnets in `data-copy` attributes | no |
+| Official publisher drops | a small hand-curated list of magnets publishers post themselves, currently Mistral's NemoChonk drops of 17 December 2026 | from the shared swarm |
+| AI Seedbank | server-rendered catalogue table at `/models` | yes, from the swarm-stats JSON its own page renders its counts from |
+| drforbin.ai | index page, magnets in `data-copy` attributes | yes, live scrape of opentrackr, the one tracker in its magnets that answers HTTP scrape, labelled as such on the row |
+| modelregistry.io | static server-rendered cards, each linking a `.torrent` whose metainfo is decoded for both infohashes and exact size | yes, the seeds and peers the card publishes |
+| LibreAGI | its signed public catalog (`/catalog.json`, 33 models) | not published; its tracker is members only, so the rows are metadata only and labelled members only |
 
 **The Packing Standard is what unites swarms.** Pirate Face's Canonical Packing Standard
 (`docs/PACKING_SPEC.md` in `pirateface/pirateface_cli`, now v1.1) makes independent tools produce
@@ -119,22 +123,50 @@ models being the ones measured. Accepting needs a signed-in account, so the depl
 Pirate Face community key in a Vercel environment variable and repeats a gated request with
 `accept_terms` so the magnet is shown. The key is never in this repository and never in the page.
 
+**AI Seedbank's counts come from its own published swarm stats.** Its catalogue page fills its
+seeder column client side from a JSON endpoint it publishes (`votes.aiseedbank.org/swarm-stats`,
+about 0.9 MB, measured 18 December 2026: one entry per infohash with the display counts its page
+shows and the per-tracker breakdown it scrapes, including its own announce.aitorrent.org). The
+tool reads the same document server side and joins by infohash, so the numbers are exactly what
+a visitor on that site sees, and a hash missing from the document stays "not published".
+
+**drforbin.ai's counts are scraped live from its magnet's tracker.** It publishes no count
+itself, but every magnet it serves carries public trackers, and opentrackr answers a plain HTTP
+scrape (`/scrape?info_hash=`, bencoded complete/incomplete). Of the six trackers in its magnets
+it is the one that speaks HTTP scrape, so a row's note says the count is per opentrackr scrape: a
+scrape sees only the peers announcing to that tracker, never the whole swarm. Its index page also
+changed its button markup on 18 December 2026 (the magnet moved ahead of the class attribute),
+which had silently emptied its rows until the parser was widened in the same pass.
+
+**modelregistry.io is a full source now, not a gap.** Its listing was believed to be
+client-rendered; measured 18 December 2026 the page ships no script at all: fifty static cards,
+each with the repository id, a decimal size, the seed and peer counts it publishes, the licence,
+and a link to the `.torrent` metainfo. The metainfo is fetched only for cards matching the search
+(about half a megabyte each; an infohash never changes) and yields both infohashes and the exact
+size. Its metainfo carries no tracker, so the magnet this tool composes is DHT-only, and the row
+says so.
+
+**LibreAGI is indexed as metadata.** It is a members-only tracker, but it publishes a signed
+public catalog at `/catalog.json` (33 models, measured 18 December 2026: v1 infohash, source
+repository, licence, format, size, per-file sha256s). Its torrents are packed private (`mktorrent
+-p`), so no magnet is shown and the swarm cannot be joined from outside; the rows are labelled
+members only, and the infohash still takes part in the ordinary same-swarm comparison should any
+public packing ever match it.
+
 Not queried, and the reason is printed in the page's own footnote so nobody wonders:
 
-- **modelregistry.io**: the listing is rendered in the browser and the page source carries no magnet
-  or infohash.
-- **modeltorrent.org**: evaluated 17 December 2026; its `catalog.json` is machine-readable but
-  holds seven demo-scale entries, so there is nothing worth indexing yet.
+- **modeltorrent.org**: re-checked 18 December 2026; its `catalog.json` is machine-readable but
+  still holds seven demo-scale entries, so there is nothing worth indexing yet.
 - **ModelSwarm**: publishes Pirate Face magnets unchanged, so it shares the Pirate Face swarm
   rather than being a separate place to look.
-- **LibreAGI**: private tracker, members only, so its torrents cannot be joined from outside.
 - **XBToshi**: a Packing Standard v1 adopter, but it publishes no model catalog; it is no-KYC
   payments infrastructure (kyc.rip), so there is nothing to search.
 - **OpenAgents**: a Packing Standard v1 adopter, but its conformance lives inside its agent
   platform (openagents.com), which publishes no searchable torrent index.
 
-Nothing here invents a number. Where a site does not publish seeder counts, the UI says "not
-published" rather than showing a zero.
+Nothing here invents a number. Where no site publishes a count and no tracker answers a scrape,
+the UI says "not published" rather than showing a zero, and a scraped count names the tracker it
+came from.
 
 ## Running it
 
@@ -230,6 +262,11 @@ Both themes are deliberate rather than one being a fallback, and the page declar
 - **Discovery is bounded by what the searched sites publish.** A model Pirate Face holds that none
   of the queried sources name for a given search will not appear at all. Every repository that does
   appear is confirmed directly against Pirate Face, so nothing shown is wrongly labelled missing.
+- **A tracker scrape is one tracker's view.** drforbin.ai rows carry counts from opentrackr only,
+  the one tracker in their magnets that answers HTTP scrape; peers announcing to its other
+  trackers are not in that number, and the row says so.
+- **LibreAGI rows carry no magnet.** Its tracker is members only and its torrents are packed
+  private, so the row shows what its public catalogue publishes and nothing more.
 - **Licence-gated magnets need the community key.** Without `PIRATEFACE_API_KEY` set in the
   deployment, a gated record is shown with the gate named rather than with its magnet. The rest of
   the tool is unaffected.
