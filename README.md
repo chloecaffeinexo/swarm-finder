@@ -19,6 +19,10 @@ Also live at <a href="https://swarm-finder.vercel.app">swarm-finder.vercel.app</
 
 ## Find a torrent
 
+The home page opens on the search: a headline, one line on what the search does, the search
+box, and the live numbers behind it (swarms indexed, torrent sites, the 15-minute refresh),
+with the catalogue straight below. Nothing is hidden behind a click.
+
 Browse opens on the catalogue, ranked by what people are actually looking at: a model's
 details being opened counts as a view, once per person per model per day, and the models
 with the most views in the past 24 hours lead the front page. Models nobody has opened

@@ -32,7 +32,13 @@ for (const v of Object.values(views)) v.url = SITE + v.path;
 export function viewHtml(html, view) {
   const v = views[view];
   if (!v) return html;
-  return html
+  // The root route is the home page and keeps the hero. The other three routes drop it so
+  // the page carries a single top-level heading; the results heading, a <h2> under the hero
+  // at home, becomes the <h1> here. Both swaps happen before the head replacements below.
+  const body = html
+    .replace(/\s*<section class="hero" id="hero">[\s\S]*?<\/section>/, '')
+    .replace(/<h2 id="results"([^>]*)>[^<]*<\/h2>/, (_m, attrs) => `<h1 id="results"${attrs}>${v.h1}</h1>`);
+  return body
     .replace(/<title>[^<]*<\/title>/, `<title>${v.title}</title>`)
     .replace(/<meta name="description" content="[^"]*"/, `<meta name="description" content="${v.description}"`)
     .replace(/<link rel="canonical" href="[^"]*"/, `<link rel="canonical" href="${v.url}"`)
@@ -41,7 +47,6 @@ export function viewHtml(html, view) {
     .replace(/<meta property="og:url" content="[^"]*"/, `<meta property="og:url" content="${v.url}"`)
     .replace(/<meta name="twitter:title" content="[^"]*"/, `<meta name="twitter:title" content="${v.title}"`)
     .replace(/<meta name="twitter:description" content="[^"]*"/, `<meta name="twitter:description" content="${v.description}"`)
-    .replace(/<h1 id="results"[^>]*>[^<]*<\/h1>/, m => m.replace(/>[^<]*</, `>${v.h1}<`))
     .replace(new RegExp(`<a href="${v.path}">`), `<a href="${v.path}" aria-current="page">`)
     .replace('<p id="intro"></p>',
       v.intro ? `<p id="intro">${v.intro}</p>` : '<p id="intro"></p>');
