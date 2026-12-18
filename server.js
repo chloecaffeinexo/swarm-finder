@@ -4,6 +4,7 @@ import http from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
+import catalog from './api/catalog.js';
 import handler from './api/search.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -12,11 +13,12 @@ const TYPES = { '.html': 'text/html; charset=utf-8', '.css': 'text/css', '.js': 
 
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, `http://${req.headers.host}`);
+  if (url.pathname === '/api/catalog') return catalog(req,res);
   if (url.pathname === '/api/search') {
     await handler(req, res);
     return;
   }
-  const rel = url.pathname === '/' ? '/index.html' : url.pathname;
+  const rel = ['/', '/popular', '/at-risk'].includes(url.pathname) ? '/index.html' : url.pathname;
   // Static assets live in public/, which is also the directory Vercel serves.
   const file = path.join(here, 'public', path.normalize(rel).replace(/^(\.\.[/\\])+/, ''));
   if (!file.startsWith(here)) { res.statusCode = 403; res.end('forbidden'); return; }

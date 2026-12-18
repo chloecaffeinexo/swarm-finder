@@ -204,7 +204,8 @@ test('parseModelregistry: card fields, singular and plural counts, missing peers
   assert.equal(rows.length, 2);
   assert.equal(rows[0].repo, 'Qwen/Qwen4-35B-A3B');
   assert.equal(rows[0].seeders, 0);
-  assert.equal(rows[0].leechers, 11);
+  assert.equal(rows[0].peers, 11);
+  assert.equal(rows[0].leechers, null);
   assert.equal(rows[0].license, 'apache-2.0');
   assert.equal(rows[0].sizeBytes, 113700000000);
   assert.equal(rows[1].seeders, 1);          // "1 seed", singular

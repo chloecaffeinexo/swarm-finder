@@ -2,6 +2,17 @@
 
 Keep only the ten most recent entries. Move older entries to Backups/CHANGELOG-archive.md.
 
+## 18 December 2026 · Torrent listings, Popular and At risk (v0.4.0)
+
+Browse opens directly on searchable, sortable swarms. Each pack has its own magnet, hash,
+source reports and tracker details. Popular ranks recent activity. At risk shows explicit
+zeroes, with a separate 1–2 seeder filter and links to known seeded alternatives.
+
+Added a 15-minute Vercel Schedule, compressed catalogue cache and hourly GitHub backup.
+The site shows successful fetches, delayed checks and stale observations. Unknown counts
+stay separate from zero. Added phone layouts, keyboard controls, pausable updates and
+catalogue regression tests. Updated the README and sitemap.
+
 ## 2026-12-18 — Honest numbers, both Pirate Face packs, and hardening (v0.3.1)
 
 Seeder reports are no longer added together. The NemoChonk card had shown 180 + 221 + 223 = 624
@@ -132,19 +143,4 @@ an antialiased edge. `public/favicon.png` carries the source at native size, and
 onto the ink because iOS ignores alpha; the page head links all five. At 16px the tab icon reads
 soft, since the node links are thinner than that size can hold, and it is clean from 32px up. Changed
 `public/favicon.svg`, the new icon files, `public/index.html`, `README.md`.
-
-## 2026-12-14 — NostrFace added as a checked source; the Packing Standard's adopters named
-
-Pirate Face published its Canonical Packing Standard v1 on 13 December 2026, and three adopters were
-announced: NostrFace, OpenAgents and XBToshi. NostrFace is the only one with a public catalog, so it is
-now a checked source: `lib/sources.mjs` reads its machine-readable catalog (`nostrface.co/api/stats.json`,
-about 1.4 MB, held 15 minutes and refreshed behind the response like the OpenFace snapshot), keeps the
-most-seeded revision per repository, leaves its 123 datasets out, and builds each row's magnet from
-both infohashes plus the three trackers NostrFace itself uses. Measured 14 December 2026, its torrent
-for `OBLITERATUS/Inkling-2-Mini-OBLITERATED` carries Pirate Face's own infohash byte for byte, so its
-rows read "same swarm" through the existing infohash comparison with no special case. OpenAgents and
-XBToshi publish no searchable catalog (agent platform, payments infrastructure), so they appear in
-KNOWN_GAPS and the page's "Sources not queried" footnote instead of as sources. The page now says
-NostrFace is checked, links the spec, and names all three adopters; the README's source table and
-"not queried" list match. Changed `lib/sources.mjs`, `public/index.html`, `README.md`.
 

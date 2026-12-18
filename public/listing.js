@@ -1,0 +1,254 @@
+const el = id => document.getElementById(id);
+const view = location.pathname.slice(1) || 'browse';
+const risk = view === 'at-risk';
+const popular = view === 'popular';
+const titles = { browse:'Model torrents', popular:'Popular models', 'at-risk':'At risk' };
+const params = new URLSearchParams(location.search);
+const label = site => SITE_LABEL[site] || site;
+const count = n => Number.isSafeInteger(n) && n >= 0 ? n.toLocaleString('en-AU') : '–';
+const format = new Intl.DateTimeFormat('en-AU',{day:'numeric',month:'short',year:'numeric',hour:'numeric',minute:'2-digit',timeZoneName:'short'});
+function exact(ms) {
+  if (!ms || !Number.isFinite(new Date(ms).getTime())) return 'Time unknown';
+  return format.format(new Date(ms));
+}
+function age(ms) {
+  if (!ms) return 'Unknown';
+  const m = Math.max(0,Math.floor((Date.now()-ms)/60000));
+  return m<1 ? 'Just now' : m<60 ? m+' min ago' : m<1440 ? Math.floor(m/60)+' h ago' : Math.floor(m/1440)+' d ago';
+}
+const siteOptions = Object.entries(SITE_LABEL).filter(([key])=>key!=='huggingface');
+const columns = {repo:'Model / pack',sizeBytes:'Size',seeders:'Seeders',leechers:'Leechers',trackerCount:'Trackers',checked:'Checked'};
+const sortOptions = {
+  '':'Default order','repo.asc':'Name A–Z','repo.desc':'Name Z–A',
+  'seeders.desc':'Most seeders','seeders.asc':'Fewest seeders',
+  'leechers.desc':'Most leechers','leechers.asc':'Fewest leechers',
+  'sizeBytes.desc':'Largest','sizeBytes.asc':'Smallest',
+  'trackerCount.desc':'Most trackers','trackerCount.asc':'Fewest trackers',
+  'checked.desc':'Latest check','checked.asc':'Oldest check',
+  'activity.desc':'Most active'
+};
+function options(id,pairs) {
+  for (const [key,value] of pairs) el(id).add(new Option(value,key));
+  el(id).value=params.get(id) || '';
+  if (el(id).selectedIndex<0) el(id).selectedIndex=0;
+}
+options('source',siteOptions);
+options('availability',risk ? [['','No seeders'],['low','1–2 seeders']] :
+  [['','Any availability'],['seeded','Seeded'],['magnet','Has magnet'],...popular?[]:[['zero','No seeders'],['unknown','Unknown or stale']]]);
+options('sort',Object.entries(sortOptions));
+el('q').value=params.get('q') || '';
+el('results').textContent=titles[view];
+document.title=titles[view]+' | Swarm Finder';
+document.querySelector('link[rel=canonical]').href='https://swarm.qcai.uk'+location.pathname;
+document.querySelector('nav a[href="'+location.pathname+'"]')?.setAttribute('aria-current','page');
+if (view!=='browse') {
+  el('q').placeholder='Filter these models';
+  el('f').querySelector('button').textContent='Filter';
+}
+el('coverage').onclick=e=>{
+  e.preventDefault();
+  el('sources').open=!el('sources').open;
+  if (el('sources').open) el('sources').querySelector('summary').focus();
+};
+let page=Math.max(1,Number(params.get('page'))||1);
+let query=el('q').value.trim();
+let data,controller,paused=false;
+const sourceLinks = sites => [...new Set(sites.map(s=>label(s.site)))].join(' + ');
+function sourceDetails(s) {
+  const info=[s.spec,s.quant,s.fileCount ? count(s.fileCount)+' files' : '',bytes(s.sizeBytes),s.license,s.format].filter(Boolean);
+  const title=s.gated ? 'Licence required' : s.site==='libreagi' ? 'Members only' :
+    s.site==='huggingface' ? 'Files only' : s.site==='mistral' ? 'Publisher link' :
+    s.site==='pirateface' && !s.listed ? 'No torrent listed' : '';
+  const clock=s.site==='mistral' ? '' : s.fetchedAt ? 'Fetched '+exact(s.fetchedAt) : 'Fetch time unknown';
+  const observation=s.observedAt && s.site!=='mistral'
+    ? '<div>'+(s.site==='aiseedbank'?'Stats published ':'Tracker checked ')+exact(s.observedAt)+'</div>' : '';
+  const pair=s.seeders==null && s.leechers==null ? 'No counts available' :
+    count(s.seeders)+' seeders · '+(s.peers!=null ? count(s.peers)+' peers' : count(s.leechers)+' leechers');
+  return `<div class="report">
+    <div>${linkOrText(s.url,label(s.site))} <strong>${esc(title)}</strong>
+    <div>${esc(info.join(' · '))}</div>
+    ${s.torrentUrl ? linkOrText(s.torrentUrl,'Download .torrent') : ''}
+    ${s.date ? '<div>Listed '+esc(new Date(s.date).toLocaleDateString('en-AU',{timeZone:'UTC'}))+'</div>':''}</div>
+    <div>${pair}${s.completed!=null?'<div>'+count(s.completed)+' completed</div>':''}
+    ${s.site==='drforbin'?'<div>opentrackr scrape only</div>':''}
+    ${s.scrapeFailed?'<strong>Latest tracker check failed</strong>':''}
+    ${s.termsName?'<div>'+esc(s.termsName)+'</div>':''}</div>
+    <div>${clock}${observation}
+    ${s.quantId?'<div>Quant ID <code>'+esc(s.quantId)+'</code></div>':''}
+    ${s.revision?'<div>Revision <code>'+esc(s.revision)+'</code></div>':''}</div>
+  </div>`;
+}
+function copyButton(text,title,context) {
+  return '<button class="copy" data-copy="'+esc(text)+'" aria-label="'+esc(title+' for '+context)+'">'+title+'</button>';
+}
+function details(item) {
+  const {repo,hash,sites,trackers,magnet}=item;
+  const v2=sites.find(s=>s.infohashV2)?.infohashV2;
+  const trackersList=trackers.map(t=>'<div><code>'+esc(t)+'</code></div>').join('');
+  const reports=sites.flatMap(s=>(s.trackerReports || []).map(t=>
+    '<div class="tracker"><code>'+esc(t.tracker)+'</code><span>'+
+    (t.seeders==null && t.leechers==null ? 'No response' :
+    count(t.seeders)+' seeders · '+count(t.leechers)+' leechers · '+count(t.completed)+' completed')+'</span></div>')).join('');
+  const client=magnet ? '# '+repo+'\n'+magnet+(trackers.length?'\n\n# Trackers\n'+trackers.join('\n'):'') : '';
+  return sites.map(sourceDetails).join('')+
+    (hash?'<div>Infohash <code>'+esc(hash)+'</code></div>':'')+
+    (v2 && hash?.length===40?'<div>v2 <code>'+esc(v2)+'</code></div>':'')+
+    '<div class="actions">'+(client?copyButton(client,'Copy client text',repo):'')+
+    (hash?copyButton(hash,'Copy hash',repo):'')+
+    (sites.some(s=>s.repo) ? linkOrText('https://huggingface.co/'+repo,'Hugging Face'):'')+
+    (item.request?'<button data-ask="'+esc(askUrl(repo))+'">Request on Pirate Face</button>':'')+'</div>'+
+    (trackersList || reports ? '<details><summary>Tracker details</summary>'+
+      (trackersList?'<p>Listed in this magnet</p>'+trackersList:'')+
+      (reports?'<p>AI Seedbank tracker reports</p>'+reports:'')+'</details>' :
+      magnet?'<p>No trackers listed. This magnet uses DHT.</p>':'');
+}
+function row(item,i) {
+  const {repo,hash,seeders,leechers,sites,magnet,source,checked,stale}=item;
+  const info=[item.quant,item.spec,hash?.slice(0,9),item.license].filter(Boolean);
+  const target=sites.find(s=>s.torrentUrl) || sites[0];
+  const action=magnet ? copyButton(magnet,'Copy magnet',repo+' '+(hash||'').slice(0,9)) :
+    item.request && target.site==='huggingface' ? '<button data-ask="'+esc(askUrl(repo))+'">Request listing</button>' :
+    linkOrText(target.torrentUrl || target.url,target.torrentUrl?'.torrent':target.gated?'Licence':target.site==='libreagi'?'Members only':target.site==='huggingface'?'Files':'View source','btn');
+  const text=seeders===0 ? 'No seeders' : seeders>0 && seeders<3 ? 'At risk' : '';
+  return `<tr class="entry">
+    <td class="identity"><button class="disclose" aria-expanded="false" aria-controls="pack-${i}" data-i="${i}">${esc(repo)}<span class="sr"> ${esc(hash?.slice(0,9))} details</span></button>
+    <div class="meta">${esc(info.join(' · '))}${info.length?' · ':''}${esc(sourceLinks(sites))}</div>
+    ${item.alternative?'<a class="meta highlight" href="/?q='+encodeURIComponent(item.alternative)+'">Seeded alternative available</a>':''}</td>
+    <td><span class="mobile">Size</span>${esc(bytes(item.sizeBytes) || '–')}</td>
+    <td class="seeds"><span class="mobile">Seeders</span><strong>${count(seeders)}</strong>${text&&!stale?'<small class="alert">'+text+'</small>':''}</td>
+    <td class="leeches"><span class="mobile">Leechers</span>${count(leechers)}</td>
+    <td><span class="mobile">Trackers</span>${count(item.trackerCount)}</td>
+    <td class="checked"><span class="mobile">Checked</span><span class="${stale?'old':''}">${stale && checked?'Stale · ':''}${age(checked)}</span>
+      <small>${esc(label(source))}</small></td>
+    <td class="action">${action}</td></tr>
+    <tr class="expanded" id="pack-${i}" hidden><td colspan="7"></td></tr>`;
+}
+const narrow=matchMedia('(max-width:680px)');
+function sizeControls() {
+  el('filters').hidden=narrow.matches && el('toggleFilters').getAttribute('aria-expanded')==='false';
+  if (view==='browse') el('q').placeholder=narrow.matches?'Search models':'Search models, owner/name or infohash';
+}
+el('toggleFilters').onclick=()=>{
+  el('toggleFilters').setAttribute('aria-expanded',String(el('filters').hidden));
+  sizeControls();
+};
+narrow.addEventListener('change',sizeControls);
+sizeControls();
+
+function render() {
+  const {total,items,sort,dir,sources,partial,lastFetch,mirror,degraded}=data;
+  page=data.page;
+  el('status').textContent=total ? count((page-1)*50+1)+'–'+count((page-1)*50+items.length)+' of '+count(total)+' listings' : 'No matches';
+  el('toggleFilters').textContent=(risk ? (el('availability').value==='low'?'1–2 seeders':'No seeders') : 'Filters')+
+    (el('source').value || el('sort').value || (!risk && el('availability').value)?' · Active':'');
+  el('intro').textContent=popular ? 'Ranked by seeders plus leechers from one recent report per swarm. Only complete reports from the last hour qualify.' :
+    risk ? (el('availability').value==='low'?'One or two seeders':'Zero seeders')+' reported in the last hour. Other packs of the same model may still be seeded.' : '';
+  const failures=sources.filter(s=>s.failed || s.failedScrapes || (s.fetchedAt && Date.now()-s.fetchedAt>1800000));
+  el('freshness').innerHTML=(Date.now()-lastFetch>1800000?'<strong class="alert">Overdue · </strong>':'')+
+    'Last successful fetch <time>'+exact(lastFetch)+'</time> · '+age(lastFetch)+(mirror?' · Backup mirror':'');
+  el('warning').textContent=[
+    partial?'Live lookup incomplete. Showing catalogue matches.':'',
+    degraded?'Refresh unavailable. Showing saved reports.':'',
+    failures.length?'Delayed or incomplete checks for '+failures.map(s=>label(s.site)).join(', ')+'. See Sources.':'',
+    !total && (popular || risk) && Date.now()-lastFetch>3600000?'No recent data available for this view.':''
+  ].filter(Boolean).join(' ');
+  el('sourceList').innerHTML=sources.map(s=>'<div><strong>'+esc(label(s.site))+'</strong><span>'+count(s.count)+' listings · '+count(s.measured)+' with counts</span><span>'+
+    (s.site==='mistral'?'Curated links':('Last success '+exact(s.fetchedAt)))+
+    (s.partial?' · Partial, '+count(s.checked)+' repos checked this batch':'')+
+    (s.failed || s.failedScrapes?' · Incomplete attempt '+exact(s.attemptedAt):'')+'</span></div>').join('');
+  el('gaps').innerHTML='<details><summary>Other sources</summary>'+data.gaps.map(g=>'<p><strong>'+esc(g.site)+'</strong> '+esc(g.reason)+'</p>').join('')+'</details>';
+  const head=Object.entries(columns).map(([key,name])=>{
+    const selected=sort===key;
+    const direction=dir==='asc'?'ascending':'descending';
+    return '<th scope="col"'+(selected?' aria-sort="'+direction+'"':'')+'><button data-sort="'+key+'">'+name+
+      '<span aria-hidden="true">'+(selected?(dir==='asc'?' ↑':' ↓'):' ↕')+'</span></button></th>';
+  }).join('');
+  el('out').innerHTML=total ? '<table><caption class="sr">Model torrents. Choose a heading to sort. A dash means unknown.</caption><thead><tr>'+head+'<th scope="col">Get torrent</th></tr></thead><tbody>'+
+    items.map(row).join('')+'</tbody></table>' : '<p class="empty">No listings match. Try a shorter name or reset the filters.</p>';
+  for (const p of document.querySelectorAll('.pager')) {
+    p.innerHTML=total>50 ? '<button data-step="-1" '+(page===1?'disabled':'')+'>Previous</button><span>'+page+' / '+Math.ceil(total/50)+'</span><button data-step="1" '+(50*page>=total?'disabled':'')+'>Next</button>':'';
+  }
+}
+
+async function load({automatic=false,focus}={}) {
+  controller?.abort();
+  const current=controller=new AbortController();
+  const url=new URLSearchParams();
+  for (const [key,value] of Object.entries({q:query,source:el('source').value,
+      availability:el('availability').value,sort:el('sort').value,page:page>1?page:''})) {
+    if (value) url.set(key,value);
+  }
+  if (!automatic) {
+    history.replaceState(null,'',location.pathname+(url.size?'?'+url:''));
+    el('status').textContent=query && view==='browse' ? 'Checking sources…' : 'Loading…';
+    el('out').setAttribute('aria-busy','true');
+  }
+  const [sort,dir]=el('sort').value.split('.');
+  if (sort) {url.set('sort',sort);url.set('dir',dir);}
+  url.set('view',view);
+  try {
+    const res=await fetch('/api/catalog?'+url,{signal:current.signal});
+    const next=await res.json();
+    if (!res.ok) throw Error(next.error);
+    if (current.signal.aborted || (automatic && (paused || reading()))) return;
+    data=next;
+    render();
+    if (focus==='results') {el('results').focus();el('results').scrollIntoView();}
+    else if (focus) document.querySelector('[data-sort="'+focus+'"]')?.focus();
+  } catch {
+    if (current.signal.aborted) return;
+    el('status').textContent='Refresh failed';
+    el('warning').textContent=data?'Showing the previous results. Select Refresh to retry.':'The catalogue could not load. Select Refresh to retry.';
+  } finally {
+    if (!current.signal.aborted) el('out').removeAttribute('aria-busy');
+  }
+}
+function reading() {
+  return document.hidden || el('sources').open || el('out').contains(document.activeElement) ||
+    document.querySelector('.expanded:not([hidden]),.pager :focus') || window.getSelection()?.toString();
+}
+el('f').onsubmit=e=>{e.preventDefault(); query=el('q').value.trim();page=1;load();};
+for (const id of ['source','availability','sort']) el(id).onchange=()=>{page=1;load();};
+el('reset').onclick=()=>{
+  for(const id of ['q','source','availability','sort']) el(id).value='';
+  query='';page=1;load();
+};
+el('refresh').onclick=()=>load();
+el('pause').onclick=()=>{
+  paused=!paused;
+  el('pause').textContent=paused?'Resume updates':'Pause updates';
+  if (!paused) load();
+};
+document.addEventListener('click',async e=>{
+  const btn=e.target.closest('button');
+  if (!btn) return;
+  const {i,copy,ask,sort,step}=btn.dataset;
+  if (i!=null) {
+    const panel=el('pack-'+i);
+    panel.hidden=!panel.hidden;
+    if (!panel.hidden && !panel.firstChild.hasChildNodes()) panel.firstChild.innerHTML=details(data.items[i]);
+    btn.setAttribute('aria-expanded',String(!panel.hidden));
+    btn.closest('tr').classList.toggle('selected',!panel.hidden);
+  }
+  if (ask) window.open(ask,'_blank','noopener');
+  if (copy && btn.textContent!=='Copied') {
+    try {await navigator.clipboard.writeText(copy);}
+    catch {
+      const temp=document.createElement('textarea');
+      temp.value=copy; document.body.append(temp);temp.select();
+      const ok=document.execCommand('copy');temp.remove();btn.focus();
+      if (!ok) {window.prompt('Copy this text',copy);return;}
+    }
+    const old=btn.textContent;
+    btn.textContent='Copied';
+    el('copyStatus').textContent=old.replace(/^Copy /,'')+' copied';
+    setTimeout(()=>{btn.textContent=old;el('copyStatus').textContent='';},1600);
+  }
+  if (step) {page+=Number(step); load({focus:'results'});}
+  if (sort) {
+    el('sort').value=sort+'.'+(data.sort===sort ? (data.dir==='asc'?'desc':'asc') : sort==='repo'?'asc':'desc');
+    page=1;load({focus:sort});
+  }
+});
+setInterval(()=>{if (!paused && !reading() && !el('out').hasAttribute('aria-busy')) load({automatic:true});},300000);
+load();

@@ -1,6 +1,6 @@
 // Trim an OpenFace catalogue snapshot down to the fields Swarm Finder reads.
 //
-// OpenFace publishes a JSONL snapshot of about 7 MB, and most of that is the per-torrent file
+// OpenFace publishes a JSONL snapshot of about 73 MB, and most of that is the per-torrent file
 // lists, which the site never uses. The snapshot is also slow to serve at times (about 70 KB/s on
 // 12 December 2026), so it is mirrored on a schedule and trimmed here to keep the mirror small and
 // quick to fetch. Run as:
@@ -16,6 +16,10 @@ if (!input || !output) {
 
 const keep = (m) => ({
   repo_id: m.repo_id,
+  repo_type: m.repo_type,
+  packing_version: m.packing_version,
+  revision: m.revision,
+  created_at: m.created_at,
   license: m.license,
   total_size_bytes: m.total_size_bytes,
   magnet_uri: m.magnet_uri,
@@ -25,6 +29,7 @@ const keep = (m) => ({
   tier: m.tier,
 });
 
+const fetchedAt = Date.now();
 const out = [];
 let skipped = 0;
 for (const line of readFileSync(input, 'utf8').split('\n')) {
@@ -35,6 +40,8 @@ for (const line of readFileSync(input, 'utf8').split('\n')) {
   if (!m.repo_id) { skipped++; continue; }
   out.push(JSON.stringify({
     manifest: keep(m),
+    fetchedAt,
+    tracker_scraped_at: entry.tracker_scraped_at,
     seeder_count: entry.seeder_count ?? null,
     tracker_seeders: entry.tracker_seeders ?? null,
     tracker_leechers: entry.tracker_leechers ?? null,

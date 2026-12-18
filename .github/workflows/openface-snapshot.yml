@@ -1,10 +1,6 @@
 name: OpenFace snapshot mirror
 
-# OpenFace serves its catalogue snapshot slowly at times (about 70 KB/s on 12 December 2026),
-# which is far too slow to fetch inside a search. This job downloads it here, off the request
-# path, trims it to the fields Swarm Finder reads, and replaces a release asset that the site
-# fetches instead. It needs no secrets: it uses the token GitHub provides to the run.
-
+# A durable backup for the 15-minute Vercel schedule. Keep the old OpenFace URL for /api/search.
 on:
   schedule:
     - cron: '23 * * * *'
@@ -13,27 +9,36 @@ on:
 permissions:
   contents: write
 
+concurrency: swarm-catalogue
+
 jobs:
   mirror:
     runs-on: ubuntu-latest
-    # curl caps itself at 900s, but a hard stop keeps a wedged run from sitting in the queue.
-    timeout-minutes: 20
+    timeout-minutes: 12
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Read last good catalogue
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release download openface-snapshot -p swarm-catalog.json.gz -O previous.gz
 
-      - name: Download the snapshot
-        run: curl -fsSL --retry 3 --max-time 900 -o raw.jsonl https://openface.co/api/v1/snapshot/catalog.jsonl
+      - name: Trim the OpenFace catalogue if available
+        run: |
+          if curl -fsSL --retry 2 --max-time 90 --compressed -o raw.jsonl 'https://openface.co/api/v1/snapshot/catalog.jsonl?slim=1'; then
+            node tools/trim-openface.mjs raw.jsonl openface-catalog.jsonl || mv openface-catalog.jsonl rejected.jsonl
+          fi
 
-      - name: Trim to the fields the site reads
-        run: node tools/trim-openface.mjs raw.jsonl openface-catalog.jsonl
+      - name: Build the rolling catalogue
+        run: |
+          node tools/catalog.mjs swarm-catalog.json.gz "$(test ! -s openface-catalog.jsonl || echo openface-catalog.jsonl)" previous.gz
 
-      - name: Publish as a release asset
+      - name: Publish verified snapshots
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release view openface-snapshot >/dev/null 2>&1 || \
-            gh release create openface-snapshot \
-              --title "OpenFace snapshot mirror" \
-              --notes "Rolling mirror of the OpenFace catalogue snapshot, trimmed to the fields Swarm Finder reads. Replaced on a schedule by .github/workflows/openface-snapshot.yml." \
-              --latest=false
-          gh release upload openface-snapshot openface-catalog.jsonl --clobber
+          gh release upload openface-snapshot swarm-catalog.json.gz --clobber
+          if test -s openface-catalog.jsonl; then
+            gh release upload openface-snapshot openface-catalog.jsonl --clobber
+          fi
