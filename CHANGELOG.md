@@ -2,6 +2,15 @@
 
 Keep only the ten most recent entries. Move older entries to Backups/CHANGELOG-archive.md.
 
+## 2026-12-18 — A real social share card
+
+The Open Graph and Twitter card now point at a purpose-made 1200x630 image, `public/og-1200x630.png`,
+replacing the 180px apple-touch icon, and `twitter:card` moves to `summary_large_image` so the card
+is shown large. The image is generated in the site's own palette: the masthead's swarm drawn from
+the same fixed seed and Bayer dither, cream-over-gold heading, JetBrains Mono labels, scanlines and
+grain. `og:image` gains width, height, type and alt text. Changed `public/index.html`,
+`public/og-1200x630.png`.
+
 ## 2026-12-18 — The README stops describing the page's visual style
 
 The README's look section is gone, and the accessibility section keeps its accessibility facts
@@ -110,16 +119,4 @@ downloads the snapshot hourly, trims it to the fields the site reads with `tools
 asset. A search fetches that mirror first and falls back to OpenFace itself, so a missing or stale
 mirror never leaves the site without the rows. Added `tools/trim-openface.mjs` and the workflow;
 changed `lib/sources.mjs` and `README.md`.
-
-## 2026-12-12 — A search no longer waits on the OpenFace download
-
-OpenFace's snapshot is about 7 MB and it was serving it at roughly 46 KB/s, which pushed a single
-search past two minutes and left the page spinning on "Checking every site". Rows are now held for
-an hour and served immediately even when stale, with the refresh running behind the response and
-allowed three minutes, because OpenFace has been serving the file at around 70 KB/s. Only
-the first search on a cold instance waits at all, and only five seconds; if the snapshot has not
-arrived by then that search runs without OpenFace, says so in the status line, and the next search
-on the same instance has it. Measured three searches in a row at 5.9s then 2.2s and 3.3s, against
-over 120s before. Also surfaced any source failure in the status line, which the page had been
-discarding. Changed `lib/sources.mjs` and `public/index.html`.
 
