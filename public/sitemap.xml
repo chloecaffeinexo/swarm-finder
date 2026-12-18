@@ -2,6 +2,8 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
     <loc>https://swarm.qcai.uk/</loc>
-    <changefreq>weekly</changefreq>
+    <changefreq>hourly</changefreq>
   </url>
+  <url><loc>https://swarm.qcai.uk/popular</loc><changefreq>hourly</changefreq></url>
+  <url><loc>https://swarm.qcai.uk/at-risk</loc><changefreq>hourly</changefreq></url>
 </urlset>

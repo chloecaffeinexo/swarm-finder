@@ -1,0 +1,53 @@
+import { snapshot,lastFetch } from '../lib/store.mjs';
+import { listing } from '../lib/catalog.mjs';
+import { matches, huggingFaceCandidates, pirateFaceSearch, pfConfirm, KNOWN_GAPS } from '../lib/sources.mjs';
+
+async function resolve(rows,q) {
+  const candidates = rows.filter(r=>matches(r.repo,q) || matches(r.title,q)).map(r=>r.repo).filter(Boolean);
+  const hf = await huggingFaceCandidates(q,24);
+  const ids = [...hf.map(r=>r.repo),...candidates];
+  const pf = await pirateFaceSearch(q,12,ids);
+  const confirmed = await pfConfirm(ids,pf.rows.map(r=>r.repo),q);
+  const live = [...pf.rows,...confirmed.rows];
+  const checked = new Set([...confirmed.checked,...live.map(r=>r.repo.toLowerCase())]);
+  const listed = new Set(live.filter(r=>r.listed).map(r=>r.repo.toLowerCase()));
+  const merged = rows.filter(r=>r.site!=='pirateface' || !checked.has(r.repo.toLowerCase())).concat(live);
+  const carried = new Set(merged.map(r=>r.repo?.toLowerCase()));
+  return merged.concat(hf.filter(r=>!carried.has(r.repo.toLowerCase()))).map(row=>{
+    const key=row.repo?.toLowerCase();
+    return checked.has(key) && !listed.has(key) ? {...row, request:true} : row;
+  });
+}
+
+export default async function handler(req,res) {
+  res.setHeader('Content-Type','application/json; charset=utf-8');
+  const fail=(code,error)=>{res.statusCode=code;res.end(JSON.stringify({error}));};
+  if (!['GET','HEAD'].includes(req.method)) {
+    res.setHeader('Allow','GET, HEAD');
+    return fail(405,'Only GET and HEAD are supported.');
+  }
+  const opts=Object.fromEntries(new URL(req.url,'http://localhost').searchParams);
+  const q=opts.q=opts.q?.trim() || '';
+  if (q.length>200) return fail(400,'Use 200 characters or fewer.');
+  try {
+    const {feeds,mirror,degraded}=await snapshot();
+    let rows=Object.values(feeds).flatMap(f=>f.rows);
+    let partial=false;
+    if (q && opts.view!=='popular' && opts.view!=='at-risk' && !/^[a-f0-9]{40,64}$/i.test(q)) {
+      let timer;
+      try {
+        rows=await Promise.race([resolve(rows,q),new Promise((_,reject)=>{
+          timer=setTimeout(()=>reject(Error('Timeout')),16000);
+        })]);
+      } catch { partial=true; } finally {clearTimeout(timer);}
+    }
+    const result=listing(rows,opts);
+    const sources=Object.entries(feeds).map(([site,{rows,...status}])=>({
+      site,...status,count:rows.length,failedScrapes:rows.filter(r=>r.scrapeFailed).length,
+      measured:rows.filter(r=>Number.isInteger(r.seeders)).length,
+    }));
+    res.setHeader('Cache-Control', partial || degraded ? 'no-store' :
+      'public, max-age=0, s-maxage=60, stale-while-revalidate=30');
+    res.end(JSON.stringify({...result,sources,partial,mirror,degraded,lastFetch:lastFetch(feeds),gaps:KNOWN_GAPS}));
+  } catch {return fail(503,'Catalogue temporarily unavailable. Try again shortly.');}
+}

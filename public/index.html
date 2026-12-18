@@ -93,264 +93,69 @@
   }
   :root { --dither: repeating-conic-gradient(color-mix(in srgb, var(--gold) 20%, transparent) 0 25%, transparent 0 50%) 0 0 / 4px 4px; }
   * { box-sizing: border-box; }
-  html { font-size: 17px; }
-  body { margin: 0; background: var(--paper); color: var(--fg); font-family: Inter, system-ui, sans-serif; line-height: 1.6; }
-  .shell { max-width: 1040px; margin: 0 auto; padding: 0 28px; }
-
-  .scan, .grain { position: fixed; inset: 0; pointer-events: none; z-index: 9; }
-  .scan { background: repeating-linear-gradient(to bottom, transparent 0 2px, var(--scan) 2px 3px); }
-  .grain {
-    opacity: var(--grain); mix-blend-mode: overlay;
-    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 1.4 -.35'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
-  }
-
-  a { color: var(--gold); }
-  :focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; }
-
-  .eyebrow {
-    font-family: "JetBrains Mono", monospace; font-size: .78rem; letter-spacing: .16em;
-    text-transform: uppercase; color: var(--muted); margin: 0 0 .6rem;
-  }
-  .eyebrow b { color: var(--gold); font-weight: 600; }
-  .masthead-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; flex-wrap: wrap; }
-  .theme-toggle {
-    font-family: "JetBrains Mono", monospace; font-size: .8rem; text-transform: uppercase;
-    letter-spacing: .08em; background: var(--paper); color: var(--fg);
-    border: 1px solid var(--line); padding: 10px 16px; min-height: 44px; border-radius: 0;
-  }
-  .theme-toggle:hover { border-color: var(--gold); background: var(--paper); color: var(--fg); }
-
-  /* Explanatory blocks fold away, so the page stays short until someone wants the detail. */
-  .fold { border-top: 1px solid var(--line); padding: .7rem 0; }
-  .fold > summary {
-    font-family: "JetBrains Mono", monospace; font-size: .76rem; text-transform: uppercase;
-    letter-spacing: .08em; color: var(--gold); cursor: pointer; list-style: none;
-  }
-  .fold > summary::-webkit-details-marker { display: none; }
-  .fold > summary::after { content: " +"; }
-  .fold[open] > summary::after { content: " \2212"; }
-  .fold > summary:hover { color: var(--fg); }
-  .fold > p { margin: .7rem 0 0; max-width: 38em; }
-  .fold ul { margin: .6rem 0 0; padding-left: 1.1rem; }
-  .masthead .fold { margin-top: 1rem; }
-
-  header.masthead { position: relative; overflow: hidden; padding: 4.2rem 0 1rem; }
-  /* Art gets its own grid column, so it can never sit under the text at any width.
-     Below 900px the columns stack and the art moves above the heading, per the style guide. */
-  .masthead-grid {
-    display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 42%);
-    gap: 1.5rem; align-items: stretch;
-  }
-  .masthead-copy { min-width: 0; }
-  #ornament { width: 100%; height: 100%; min-height: 220px; pointer-events: none; }
-  @media (max-width: 900px) {
-    header.masthead { padding-top: 3rem; }
-    .masthead-grid { grid-template-columns: 1fr; gap: .5rem; }
-    #ornament { order: -1; height: 165px; min-height: 0; }
-  }
-  h1 {
-    font-family: "Big Shoulders Display", "Arial Narrow", sans-serif;
-    font-weight: 800; text-transform: uppercase; font-size: clamp(3.2rem, 9vw, 6.4rem);
-    line-height: .84; letter-spacing: -.005em; margin: 0 0 1rem; display: inline-block;
-    background: linear-gradient(180deg, var(--fg) 55%, var(--gold) 55.1%);
-    -webkit-background-clip: text; background-clip: text; color: transparent;
-  }
-  .lede { color: var(--muted); max-width: 30em; font-size: 1.08rem; margin: 0 0 1.7rem; }
-  .lede strong { color: var(--fg); font-weight: 500; }
-
-  form.search { display: flex; gap: .7rem; flex-wrap: wrap; align-items: stretch; }
-  input[type=search] {
-    flex: 1 1 19rem; min-height: 48px; padding: .7rem .9rem;
-    font-family: "JetBrains Mono", monospace; font-size: .95rem;
-    color: var(--fg); background: var(--card); border: 1px solid var(--line); border-radius: 0;
-  }
-  input[type=search]::placeholder { color: var(--muted); }
-  button, a.btn {
-    font-family: "JetBrains Mono", monospace; font-size: .86rem; text-transform: uppercase;
-    letter-spacing: .06em; border-radius: 0; cursor: pointer; min-height: 48px; padding: 12px 18px;
-    border: 1px solid var(--line); background: var(--card); color: var(--fg);
-    display: inline-flex; align-items: center; gap: .4rem; text-decoration: none;
-  }
-  button:hover, a.btn:hover { background: var(--dither); border-color: var(--gold); color: var(--gold); }
-  button.primary { background: var(--gold); color: var(--on-gold); border-color: var(--gold); font-weight: 600; }
-  button.primary:hover { background: var(--gold); filter: brightness(1.1); color: var(--on-gold); }
-  button.small, a.btn.small { min-height: 40px; padding: 8px 12px; font-size: .76rem; }
-
-  .rule { display: flex; gap: 2px; height: 12px; margin: 2.2rem 0 1.4rem; }
-  .rule span { flex: 1; }
-  .rule span:nth-child(1) { background: var(--gold); }
-  .rule span:nth-child(2) { background: repeating-conic-gradient(var(--gold) 0 75%, transparent 0 100%) 0 0 / 4px 4px; }
-  .rule span:nth-child(3) { background: repeating-conic-gradient(var(--gold) 0 25%, transparent 0 50%) 0 0 / 4px 4px; }
-  .rule span:nth-child(4) { background: radial-gradient(var(--gold) 1px, transparent 1.2px) 0 0 / 4px 4px; }
-  .rule span:nth-child(5) { background: radial-gradient(var(--gold) 1px, transparent 1.2px) 0 0 / 8px 8px; }
-
-  .status { color: var(--muted); font-family: "JetBrains Mono", monospace; font-size: .8rem; min-height: 1.4rem; }
-  .hint { color: var(--muted); font-size: .9rem; margin: .9rem 0 0; }
-
-  /* Results are a list, not boxes: a hairline per row, and each row expands for detail. */
-  .results { border-bottom: 1px solid var(--line); }
-  details.row { border-top: 1px solid var(--line); }
-  details.row > summary {
-    display: grid; grid-template-columns: 2.6rem 1fr auto 1.6rem; gap: .9rem;
-    align-items: baseline; padding: .8rem .4rem; cursor: pointer; list-style: none;
-  }
-  details.row > summary::-webkit-details-marker { display: none; }
-  details.row > summary:hover { background: var(--dither); }
-  details.row > summary:hover .name, details.row[open] .name { color: var(--gold); }
-  .idx { font-family: "JetBrains Mono", monospace; font-size: .78rem; color: var(--gold); }
-  .name {
-    font-family: "Big Shoulders Display", "Arial Narrow", sans-serif; font-weight: 600;
-    font-size: 1.3rem; text-transform: uppercase; letter-spacing: .01em; color: var(--fg);
-    display: block; line-height: 1.12;
-  }
-  .meta { font-family: "JetBrains Mono", monospace; font-size: .74rem; color: var(--muted); }
-  .tags { display: flex; gap: .4rem; flex-wrap: wrap; justify-content: flex-end; }
-  .tag {
-    font-family: "JetBrains Mono", monospace; font-size: .66rem; letter-spacing: .08em;
-    text-transform: uppercase; padding: .2rem .45rem; border: 1px solid var(--line); color: var(--muted);
-    white-space: nowrap;
-  }
-  .tag.on { color: var(--gold); border-color: var(--gold); }
-  .tag.warn { color: var(--alert); border-color: var(--alert); }
-  /* The request link sits on the collapsed line, so it is a real target rather than a chip. */
-  .tag.req { color: var(--gold); border-color: var(--gold); text-decoration: none; background: transparent; min-height: 0; align-self: center; }
-  .tag.req:hover { background: var(--dither); }
-  .caret { font-family: "JetBrains Mono", monospace; color: var(--gold); font-size: .8rem; text-align: right; }
-  details.row:not([open]) .caret::after { content: "+"; }
-  details.row[open] .caret::after { content: "\2212"; }
-
-  .body { padding: .3rem 0 1.5rem 3.5rem; }
-  @media (max-width: 700px) {
-    /* Stack the per-site table, so nothing has to be scrolled sideways on a phone. */
-    table, thead, tbody, tr, td { display: block; width: 100%; }
-    thead { display: none; }
-    tr { border-top: 1px solid var(--line); padding: .6rem 0; }
-    tr:first-child { border-top: 0; }
-    td { border: 0; padding: .12rem 0; }
-    td.site { margin-bottom: .4rem; }
-    .row-actions { flex-direction: column; align-items: stretch; }
-    .row-actions button, .row-actions a.btn { width: 100%; justify-content: center; min-height: 48px; }
-    .links { gap: .5rem 1.2rem; }
-    .links a { display: inline-flex; align-items: center; min-height: 40px; }
-  }
-  @media (max-width: 620px) {
-    .shell { padding: 0 16px; }
-    details.row > summary { grid-template-columns: 2rem 1fr 1.2rem; padding: .85rem .2rem; }
-    .tags { grid-column: 2 / -1; justify-content: flex-start; margin-top: .35rem; }
-    .body { padding-left: .2rem; }
-    .name { font-size: 1.15rem; }
-    .theme-toggle { width: 100%; justify-content: center; margin-bottom: 1rem; }
-  }
-  table { width: 100%; border-collapse: collapse; }
-  th, td { text-align: left; padding: .5rem .6rem .5rem 0; border-top: 1px solid var(--line); vertical-align: top; }
-  th { font-family: "JetBrains Mono", monospace; font-size: .7rem; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); font-weight: 400; }
-  td { font-size: .94rem; }
-  td.site { font-family: "Big Shoulders Display", sans-serif; text-transform: uppercase; font-size: 1.05rem; letter-spacing: .02em; white-space: nowrap; }
-  .num { font-family: "JetBrains Mono", monospace; font-variant-numeric: tabular-nums; }
-  .note { color: var(--muted); font-size: .78rem; }
-  .health { font-family: "JetBrains Mono", monospace; font-size: .76rem; }
-  .health.immortal, .health.healthy { color: var(--gold); }
-  .health.vulnerable { color: var(--caution); }
-  .health.endangered, .health.dead { color: var(--alert); }
-  .health.unknown { color: var(--muted); }
-  .row-actions { display: flex; gap: .6rem; flex-wrap: wrap; margin-top: 1rem; }
-  .links { display: flex; gap: 1.1rem; flex-wrap: wrap; margin-top: 1rem; font-family: "JetBrains Mono", monospace; font-size: .78rem; }
-  .links a { text-decoration: none; border-bottom: 1px solid var(--line); }
-  .links a:hover { border-color: var(--gold); }
-
-  .empty { color: var(--muted); padding: 1.4rem 0; max-width: 38em; }
-  .gapnote { color: var(--muted); font-size: .84rem; margin-top: 1.4rem; }
-  .gapnote summary { font-family: "JetBrains Mono", monospace; font-size: .76rem; text-transform: uppercase; letter-spacing: .08em; cursor: pointer; }
-  .gapnote ul { margin: .6rem 0 0; padding-left: 1.1rem; }
-
-  footer { margin: 3rem 0 3.5rem; color: var(--muted); font-size: .9rem; }
-  footer p { max-width: 38em; }
-  .credit { margin-top: 1.6rem; color: var(--fg); }
-  .credit .titles { display: block; margin-top: .35rem; color: var(--muted); font-family: "JetBrains Mono", monospace; font-size: .74rem; letter-spacing: .1em; text-transform: uppercase; }
-  .feedback {
-    margin-top: 1.6rem; padding-top: 1rem; border-top: 1px solid var(--line);
-    color: var(--muted); max-width: 42em;
-  }
-  .feedback strong { color: var(--fg); font-weight: 500; }
-
-  @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 </style>
+<link rel="stylesheet" href="/listing.css">
 </head>
 <body>
-<div class="scan" aria-hidden="true"></div>
-<div class="grain" aria-hidden="true"></div>
-
-<header class="masthead">
-  <div class="shell masthead-grid">
-    <div class="masthead-copy">
-      <div class="masthead-top">
-        <p class="eyebrow"><b>#1</b> Search &middot; <span>open weights</span> &middot; <b>one model, one swarm</b></p>
-        <button class="theme-toggle" id="themeBtn" aria-label="Toggle dark mode">Light / Dark</button>
-      </div>
-      <h1>Swarm Finder.</h1>
-      <p class="lede">
-        Type a model name. This checks every open-weight torrent site at once and shows where it is
-        actually seeded, how healthy each swarm is, and what to paste into your torrent client.
-        Sites packed to the <a href="https://github.com/pirateface/pirateface_cli/blob/main/docs/PACKING_SPEC.md" rel="noopener">Canonical
-        Packing Standard</a> share one swarm per model, so every seeder on any of them helps all the others.
-      </p>
-      <form class="search" id="f">
-        <input type="search" id="q" name="q" placeholder="qwen next, llama 70b gguf, owner/name" autocomplete="off" aria-label="Model name">
-        <button type="submit" class="primary">Search swarms</button>
-        <button type="button" id="demo">Example</button>
-      </form>
-      <p class="hint">Checked: Pirate Face, OpenFace, NostrFace, AI Seedbank, drforbin.ai, modelregistry.io, LibreAGI, plus
-        official publisher magnets as they are posted. Every word you type has to appear in the repository name. Seeder
-        counts show only where a site publishes them or a tracker answers a scrape, and a scraped row says which
-        tracker it asked.</p>
-      <details class="fold">
-        <summary>What changed in this update (18 Dec)</summary>
-        <p><strong>Real seeder counts on three more sources.</strong> AI Seedbank rows now carry the live counts its
-          own page shows, read from the swarm stats that site publishes. drforbin.ai rows are scraped live from
-          opentrackr, the one tracker in its magnets that answers an HTTP scrape, and each row says so. Where a
-          number exists nowhere, the row still says "not published" rather than showing a zero.</p>
-        <p><strong>Two new sources.</strong> modelregistry.io had been listed as not queryable because its listing
-          was believed to be rendered in the browser; measured today it is static HTML that publishes seed and peer
-          counts on every card, so it is now indexed, and its metainfo gives each listing's infohash for the
-          same-swarm comparison. LibreAGI is a members-only tracker, but it publishes a signed public catalogue:
-          its rows appear with licence and size and are labelled members only, because its private swarms cannot
-          be joined from outside.</p>
-        <p><strong>From 17 Dec:</strong> Mistral's <a href="https://x.com/MistralAI/status/2133584867233268201" rel="noopener">official
-          NemoChonk magnets</a>, packed to the standard, share one swarm with Pirate Face, NostrFace and OpenFace, so
-          their seeders count together. OpenAgents and XBToshi have adopted the <a href="https://github.com/pirateface/pirateface_cli/blob/main/docs/PACKING_SPEC.md" rel="noopener">Canonical
-          Packing Standard</a> but publish no searchable catalog yet, and are named under
-          "Sources not queried" below.</p>
-      </details>
-    </div>
+<a href="#results" class="skip">Skip to listings</a>
+<header class="shell">
+  <div class="brand">
+    <a href="/" class="wordmark"><img width="54" height="54" src="/favicon-64.png" alt=""><span>Swarm Finder.</span></a>
     <canvas id="ornament" aria-hidden="true"></canvas>
+    <div class="strap">One model, one swarm</div>
+    <button id="themeBtn">Light / Dark</button>
   </div>
+  <nav aria-label="Model torrents">
+    <a href="/">Browse</a><a href="/popular">Popular</a><a href="/at-risk">At risk</a>
+    <a href="#sources" id="coverage">Sources</a>
+  </nav>
 </header>
-
 <main class="shell">
-  <div class="rule" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span></div>
-  <p class="eyebrow"><b>#2</b> Results</p>
-  <p class="status" id="status" role="status" aria-live="polite"></p>
-  <div class="results" id="out"></div>
-
-  <footer>
-    <details class="fold">
-      <summary>How to read this</summary>
-      <p>A swarm only helps you when its infohash matches another site's. If two sites pack the same files
-        differently they get separate swarms, and seeders on one do nothing for the other. Rows marked
-        <span class="tag on">same swarm</span> share an infohash with at least one other listing. Sites that pack to
-        the <a href="https://github.com/pirateface/pirateface_cli/blob/main/docs/PACKING_SPEC.md" rel="noopener">Canonical
-        Packing Standard</a> produce the same infohash from the same files, which is why standard-packed rows match;
-        a site that packs the standard at a different revision gets its own swarm until the revisions line up.</p>
-    </details>
-    <details class="fold">
-      <summary>Why the packing standard, not any one site</summary>
-      <p>Every site here is treated equally: what matters is whether a listing is packed to the
-        <a href="https://github.com/pirateface/pirateface_cli/blob/main/docs/PACKING_SPEC.md" rel="noopener">Canonical
-        Packing Standard</a>, because that is what unites their seeders into one swarm per model. The primary magnet
-        on each card is built from the shared swarm itself, carrying every tracker and webseed the sites on that
-        swarm publish. If a model you want is not listed anywhere with a swarm, <a href="https://pirateface.co/publish" rel="noopener">ask for it</a>.</p>
-    </details>
+  <form role="search" id="f">
+    <input type="search" id="q" name="q" aria-label="Search models" placeholder="Search models, owner/name or infohash" maxlength="200">
+    <button type="submit" class="primary">Search</button>
+  </form>
+  <div class="fresh">
+    <span id="freshness">Checking catalogue…</span>
+    <button id="refresh">Refresh</button>
+    <button id="pause">Pause updates</button>
+  </div>
+  <details id="sources">
+    <summary>Source coverage and last checks</summary>
+    <div id="sourceList"></div>
+    <p>Checks target every 15 minutes. Each site updates at its own pace. A fetch can return an older tracker report. Pirate Face is sampled in batches and checked directly on Browse searches. Official magnets are curated. LibreAGI only publishes metadata here.</p>
     <div id="gaps"></div>
+  </details>
+  <div class="heading">
+    <h1 id="results" tabindex="-1">Model torrents</h1>
+    <span id="status" role="status"></span>
+  </div>
+  <p id="intro"></p>
+  <div class="controls">
+    <button id="toggleFilters" aria-controls="filters" aria-expanded="false">Filters</button>
+    <div id="filters">
+    <label>Source<select id="source"><option value="">All sources</option></select></label>
+    <label id="availabilityLabel">Availability<select id="availability"></select></label>
+    <label>Sort by<select id="sort"></select></label>
+    <button id="reset">Reset</button>
+    </div>
+    <div class="pager"></div>
+  </div>
+  <span id="copyStatus" role="status" class="sr"></span>
+  <p id="warning" role="alert"></p>
+  <div id="out"></div>
+  <div class="pager bottom"></div>
+  <footer>
+    <details>
+      <summary>Reading the counts</summary>
+      <p>Seeders have the whole torrent. Leechers are downloading it. A dash means the figure is unknown. Browse shows the highest recent seeder report for each hash, alongside leechers from that same report. Reports from mirrors can overlap, so they are never added. Expand a model to compare sources.</p>
+      <p>A check older than an hour is marked stale and excluded from Popular and At risk. Times use your device’s time zone. Tracker counts describe the endpoints in the magnet or the tracker reports supplied by the source. A listed endpoint may be offline.</p>
+    </details>
+    <details>
+      <summary>Why different packs matter</summary>
+      <p>Identical infohashes share a swarm. Different revisions, quantisations or even a single extra file can split a model into separate torrents. The <a href="https://github.com/pirateface/pirateface_cli/blob/main/docs/PACKING_SPEC.md">Canonical Packing Standard</a> helps sites produce matching packs. Each magnet combines only matching listings.</p>
+    </details>
+    <p><a href="https://github.com/chloecaffeinexo/swarm-finder/releases/tag/v0.4.0">What changed in v0.4.0</a></p>
     <p class="feedback">
       <strong>Something not working?</strong> Please tell me, so I can fix it as soon as I can.
       <a href="https://github.com/chloecaffeinexo/swarm-finder/issues" rel="noopener">Open an issue on GitHub</a>
@@ -377,7 +182,7 @@ const linkOrText = (url, label, cls) => {
 };
 const bytes = (n) => {
   if (!n && n !== 0) return null;
-  const u = ['B','KB','MB','GB','TB'];
+  const u = ['B','KiB','MiB','GiB','TiB'];
   let i = 0, v = Number(n);
   while (v >= 1024 && i < u.length - 1) { v /= 1024; i++; }
   return `${v.toFixed(v < 10 && i > 0 ? 1 : 0)} ${u[i]}`;
@@ -387,227 +192,8 @@ const SITE_LABEL = {
   aiseedbank: 'AI Seedbank', drforbin: 'drforbin.ai', modelregistry: 'modelregistry.io',
   libreagi: 'LibreAGI', huggingface: 'Hugging Face'
 };
-// Sites that pack to the Canonical Packing Standard, so their listings carry the standard's
-// tag whatever their seeder count. Pirate Face is one of these, no more.
-const STANDARD_SITES = new Set(['pirateface', 'openface', 'nostrface', 'mistral']);
-const health = (n) => {
-  if (typeof n !== 'number') return { label: 'not published', cls: 'unknown' };
-  if (n <= 0) return { label: 'dead', cls: 'dead' };
-  if (n < 3) return { label: 'endangered', cls: 'endangered' };
-  if (n < 5) return { label: 'vulnerable', cls: 'vulnerable' };
-  if (n < 10) return { label: 'healthy', cls: 'healthy' };
-  return { label: 'immortal', cls: 'immortal' };
-};
-
-// Pirate Face's /submit path belongs to a user account now, so a request goes out as a post
-// instead. x.com/intent/post opens the composer prefilled for whoever is already signed in.
-// The wording names the tool and links it, keeps the @mention at the end so it reads as a normal
-// post rather than a reply, and leaves the model named in full.
 const askUrl = (repo) =>
   `https://x.com/intent/post?text=${encodeURIComponent(`I just checked Swarm Finder (https://swarm.qcai.uk) and ${repo} is not on Pirate Face. @thepirateface could you list it?`)}`;
-
-// A plain anchor pointing at X's intent endpoint is caught by ad and content blockers' social
-// lists, which hides the request option for those visitors entirely. Rendering it as a button
-// whose URL lives in a data attribute, opened from JavaScript, keeps it out of the DOM a blocker
-// matches on. The inline handler also cancels the <details> toggle when the control sits inside a
-// <summary>.
-const askButton = (repo, cls, label) =>
-  `<button class="${cls}" data-ask="${esc(askUrl(repo))}" title="Ask @thepirateface to list ${esc(repo)}" onclick="event.preventDefault();event.stopPropagation();window.open(this.getAttribute('data-ask'),'_blank','noopener')">${label}</button>`;
-
-// One compact line per model, with the detail table inside <details> so the list stays
-// scannable. <details> is used rather than a div so the keyboard and screen reader
-// behaviour comes for free.
-function row(r, i) {
-  const pf = r.sites.find((s) => s.site === 'pirateface');
-  const pfListed = Boolean(pf && pf.listed);
-  const others = r.sites.filter((s) => s.site !== 'pirateface' && s.site !== 'huggingface');
-  // The primary swarm is chosen server side (most known seeders with a magnet), and its
-  // magnet is composed from every listing on that swarm, so the copy buttons are neutral:
-  // same infohash, all trackers and webseeds, no single site's branding.
-  const primary = r.primarySwarm || null;
-  const primaryMagnet = r.primaryMagnet || null;
-  const shared = Boolean(primary && primary.sites.length > 1);
-  const clientText = primaryMagnet
-    ? `# ${r.repo}\n# Paste into qBittorrent, Transmission, Deluge, FrostByte or any BitTorrent client.\n${primaryMagnet}\n\n# Extra tracker entries if your client asks for them:\n${(r.primaryTrackers || []).join('\n')}`
-    : '';
-
-  const tags = [];
-  if (shared) tags.push(`<span class="tag on">same swarm on ${primary.sites.length} sites</span>`);
-  else if (primary) tags.push('<span class="tag on">one listing, one swarm</span>');
-  if (!r.hasSwarm) tags.push('<span class="tag warn">no swarm</span>');
-  // A model with no swarm anywhere gets a request control on the collapsed line, so the
-  // option is visible without expanding the row. Pirate Face is the one site with a request
-  // path, so that is where the ask goes; the tool itself promotes the standard, not the
-  // site. The control appears only after a definitive Pirate Face answer (a record or a
-  // 404), never on a timeout or an unconfirmed search.
-  if ((!r.hasSwarm || !pfListed) && r.pfChecked) tags.push(askButton(r.repo, 'tag req', 'Request on @thepirateface'));
-
-  // Seeder reports are listed per source and never added: the same swarm reported by three
-  // sites is largely the same peers, so the shared-swarm figure is the highest single
-  // source report, labelled as such, not a total.
-  const seeded = r.sites.filter((s) => typeof s.seeders === 'number' && s.seeders > 0)
-    .map((s) => `${s.seeders} on ${SITE_LABEL[s.site]}`);
-  if (shared && primary.seeders > 0) seeded.unshift(`${primary.seeders} reported on the shared swarm (highest of ${primary.reportCount} source reports)`);
-  const seedLine = seeded.length ? seeded.join(' &middot; ') : (r.hasSwarm ? 'no seeders reported' : 'no swarm');
-
-  const bits = [];
-  if (r.license) bits.push(esc(r.license));
-  const size = bytes(r.sizeBytes);
-  if (size) bits.push(esc(size));
-  bits.push(seedLine);
-
-  const links = [`<a href="https://huggingface.co/${esc(r.repo)}" rel="noopener">Hugging Face</a>`];
-  if (pf) links.push(linkOrText(pf.url, 'Pirate Face'));
-  for (const s of others) links.push(linkOrText(s.url, SITE_LABEL[s.site] || s.site));
-
-  const siteRows = r.sites.map((s) => {
-    const h = health(s.seeders);
-    const seederText = typeof s.seeders === 'number' ? s.seeders : 'not published';
-    const leechText = typeof s.leechers === 'number' ? s.leechers : '-';
-    const sitetags = [];
-    if (STANDARD_SITES.has(s.site)) sitetags.push('<span class="tag on">standard pack</span>');
-    if (s.spec) sitetags.push(`<span class="tag">${esc(s.spec)} pack</span>`);
-    if (s.sameSwarm && s.sameSwarm.length) sitetags.push(`<span class="tag on">same swarm</span>`);
-    else if (s.infohash && primary && String(s.infohash).toLowerCase() !== primary.infohash) sitetags.push('<span class="tag warn">separate swarm</span>');
-    if (s.site === 'pirateface' && s.gated) sitetags.push('<span class="tag warn">licence gate</span>');
-    else if (s.site === 'pirateface' && !s.listed) sitetags.push('<span class="tag warn">not listed yet</span>');
-    if (s.site === 'libreagi') sitetags.push('<span class="tag warn">members only</span>');
-    if (s.site === 'modelregistry') sitetags.push('<span class="tag">DHT-only magnet</span>');
-    if (s.site === 'huggingface') sitetags.push('<span class="tag">files only</span>');
-    const get = s.site === 'huggingface'
-      ? linkOrText(s.url, 'Files', 'btn small')
-      : (s.magnet ? `<button class="small" data-magnet="${esc(s.magnet)}">Copy magnet</button>` : '<span class="note">no magnet</span>');
-    return `<tr>
-      <td class="site">${esc(SITE_LABEL[s.site] || s.site)}<div>${sitetags.join('')}</div></td>
-      <td class="num">${esc(seederText)}<div class="note">seeders</div></td>
-      <td class="num">${esc(leechText)}<div class="note">leechers</div></td>
-      <td class="health ${h.cls}">${esc(h.label)}</td>
-      <td>${s.fileCount ? `<div class="note">${esc(s.fileCount)} files</div>` : ''}
-        ${s.note ? `<div class="note">${esc(s.note)}</div>` : ''}
-        ${s.infohash ? `<div class="note">infohash ${esc(s.infohash.slice(0, 12))}...</div>` : ''}</td>
-      <td>${get}</td>
-    </tr>`;
-  }).join('');
-
-  return `<details class="row">
-    <summary>
-      <span class="idx">${String(i + 1).padStart(2, '0')}</span>
-      <span>
-        <span class="name">${esc(r.repo)}</span>
-        <span class="meta">${bits.join(' &middot; ')}</span>
-      </span>
-      <span class="tags">${tags.join('')}</span>
-      <span class="caret" aria-hidden="true"></span>
-    </summary>
-    <div class="body">
-      <table>
-        <thead><tr><th>Site</th><th>Seeders</th><th>Leechers</th><th>Health</th><th>Notes</th><th>Get it</th></tr></thead>
-        <tbody>${siteRows}</tbody>
-      </table>
-      <div class="row-actions">
-        ${primaryMagnet
-          ? `<button class="primary" data-magnet="${esc(primaryMagnet)}">Copy magnet${shared ? ' (shared swarm)' : ''}</button>
-             <button data-magnet="${esc(clientText)}">Copy client settings</button>`
-          : (pfListed
-              ? `${linkOrText(pf.url, 'Open on Pirate Face', 'btn primary')}
-                 <span class="note">Magnet is withheld until the ${esc(pf.termsName || 'licence')} is accepted there</span>`
-              : (r.pfChecked
-                  ? `${askButton(r.repo, 'btn primary', 'Tweet @thepirateface to list it')}
-                     <a class="btn" href="https://pirateface.co/publish" rel="noopener">Pirate Face publish page</a>`
-                  : '<span class="note">Pirate Face could not be checked for this one this search, so no request option is shown</span>'))}
-      </div>
-      <div class="links">${links.join('')}</div>
-    </div>
-  </details>`;
-}
-
-function indexOnly(list) {
-  if (!list.length) return '';
-  return list.map((g) => g.sites.map((s) => `<details class="row">
-    <summary>
-      <span class="idx">--</span>
-      <span>
-        <span class="name">${esc(g.title || 'untitled')}</span>
-        <span class="meta">${esc(SITE_LABEL[s.site] || s.site)} &middot; ${typeof s.seeders === 'number' ? s.seeders : 'no seeder count'} &middot; index only</span>
-      </span>
-      <span class="tags"><span class="tag warn">index only</span></span>
-      <span class="caret" aria-hidden="true"></span>
-    </summary>
-    <div class="body">
-      <p class="note">This site lists a magnet that could not be matched to a repository id, so it is shown on its own.
-        infohash ${esc((s.infohash || '').slice(0, 16))}...</p>
-      <div class="row-actions"><button class="small" data-magnet="${esc(s.magnet)}">Copy magnet</button></div>
-    </div>
-  </details>`).join('')).join('');
-}
-
-function gaps(list) {
-  if (!list || !list.length) return '';
-  return `<details class="fold"><summary>Sources not queried, and why</summary><ul>`
-    + list.map((g) => `<li><strong>${esc(g.site)}</strong>: ${esc(g.reason)}</li>`).join('')
-    + `</ul></details>`;
-}
-
-function render(data) {
-  const out = document.getElementById('out');
-  document.getElementById('gaps').innerHTML = gaps(data.gaps);
-  if (!data.results.length && !data.indexOnly.length) {
-    out.innerHTML = `<p class="empty">Nothing found for "${esc(data.query)}". Search on a couple of words
-      rather than a whole title, for example <em>qwen next</em> or <em>llama 70b gguf</em>, or paste the
-      repository id exactly as Hugging Face shows it (owner/name).</p>`;
-    return;
-  }
-  out.innerHTML = data.results.map(row).join('') + indexOnly(data.indexOnly);
-}
-
-async function run(q) {
-  const status = document.getElementById('status');
-  if (q.length > 200) {
-    status.textContent = 'That is longer than any model name; keep the search under 200 characters.';
-    return;
-  }
-  status.textContent = `Checking every site for "${q}"...`;
-  document.getElementById('out').innerHTML = '';
-  try {
-    const res = await fetch(`/api/search?q=${encodeURIComponent(q)}`);
-    const data = await res.json();
-    if (!res.ok) throw new Error(data.error || res.statusText);
-    const withSwarm = data.results.filter((r) => r.hasSwarm).length;
-    const sharedSwarm = data.results.filter((r) => r.primarySwarm && r.primarySwarm.sites.length > 1).length;
-    const notes = (data.sourceErrors || []).filter(Boolean).join(' ');
-    status.textContent = `${data.results.length} repositories, ${withSwarm} with a swarm, ${sharedSwarm} shared across more than one site. Read ${new Date(data.generatedAt).toLocaleString('en-AU')}.${notes ? ` ${notes}` : ''}`;
-    render(data);
-    const u = new URL(location.href);
-    u.searchParams.set('q', q);
-    history.replaceState(null, '', u);
-  } catch (err) {
-    status.textContent = `Lookup failed: ${err.message}`;
-  }
-}
-
-document.getElementById('f').addEventListener('submit', (e) => {
-  e.preventDefault();
-  const q = document.getElementById('q').value.trim();
-  if (q) run(q);
-});
-document.getElementById('demo').addEventListener('click', () => {
-  document.getElementById('q').value = 'qwen next';
-  run('qwen next');
-});
-document.addEventListener('click', async (e) => {
-  const btn = e.target.closest('button[data-magnet]');
-  if (!btn) return;
-  const text = btn.getAttribute('data-magnet');
-  try { await navigator.clipboard.writeText(text); }
-  catch {
-    const ta = document.createElement('textarea');
-    ta.value = text; document.body.appendChild(ta); ta.select();
-    document.execCommand('copy'); ta.remove();
-  }
-  const old = btn.textContent;
-  btn.textContent = 'Copied';
-  setTimeout(() => { btn.textContent = old; }, 1200);
-});
 
 // Masthead ornament: the swarm itself, drawn literally. Peers are nodes and the links between
 // them are the pieces moving around, which is where the word swarm comes from. Node positions
@@ -619,7 +205,7 @@ document.addEventListener('click', async (e) => {
             .map((v) => (v + .5) / 64);
   const cv = document.getElementById('ornament');
   if (!cv) return;
-  const px = 3;
+  const px = 2;
 
   // Tiny deterministic PRNG, so the swarm is the same every time the page loads or resizes.
   function mulberry32(a) {
@@ -780,6 +366,7 @@ document.addEventListener('click', async (e) => {
   const btn = document.getElementById('themeBtn');
   const meta = document.querySelector('meta[name=theme-color]');
   const syncMeta = () => {
+    btn.textContent = document.documentElement.dataset.theme==='dark' ? 'Light mode' : 'Dark mode';
     if (meta) meta.setAttribute('content',
       document.documentElement.getAttribute('data-theme') === 'light' ? '#f4ecd8' : '#0a0908');
   };
@@ -795,8 +382,7 @@ document.addEventListener('click', async (e) => {
   });
 })();
 
-const initial = new URL(location.href).searchParams.get('q');
-if (initial) { document.getElementById('q').value = initial; run(initial); }
 </script>
+<script src="/listing.js"></script>
 </body>
 </html>
