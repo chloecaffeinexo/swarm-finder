@@ -2,6 +2,12 @@
 
 <p align="center"><strong>One model, one swarm. Find where open-weight AI models are actually seeded.</strong></p>
 
+<p align="center">
+  <a href="https://swarm.qcai.uk">
+    <img src="public/promo-header.png" alt="Swarm Finder: one model, one swarm. Open the live app at swarm.qcai.uk" width="960">
+  </a>
+</p>
+
 <h2 align="center"><a href="https://swarm.qcai.uk">&#9654; OPEN THE LIVE APP: swarm.qcai.uk</a></h2>
 
 <p align="center">Runs in the browser, nothing to install.
