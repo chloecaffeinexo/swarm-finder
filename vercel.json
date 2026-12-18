@@ -1,4 +1,5 @@
 {
+  "framework": null,
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "buildCommand": "node tools/build.mjs"
 }
