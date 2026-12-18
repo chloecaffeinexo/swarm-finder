@@ -2,6 +2,15 @@
 
 Keep only the ten most recent entries. Move older entries to Backups/CHANGELOG-archive.md.
 
+## 18 December 2026 · The front page follows what people open (v0.6.0)
+
+Browse now ranks by model views: opening a model's details counts as a view of it, once
+per person per model per day, held in a 24-hour sliding window. The most-opened models
+lead the front page; models nobody has opened keep their seeder order, and searches still
+rank by relevance. View tracking carries the same spam discipline as the ratings: strict
+payload shapes, the model must exist in the catalogue, one view per IP per two seconds
+and 120 per hour.
+
 ## 18 December 2026 · Worth saving page, model feedback, honest sizes (v0.5.0)
 
 Worth saving is a fourth page mirroring Pirate Face's Worth rescuing picks in this site's
@@ -143,13 +152,4 @@ for screen readers and search. A closing "Try it now" line points back at the ap
 the document. The GitHub repo's homepage field carries swarm.qcai.uk beside the description. The
 banner is `public/promo-header.png`, rendered from the palette values in the page, and Chloe approved
 its look. Changed `README.md`, `public/promo-header.png`.
-
-## 2026-12-18 — swarm.qcai.uk becomes the address, and the page metadata says what it is
-
-The browser title is now "Swarm Finder - One Model, One Swarm" (Chloe's wording), with a search-ready
-meta description, Open Graph and Twitter tags, a JSON-LD WebApplication block, a canonical URL,
-`robots.txt` and `sitemap.xml`, all pointing at `https://swarm.qcai.uk/`, which is attached to the
-Vercel project as its production domain; `swarm-finder.vercel.app` keeps working and the README
-links both. The request-post wording and the shared-swarm framing follow the new address. Changed
-`public/index.html`, `public/robots.txt`, `public/sitemap.xml`, `README.md`.
 

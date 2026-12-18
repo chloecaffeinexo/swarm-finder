@@ -27,7 +27,7 @@ json(out+'/config.json',{
   ],
   schedules:{'swarm-refresh':{schedule:'*/15 * * * *',function:'api/refresh'}}
 });
-for (const name of ['catalog','refresh','search','vote']) {
+for (const name of ['catalog','refresh','search','vote','view']) {
   const dir=out+'/functions/api/'+name+'.func';
   mkdirSync(dir+'/api',{recursive:true});
   cpSync('endpoints/'+name+'.js',dir+'/api/'+name+'.js');

@@ -19,11 +19,14 @@ Also live at <a href="https://swarm-finder.vercel.app">swarm-finder.vercel.app</
 
 ## Find a torrent
 
-Browse opens on the catalogue. Search for a model, a repository such as `Qwen/Qwen3-0.6B`,
-a quantisation in the name, or an infohash. Filter by source and availability, or sort by
-size, seeders, leechers, tracker count or check time. Each page holds up to 50 results.
-Search on Popular and At risk filters that view. Browse also checks Pirate Face and resolves
-repository names through Hugging Face.
+Browse opens on the catalogue, ranked by what people are actually looking at: a model's
+details being opened counts as a view, once per person per model per day, and the models
+with the most views in the past 24 hours lead the front page. Models nobody has opened
+keep their seeder order, and searches rank by relevance as before. Search for a model,
+a repository such as `Qwen/Qwen3-0.6B`, a quantisation in the name, or an infohash. Filter
+by source and availability, or sort by size, seeders, leechers, tracker count or check
+time. Each page holds up to 50 results. Search on Popular and At risk filters that view.
+Browse also checks Pirate Face and resolves repository names through Hugging Face.
 
 Each swarm has its own row. The same files packed differently can produce different hashes.
 A seeder on one pack cannot supply pieces for a different pack. Identical hashes on different

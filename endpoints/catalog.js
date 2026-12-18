@@ -3,6 +3,7 @@ import { snapshot,lastFetch } from '../lib/store.mjs';
 import { listing } from '../lib/catalog.mjs';
 import { matches, huggingFaceCandidates, pirateFaceSearch, pfConfirm, KNOWN_GAPS } from '../lib/sources.mjs';
 import { tally, voteStore } from '../lib/votes.mjs';
+import { counts24, viewStore } from '../lib/viewcounts.mjs';
 
 async function resolve(rows,q) {
   const candidates = rows.filter(r=>matches(r.repo,q) || matches(r.title,q)).map(r=>r.repo).filter(Boolean);
@@ -38,6 +39,7 @@ export default async function handler(req,res) {
       .flatMap(([,f])=>f.rows);
     let partial=false;
     const votes=await tally(voteStore(process.env.VERCEL ? getCache() : null)).catch(()=>({}));
+    const views=await counts24(viewStore(process.env.VERCEL ? getCache() : null)).catch(()=>({}));
     if (opts.view==='worth-saving') {
       const sections={historic:[],ranking:[],needs:[]};
       for (const row of worth.rows) {
@@ -68,7 +70,7 @@ export default async function handler(req,res) {
         })]);
       } catch { partial=true; } finally {clearTimeout(timer);}
     }
-    const result=listing(rows,opts);
+    const result=listing(rows,{...opts,views});
     for (const item of result.items) item.votes=votes[item.repo] || null;
     const sources=Object.entries(feeds).map(([site,{rows,...status}])=>({
       site,...status,count:rows.length,failedScrapes:rows.filter(r=>r.scrapeFailed).length,

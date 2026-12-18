@@ -25,7 +25,7 @@ function minutesAgo(ms) {
 const siteOptions = Object.entries(SITE_LABEL).filter(([key])=>key!=='huggingface');
 const columns = {repo:'Model / pack',sizeBytes:'Size',seeders:'Seeders',leechers:'Leechers',trackerCount:'Trackers',checked:'Checked'};
 const sortOptions = {
-  '':'Default order','repo.asc':'Name A–Z','repo.desc':'Name Z–A',
+  '':view==='browse'?'Most viewed (24 h)':'Default order','repo.asc':'Name A–Z','repo.desc':'Name Z–A',
   'seeders.desc':'Most seeders','seeders.asc':'Fewest seeders',
   'leechers.desc':'Most leechers','leechers.asc':'Fewest leechers',
   'sizeBytes.desc':'Largest','sizeBytes.asc':'Smallest',
@@ -367,6 +367,15 @@ el('reset').onclick=()=>{
   query='';page=1;load();
 };
 el('refresh').onclick=()=>load();
+// A details panel opening is one view of that model; counted once per page load,
+// the server keeps it to one per person per model per day.
+const seenViews = new Set();
+function trackView(repo) {
+  if (!repo || seenViews.has(repo)) return;
+  seenViews.add(repo);
+  fetch('/api/view',{method:'POST',headers:{'content-type':'application/json'},
+    body:JSON.stringify({repo,client:clientId})}).catch(()=>{});
+}
 document.addEventListener('click',async e=>{
   const btn=e.target.closest('button');
   if (!btn) return;
@@ -376,8 +385,14 @@ document.addEventListener('click',async e=>{
     const panel=el('pack-'+i);
     panel.hidden=!panel.hidden;
     if (!panel.hidden && !panel.firstChild.hasChildNodes()) panel.firstChild.innerHTML=details(data.items[i]);
-    btn.setAttribute('aria-expanded',String(!panel.hidden));
-    btn.closest('tr').classList.toggle('selected',!panel.hidden);
+    if (!panel.hidden) {
+      trackView(data.items[i].repo);
+      btn.setAttribute('aria-expanded',String(!panel.hidden));
+      btn.closest('tr').classList.toggle('selected',!panel.hidden);
+    } else {
+      btn.setAttribute('aria-expanded','false');
+      btn.closest('tr').classList.remove('selected');
+    }
   }
   if (ask) window.open(ask,'_blank','noopener');
   if (copy && btn.textContent!=='Copied') {
