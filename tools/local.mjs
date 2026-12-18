@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import catalog from '../endpoints/catalog.js';
 import handler from '../endpoints/search.js';
+import {views, viewHtml} from './views.mjs';
 
 const here = fileURLToPath(new URL('..', import.meta.url));
 const PORT = Number(process.env.PORT || 8787);
@@ -17,6 +18,12 @@ const server = http.createServer(async (req, res) => {
   if (url.pathname === '/api/search') {
     await handler(req, res);
     return;
+  }
+  const viewKey = url.pathname.replace(/\/+$/, '').slice(1);
+  if (views[viewKey]) {
+    const body = viewHtml(await readFile(path.join(here, 'public', 'index.html'), 'utf8'), viewKey);
+    res.setHeader('content-type', 'text/html; charset=utf-8');
+    return res.end(body);
   }
   const rel = ['/', '/popular', '/at-risk'].includes(url.pathname) ? '/index.html' : url.pathname;
   // Static assets live in public/, which is also the directory Vercel serves.

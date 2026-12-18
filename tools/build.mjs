@@ -1,17 +1,27 @@
 // Emit the trigger on the function itself. The generic Node builder dropped it
 // from the build output even with experimentalTriggers set in vercel.json.
 import {cpSync, mkdirSync, writeFileSync, readFileSync} from 'node:fs';
+import {views, viewHtml} from './views.mjs';
 
 const out='.vercel/output';
 const json=(path,data)=>writeFileSync(path,JSON.stringify(data,null,2));
 mkdirSync(out,{recursive:true});
 cpSync('public',out+'/static',{recursive:true});
+// Per-route static pages so scrapers see each view's own title, description,
+// canonical and social card without running JavaScript.
+const page=readFileSync('public/index.html','utf8');
+for (const view of Object.keys(views)) {
+  mkdirSync(out+'/static/'+view,{recursive:true});
+  writeFileSync(out+'/static/'+view+'/index.html',viewHtml(page,view));
+}
 const headers=JSON.parse(readFileSync('tools/headers.json','utf8'));
 json(out+'/config.json',{
   version:3,
   routes:[
     {src:'/(.*)',headers,continue:true},
-    {src:'/(popular|at-risk)?/?$',dest:'/index.html'},
+    {src:'/?$',dest:'/index.html'},
+    {src:'/popular/?$',dest:'/popular/index.html'},
+    {src:'/at-risk/?$',dest:'/at-risk/index.html'},
     {handle:'filesystem'}
   ],
   schedules:{'swarm-refresh':{schedule:'*/15 * * * *',function:'api/refresh'}}

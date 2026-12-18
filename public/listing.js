@@ -16,6 +16,11 @@ function age(ms) {
   const m = Math.max(0,Math.floor((Date.now()-ms)/60000));
   return m<1 ? 'Just now' : m<60 ? m+' min ago' : m<1440 ? Math.floor(m/60)+' h ago' : Math.floor(m/1440)+' d ago';
 }
+function minutesAgo(ms) {
+  if (!ms) return 'Unknown';
+  const m = Math.max(0,Math.floor((Date.now()-ms)/60000));
+  return m<1 ? 'Just now' : m+' min ago';
+}
 const siteOptions = Object.entries(SITE_LABEL).filter(([key])=>key!=='huggingface');
 const columns = {repo:'Model / pack',sizeBytes:'Size',seeders:'Seeders',leechers:'Leechers',trackerCount:'Trackers',checked:'Checked'};
 const sortOptions = {
@@ -52,7 +57,7 @@ el('coverage').onclick=e=>{
 };
 let page=Math.max(1,Number(params.get('page'))||1);
 let query=el('q').value.trim();
-let data,controller,paused=false;
+let data,controller;
 const sourceLinks = sites => [...new Set(sites.map(s=>label(s.site)))].join(' + ');
 function sourceDetails(s) {
   const info=[s.spec,s.quant,s.fileCount ? count(s.fileCount)+' files' : '',bytes(s.sizeBytes),s.license,s.format].filter(Boolean);
@@ -81,6 +86,10 @@ function sourceDetails(s) {
 function copyButton(text,title,context) {
   return '<button class="copy" data-copy="'+esc(text)+'" aria-label="'+esc(title+' for '+context)+'">'+title+'</button>';
 }
+function openButton(magnet,context) {
+  // A magnet: href lets the browser hand the link to the user's chosen torrent app.
+  return '<a class="btn" href="'+esc(magnet)+'" aria-label="Open magnet for '+esc(context)+'">Open magnet</a>';
+}
 function details(item) {
   const {repo,hash,sites,trackers,magnet}=item;
   const v2=sites.find(s=>s.infohashV2)?.infohashV2;
@@ -96,6 +105,7 @@ function details(item) {
     (hash?'<div>Infohash <code>'+esc(hash)+'</code></div>':'')+
     (v2 && hash?.length===40?'<div>v2 <code>'+esc(v2)+'</code></div>':'')+
     '<div class="actions">'+(client?copyButton(client,'Copy client text',repo):'')+
+    (magnet?openButton(magnet,repo):'')+
     (hash?copyButton(hash,'Copy hash',repo):'')+
     (sites.some(s=>s.repo) ? linkOrText('https://huggingface.co/'+repo,'Hugging Face'):'')+
     (item.request?'<button data-ask="'+esc(askUrl(repo))+'">Request on Pirate Face</button>':'')+'</div>'+
@@ -108,7 +118,8 @@ function row(item,i) {
   const {repo,hash,seeders,leechers,sites,magnet,source,checked,stale}=item;
   const info=[item.quant,item.spec,hash?.slice(0,9),item.license].filter(Boolean);
   const target=sites.find(s=>s.torrentUrl) || sites[0];
-  const action=magnet ? copyButton(magnet,'Copy magnet',repo+' '+(hash||'').slice(0,9)) :
+  const context=repo+' '+(hash||'').slice(0,9);
+  const action=magnet ? copyButton(magnet,'Copy magnet',context)+openButton(magnet,context) :
     item.request && target.site==='huggingface' ? '<button data-ask="'+esc(askUrl(repo))+'">Request listing</button>' :
     linkOrText(target.torrentUrl || target.url,target.torrentUrl?'.torrent':target.gated?'Licence':target.site==='libreagi'?'Members only':target.site==='huggingface'?'Files':'View source','btn');
   const text=seeders===0 ? 'No seeders' : seeders>0 && seeders<3 ? 'At risk' : '';
@@ -147,7 +158,7 @@ function render() {
     risk ? (el('availability').value==='low'?'One or two seeders':'Zero seeders')+' reported in the last hour. Other packs of the same model may still be seeded.' : '';
   const failures=sources.filter(s=>s.failed || s.failedScrapes || (s.site==='opentrackr' && s.partial) || (s.fetchedAt && Date.now()-s.fetchedAt>1800000));
   el('freshness').innerHTML=(Date.now()-lastFetch>1800000?'<strong class="alert">Overdue · </strong>':'')+
-    'Last successful fetch <time>'+exact(lastFetch)+'</time> · '+age(lastFetch)+(mirror?' · Backup mirror':'');
+    'Last successful fetch <time datetime="'+new Date(lastFetch).toISOString()+'">'+minutesAgo(lastFetch)+'</time>'+(mirror?' · Backup mirror':'');
   el('warning').textContent=[
     partial?'Live lookup incomplete. Showing catalogue matches.':'',
     degraded?'Refresh unavailable. Showing saved reports.':'',
@@ -155,10 +166,10 @@ function render() {
     !total && (popular || risk) && Date.now()-lastFetch>3600000?'No recent data available for this view.':''
   ].filter(Boolean).join(' ');
   el('sourceList').innerHTML=sources.map(s=>'<div><strong>'+esc(label(s.site))+'</strong><span>'+count(s.count)+' listings · '+count(s.measured)+' with counts</span><span>'+
-    (s.site==='mistral'?'Curated links':('Last success '+exact(s.fetchedAt)))+
+    (s.site==='mistral'?'Curated links':('Last success '+minutesAgo(s.fetchedAt)))+
     (s.site==='opentrackr'?' · '+count(s.checked)+' of '+count(s.eligible)+' public hashes checked':
       s.partial?' · Partial, '+count(s.checked)+' repos checked this batch':'')+
-    (s.failed || s.failedScrapes?' · Incomplete attempt '+exact(s.attemptedAt):'')+'</span></div>').join('');
+    (s.failed || s.failedScrapes?' · Incomplete attempt '+minutesAgo(s.attemptedAt):'')+'</span></div>').join('');
   el('gaps').innerHTML='<details><summary>Other sources</summary>'+data.gaps.map(g=>'<p><strong>'+esc(g.site)+'</strong> '+esc(g.reason)+'</p>').join('')+'</details>';
   const head=Object.entries(columns).map(([key,name])=>{
     const selected=sort===key;
@@ -193,7 +204,7 @@ async function load({automatic=false,focus}={}) {
     const res=await fetch('/api/catalog?'+url,{signal:current.signal});
     const next=await res.json();
     if (!res.ok) throw Error(next.error);
-    if (current.signal.aborted || (automatic && (paused || reading()))) return;
+    if (current.signal.aborted || (automatic && reading())) return;
     data=next;
     render();
     if (focus==='results') {el('results').focus();el('results').scrollIntoView();}
@@ -217,11 +228,6 @@ el('reset').onclick=()=>{
   query='';page=1;load();
 };
 el('refresh').onclick=()=>load();
-el('pause').onclick=()=>{
-  paused=!paused;
-  el('pause').textContent=paused?'Resume updates':'Pause updates';
-  if (!paused) load();
-};
 document.addEventListener('click',async e=>{
   const btn=e.target.closest('button');
   if (!btn) return;
@@ -253,5 +259,5 @@ document.addEventListener('click',async e=>{
     page=1;load({focus:sort});
   }
 });
-setInterval(()=>{if (!paused && !reading() && !el('out').hasAttribute('aria-busy')) load({automatic:true});},300000);
+setInterval(()=>{if (!reading() && !el('out').hasAttribute('aria-busy')) load({automatic:true});},300000);
 load();

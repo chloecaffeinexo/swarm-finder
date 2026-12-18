@@ -2,6 +2,22 @@
 
 Keep only the ten most recent entries. Move older entries to Backups/CHANGELOG-archive.md.
 
+## 18 December 2026 · Single status line, magnet buttons, per-page metadata (v0.4.1)
+
+All fetch and check information now sits in one line up the top: last successful fetch in
+minutes only, with no date, the Refresh button, and the delayed-check and degraded-data
+warnings, which moved up from below the results. The Pause updates button is gone; Refresh
+alone reloads the catalogue, and the five-minute automatic refresh continues whenever the
+page is visible and idle.
+
+Every torrent row gains an Open magnet link beside Copy magnet, handing the magnet to the
+browser's configured torrent app, and the expanded source panel gains the same link.
+Row expand targets are 40px on touch layouts.
+
+/popular and /at-risk now serve their own titles, descriptions, canonical URLs and social
+cards, generated at build time, so crawlers and share previews no longer show Browse's
+details for every route.
+
 ## 18 December 2026 · Torrent listings, Popular and At risk (v0.4.0)
 
 Browse opens directly on searchable, sortable swarms. Each pack has its own magnet, hash,
@@ -131,19 +147,4 @@ Flash magnets of 17 December 2026, which were measured to carry the same infohas
 NostrFace and OpenFace serve, so the drops land on the shared swarm through the ordinary
 comparison. modeltorrent.org is named under "not queried" after evaluation (seven demo entries).
 Changed `lib/sources.mjs`, `public/index.html`, `README.md`, `package.json`.
-
-## 2026-12-16 — The icon becomes the swarm skull
-
-Chloe made a new mark with ChatGPT: a Jolly Roger whose two eye sockets and nasal node are wired
-together as three connected nodes, gold on the black flag, in the site's own palette (`#0a0908` ink,
-`#e6c15a` gold, `#f3ead2` cream). It replaces the pixel-drawn flag. `public/favicon.svg` holds the
-mark as a vector, with its geometry measured off the 1024px source rather than redrawn: the octagon
-chamfer, the twelve-point skull outline, both eye circles at r 116.75, a bar from each eye centre
-down to the node circle at r 74.5, and the two tooth slots. Rendered in Chrome it matches the source
-to a mean channel difference of 0.53, with 0.5% of pixels off by more than 16 and every one of those
-an antialiased edge. `public/favicon.png` carries the source at native size, and `favicon-32.png`,
-`favicon-64.png`, `favicon.ico` and `apple-touch-icon.png` the fixed sizes, the touch icon composited
-onto the ink because iOS ignores alpha; the page head links all five. At 16px the tab icon reads
-soft, since the node links are thinner than that size can hold, and it is clean from 32px up. Changed
-`public/favicon.svg`, the new icon files, `public/index.html`, `README.md`.
 
