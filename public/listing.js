@@ -56,9 +56,9 @@ let data,controller,paused=false;
 const sourceLinks = sites => [...new Set(sites.map(s=>label(s.site)))].join(' + ');
 function sourceDetails(s) {
   const info=[s.spec,s.quant,s.fileCount ? count(s.fileCount)+' files' : '',bytes(s.sizeBytes),s.license,s.format].filter(Boolean);
-  const title=s.gated ? 'Licence required' : s.site==='libreagi' ? 'Members only' :
+  const title=s.origin || (s.gated ? 'Licence required' : s.site==='libreagi' ? 'Members only' :
     s.site==='huggingface' ? 'Files only' : s.site==='mistral' ? 'Publisher link' :
-    s.site==='pirateface' && !s.listed ? 'No torrent listed' : '';
+    s.site==='pirateface' && !s.listed ? 'No torrent listed' : '');
   const clock=s.site==='mistral' ? '' : s.fetchedAt ? 'Fetched '+exact(s.fetchedAt) : 'Fetch time unknown';
   const observation=s.observedAt && s.site!=='mistral'
     ? '<div>'+(s.site==='aiseedbank'?'Stats published ':'Tracker checked ')+exact(s.observedAt)+'</div>' : '';
@@ -85,6 +85,8 @@ function details(item) {
   const {repo,hash,sites,trackers,magnet}=item;
   const v2=sites.find(s=>s.infohashV2)?.infohashV2;
   const trackersList=trackers.map(t=>'<div><code>'+esc(t)+'</code></div>').join('');
+  const scrape=sites.find(s=>s.site==='opentrackr');
+  const direct=scrape?'<p>Direct opentrackr check · '+count(scrape.seeders)+' seeders · '+count(scrape.leechers)+' leechers · '+exact(scrape.observedAt)+'</p>':'';
   const reports=sites.flatMap(s=>(s.trackerReports || []).map(t=>
     '<div class="tracker"><code>'+esc(t.tracker)+'</code><span>'+
     (t.seeders==null && t.leechers==null ? 'No response' :
@@ -97,7 +99,7 @@ function details(item) {
     (hash?copyButton(hash,'Copy hash',repo):'')+
     (sites.some(s=>s.repo) ? linkOrText('https://huggingface.co/'+repo,'Hugging Face'):'')+
     (item.request?'<button data-ask="'+esc(askUrl(repo))+'">Request on Pirate Face</button>':'')+'</div>'+
-    (trackersList || reports ? '<details><summary>Tracker details</summary>'+
+    (trackersList || reports || direct ? '<details><summary>Tracker details</summary>'+direct+
       (trackersList?'<p>Listed in this magnet</p>'+trackersList:'')+
       (reports?'<p>AI Seedbank tracker reports</p>'+reports:'')+'</details>' :
       magnet?'<p>No trackers listed. This magnet uses DHT.</p>':'');
@@ -143,7 +145,7 @@ function render() {
     (el('source').value || el('sort').value || (!risk && el('availability').value)?' · Active':'');
   el('intro').textContent=popular ? 'Ranked by seeders plus leechers from one recent report per swarm. Only complete reports from the last hour qualify.' :
     risk ? (el('availability').value==='low'?'One or two seeders':'Zero seeders')+' reported in the last hour. Other packs of the same model may still be seeded.' : '';
-  const failures=sources.filter(s=>s.failed || s.failedScrapes || (s.fetchedAt && Date.now()-s.fetchedAt>1800000));
+  const failures=sources.filter(s=>s.failed || s.failedScrapes || (s.site==='opentrackr' && s.partial) || (s.fetchedAt && Date.now()-s.fetchedAt>1800000));
   el('freshness').innerHTML=(Date.now()-lastFetch>1800000?'<strong class="alert">Overdue · </strong>':'')+
     'Last successful fetch <time>'+exact(lastFetch)+'</time> · '+age(lastFetch)+(mirror?' · Backup mirror':'');
   el('warning').textContent=[
@@ -154,7 +156,8 @@ function render() {
   ].filter(Boolean).join(' ');
   el('sourceList').innerHTML=sources.map(s=>'<div><strong>'+esc(label(s.site))+'</strong><span>'+count(s.count)+' listings · '+count(s.measured)+' with counts</span><span>'+
     (s.site==='mistral'?'Curated links':('Last success '+exact(s.fetchedAt)))+
-    (s.partial?' · Partial, '+count(s.checked)+' repos checked this batch':'')+
+    (s.site==='opentrackr'?' · '+count(s.checked)+' of '+count(s.eligible)+' public hashes checked':
+      s.partial?' · Partial, '+count(s.checked)+' repos checked this batch':'')+
     (s.failed || s.failedScrapes?' · Incomplete attempt '+exact(s.attemptedAt):'')+'</span></div>').join('');
   el('gaps').innerHTML='<details><summary>Other sources</summary>'+data.gaps.map(g=>'<p><strong>'+esc(g.site)+'</strong> '+esc(g.reason)+'</p>').join('')+'</details>';
   const head=Object.entries(columns).map(([key,name])=>{

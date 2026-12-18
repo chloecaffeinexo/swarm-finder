@@ -62,6 +62,8 @@ for example on Pirate Face and Model Registry, the original fetch time is used.
 
 | Source | What is checked |
 |---|---|
+| [opentrackr](https://opentrackr.org/) | Batched HTTP scrapes for independently listed public hashes. No tracker-only or private listings |
+| [Atomic Chat](https://huggingface.co/AtomicChat) | Published magnet files and the separate IQ2_S publisher post |
 | [OpenFace](https://openface.co/) | Model entries in the compact snapshot, packing details, counts and tracker check times |
 | [NostrFace](https://nostrface.co/) | Model archives, including distinct packs, tracker time, quantisation and completions where supplied |
 | [AI Seedbank](https://aiseedbank.org/models) | Public listings joined by hash to published counts and per-tracker results |
@@ -75,9 +77,16 @@ Coverage depends on public catalogues. Pirate Face has no complete bulk feed ver
 and the sample and live search do not enumerate all quantisations. Hugging Face hosts files
 and helps discover names. It supplies no swarm counts. Datasets are excluded from model feeds.
 
+The **Pirate Face + opentrackr** filter requires an exact Pirate Face hash with a recent
+opentrackr report. A report is evidence of tracker coverage only. The tracker cannot tell
+which models a hash represents. Its missing entries never count as zero. A bounded sweep
+checks up to 4,500 public hashes in batches of 30, resuming from its cursor if delayed.
+Publisher file discovery checks up to 60 magnet files from the first 500 Atomic Chat repositories.
+The IQ2_S post and the current repository magnet have different hashes and are shown separately.
+
 ## Refresh and deployment
 
-The private Vercel Schedule in `vercel.json` targets every 15 minutes. Hobby includes a
+The private Vercel Schedule emitted by `tools/build.mjs` targets every 15 minutes. Hobby includes a
 [15-minute timing window](https://vercel.com/docs/schedules/limits). A 31-day month targets
 2,976 runs before manual invocations, out of 5,000 shared team runs. This uses Schedules beta.
 A conventional Hobby cron job cannot run that frequently.
@@ -99,7 +108,7 @@ Refresh reads the latest available snapshot. It does not force every tracker to 
 
 ## Run locally
 
-Use Node.js 22 or newer. No frontend compilation is needed.
+Use Node.js 22 or newer. No frontend compilation is needed. Deployment runs `node tools/build.mjs` to package the static files, routes, headers and private schedule using the Build Output API.
 
 ```sh
 npm ci

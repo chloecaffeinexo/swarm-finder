@@ -8,6 +8,9 @@ Browse opens directly on searchable, sortable swarms. Each pack has its own magn
 source reports and tracker details. Popular ranks recent activity. At risk shows explicit
 zeroes, with a separate 1–2 seeder filter and links to known seeded alternatives.
 
+Added Atomic Chat publisher magnets and direct opentrackr reports for public catalogue hashes.
+Filter by opentrackr or require the same hash on Pirate Face as well.
+
 Added a 15-minute Vercel Schedule, compressed catalogue cache and hourly GitHub backup.
 The site shows successful fetches, delayed checks and stale observations. Unknown counts
 stay separate from zero. Added phone layouts, keyboard controls, pausable updates and
