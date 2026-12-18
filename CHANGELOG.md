@@ -2,6 +2,29 @@
 
 Keep only the ten most recent entries. Move older entries to Backups/CHANGELOG-archive.md.
 
+## 18 December 2026 · Worth saving page, model feedback, honest sizes (v0.5.0)
+
+Worth saving is a fourth page mirroring Pirate Face's Worth rescuing picks in this site's
+layout: their historic shortlist, re-read from their page bundle every cycle, the
+Artificial Analysis capability ranking their page shows, and their unseeded-in-demand
+list, each with live magnets, counts, and Pirate Face and Artificial Analysis credited.
+An explainer at the top says why the page is the starting point for someone with no idea
+what to seed.
+
+Every model row gains anonymous thumbs up and thumbs down buttons. One rating per model
+per person, a ten-second wait between rating different models, and server-side shape,
+burst and hourly checks; the model must exist in the catalogue to be rateable.
+
+A pack reported under 1 MiB is a stub or junk listing, so its size shows as unknown instead
+of kilobytes (measured on a 23 KiB listing for a 35B model). drforbin.ai rows now link to
+that listing's own browse search on its site. The status line and its warnings share one
+line, and the vote count starts at zero rather than a dash.
+
+Five candidate sources from a third-party review (LibreAI, Open Model Index, Meridian,
+Tensorseed, haulr) were measured live rather than taken on trust: none carries swarms the
+existing sources do not already cover, so each is recorded under Other sources with its
+measured reason instead of becoming a feed.
+
 ## 18 December 2026 · Single status line, magnet buttons, per-page metadata (v0.4.1)
 
 All fetch and check information now sits in one line up the top: last successful fetch in
@@ -129,22 +152,4 @@ meta description, Open Graph and Twitter tags, a JSON-LD WebApplication block, a
 Vercel project as its production domain; `swarm-finder.vercel.app` keeps working and the README
 links both. The request-post wording and the shared-swarm framing follow the new address. Changed
 `public/index.html`, `public/robots.txt`, `public/sitemap.xml`, `README.md`.
-
-## 2026-12-17 — The standard is promoted, not the site; official publisher drops are indexed
-
-The Canonical Packing Standard now has several adopters with public catalogues and a publisher
-dropping official magnets packed to it, so the tool promotes the standard instead of Pirate Face
-(Chloe's call, 17 December 2026). Same-swarm detection is generalised in `lib/sources.mjs`: rows
-are clustered on the infohash between any two sites rather than measured against Pirate Face, every
-row in a shared cluster names the other sites on its swarm, each result exposes its swarms with
-combined seeders, and the primary magnet is composed from every listing on the best swarm, one
-infohash carrying all the trackers and webseeds those sites publish and no site's branding. Results
-sort by whether a swarm exists, then relevance and seeders, never by site. The page drops the
-"Pirate Face first" eyebrow, lede and fold for a "one model, one swarm" framing, per-site rows
-carry a "standard pack" tag, and the status line counts swarms rather than Pirate Face presence.
-A curated official-publisher-drops source is added, starting with Mistral's NemoChonk Nano and
-Flash magnets of 17 December 2026, which were measured to carry the same infohashes Pirate Face,
-NostrFace and OpenFace serve, so the drops land on the shared swarm through the ordinary
-comparison. modeltorrent.org is named under "not queried" after evaluation (seven demo entries).
-Changed `lib/sources.mjs`, `public/index.html`, `README.md`, `package.json`.
 

@@ -17,6 +17,13 @@ export const views = {
     title: 'At risk | Swarm Finder',
     description: 'Open-weight AI model torrents with no seeders or only one or two left, found across every torrent site, so they can be seeded before they disappear.',
     h1: 'At risk'
+  },
+  'worth-saving': {
+    path: '/worth-saving',
+    title: 'Worth saving | Swarm Finder',
+    description: 'No idea what to seed? A mirror of Pirate Face\'s Worth rescuing picks and the Artificial Analysis capability ranking, with live magnets, in Swarm Finder\'s own layout.',
+    h1: 'Worth saving',
+    intro: 'No idea what to seed? Start here. These picks come from Pirate Face\'s Worth rescuing page: the historic models they shortlist, Artificial Analysis\'s capability ranking, and the models people are downloading right now with no seeders. Without a preference of your own, a pack from this page is the most useful place to put bandwidth: each one is worth keeping, near the top of its class, or wanted by real downloaders with nobody serving it. The choices are theirs and follow their page; the layout, counts and magnets are ours.'
   }
 };
 
@@ -35,5 +42,7 @@ export function viewHtml(html, view) {
     .replace(/<meta name="twitter:title" content="[^"]*"/, `<meta name="twitter:title" content="${v.title}"`)
     .replace(/<meta name="twitter:description" content="[^"]*"/, `<meta name="twitter:description" content="${v.description}"`)
     .replace(/<h1 id="results"[^>]*>[^<]*<\/h1>/, m => m.replace(/>[^<]*</, `>${v.h1}<`))
-    .replace(new RegExp(`<a href="${v.path}">`), `<a href="${v.path}" aria-current="page">`);
+    .replace(new RegExp(`<a href="${v.path}">`), `<a href="${v.path}" aria-current="page">`)
+    .replace('<p id="intro"></p>',
+      v.intro ? `<p id="intro">${v.intro}</p>` : '<p id="intro"></p>');
 }

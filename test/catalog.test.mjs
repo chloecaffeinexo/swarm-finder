@@ -85,3 +85,11 @@ test('opentrackr only checks public listed hashes and never infers zero or lists
   assert.equal(list(tracker.rows,'browse').length,0);
   assert.equal(list(merged,'browse',{source:'opentrackr'}).length,1);
 });
+
+test('stub packs sized in kilobytes are not model sizes', () => {
+  const junk = { ...row('a','a',1,0), sizeBytes: 23083, repo: 'dealignai/junk' };
+  const real = { ...row('b','b',1,0), sizeBytes: 219717563412, repo: 'dealignai/real' };
+  const [junkItem, realItem] = list([junk, real], 'browse');
+  assert.equal(junkItem.sizeBytes, null);
+  assert.equal(realItem.sizeBytes, 219717563412);
+});

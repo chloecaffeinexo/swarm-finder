@@ -106,7 +106,7 @@
     <button id="themeBtn">Light / Dark</button>
   </div>
   <nav aria-label="Model torrents">
-    <a href="/">Browse</a><a href="/popular">Popular</a><a href="/at-risk">At risk</a>
+    <a href="/">Browse</a><a href="/popular">Popular</a><a href="/at-risk">At risk</a><a href="/worth-saving">Worth saving</a>
     <a href="#sources" id="coverage">Sources</a>
   </nav>
 </header>
@@ -117,8 +117,8 @@
   </form>
   <div class="fresh">
     <span id="freshness">Checking catalogue…</span>
+    <span id="warning" role="alert"></span>
     <button id="refresh">Refresh</button>
-    <p id="warning" role="alert"></p>
   </div>
   <details id="sources">
     <summary>Source coverage and last checks</summary>
@@ -181,6 +181,9 @@ const linkOrText = (url, label, cls) => {
 };
 const bytes = (n) => {
   if (!n && n !== 0) return null;
+  // A model pack is never measured in kilobytes: upstream stub or junk listings
+  // (measured 18 December 2026 at 23 KiB for a 35B model) read as unknown, not as a size.
+  if (n < 1048576) return null;
   const u = ['B','KiB','MiB','GiB','TiB'];
   let i = 0, v = Number(n);
   while (v >= 1024 && i < u.length - 1) { v /= 1024; i++; }
@@ -190,7 +193,7 @@ const SITE_LABEL = {
   both:'Pirate Face + opentrackr', opentrackr:'opentrackr', atomicchat:'Atomic Chat',
   pirateface: 'Pirate Face', openface: 'OpenFace', nostrface: 'NostrFace', mistral: 'Mistral (official)',
   aiseedbank: 'AI Seedbank', drforbin: 'drforbin.ai', modelregistry: 'modelregistry.io',
-  libreagi: 'LibreAGI', huggingface: 'Hugging Face'
+  libreagi: 'LibreAGI', huggingface: 'Hugging Face', worthsaving: 'Worth saving'
 };
 const askUrl = (repo) =>
   `https://x.com/intent/post?text=${encodeURIComponent(`I just checked Swarm Finder (https://swarm.qcai.uk) and ${repo} is not on Pirate Face. @thepirateface could you list it?`)}`;

@@ -22,11 +22,12 @@ json(out+'/config.json',{
     {src:'/?$',dest:'/index.html'},
     {src:'/popular/?$',dest:'/popular/index.html'},
     {src:'/at-risk/?$',dest:'/at-risk/index.html'},
+    {src:'/worth-saving/?$',dest:'/worth-saving/index.html'},
     {handle:'filesystem'}
   ],
   schedules:{'swarm-refresh':{schedule:'*/15 * * * *',function:'api/refresh'}}
 });
-for (const name of ['catalog','refresh','search']) {
+for (const name of ['catalog','refresh','search','vote']) {
   const dir=out+'/functions/api/'+name+'.func';
   mkdirSync(dir+'/api',{recursive:true});
   cpSync('endpoints/'+name+'.js',dir+'/api/'+name+'.js');
