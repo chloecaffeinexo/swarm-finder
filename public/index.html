@@ -524,6 +524,10 @@ function render(data) {
 
 async function run(q) {
   const status = document.getElementById('status');
+  if (q.length > 200) {
+    status.textContent = 'That is longer than any model name; keep the search under 200 characters.';
+    return;
+  }
   status.textContent = `Checking every site for "${q}"...`;
   document.getElementById('out').innerHTML = '';
   try {
