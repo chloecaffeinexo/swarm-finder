@@ -2,6 +2,20 @@
 
 Keep only the ten most recent entries. Move older entries to Backups/CHANGELOG-archive.md.
 
+## 18 December 2026 · A home page that leads with the search (v0.7.0)
+
+The browse route now opens on a home page instead of a bare table: an eyebrow, a display
+headline ("Every AI model torrent. One search."), a single line on what the search does,
+and a larger search bar, with the live catalogue straight below so no result sits behind a
+click. One factual line carries the numbers behind the box (swarms indexed, torrent sites,
+the 15-minute refresh), read from the same catalogue response and written once, from the
+first unfiltered load, so a later search never rewrites it. The home page holds the only
+`<h1>`; the results heading is an `<h2>` there and is promoted back to an `<h1>` on
+Popular, At risk and Worth saving, which drop the hero in `viewHtml`, so every route keeps
+exactly one top-level heading. Styling uses the existing qcai tokens in both themes and the
+contrast audit passes. Changed `public/index.html`, `public/listing.css`, `public/listing.js`,
+`tools/views.mjs`.
+
 ## 18 December 2026 · The front page follows what people open (v0.6.0)
 
 Browse now ranks by model views: opening a model's details counts as a view of it, once
@@ -142,14 +156,4 @@ dependency-free `npm test` suite (`test/assembly.test.mjs`) locks the matching, 
 infohash-clustering behaviour: ten tests, all passing. Changed `vercel.json`, `api/search.js`,
 `lib/sources.mjs`, `tools/trim-openface.mjs`, `.github/workflows/openface-snapshot.yml`,
 `public/index.html`, `package.json`, `README.md`, `test/`.
-
-## 2026-12-18 — The README points hard at the live app, with a hero image
-
-The README opens with a centred hero: the title, the one-line pitch, a 1920x480 banner in the site's
-own palette (ink, gold, cream, ordered dither, the swarm skull, an "Open the live app: swarm.qcai.uk"
-call to action) where the whole image is the link, then the full-size text link beside it, which stays
-for screen readers and search. A closing "Try it now" line points back at the app from the bottom of
-the document. The GitHub repo's homepage field carries swarm.qcai.uk beside the description. The
-banner is `public/promo-header.png`, rendered from the palette values in the page, and Chloe approved
-its look. Changed `README.md`, `public/promo-header.png`.
 

@@ -323,6 +323,17 @@ function render() {
   }
 }
 
+// The home hero's one factual line: how much catalogue sits behind the search box.
+// Set once, from the first unfiltered load, so a later search never rewrites it.
+let heroFilled=false;
+function fillHero(swarms,sites){
+  const box=el('heroStats');
+  if(!box||heroFilled)return;
+  heroFilled=true;
+  box.innerHTML='<strong>'+count(swarms)+'</strong> swarms indexed · <strong>'+count(sites)+
+    '</strong> torrent sites · refreshed every 15 minutes';
+}
+
 async function load({automatic=false,focus}={}) {
   controller?.abort();
   const current=controller=new AbortController();
@@ -346,6 +357,7 @@ async function load({automatic=false,focus}={}) {
     if (current.signal.aborted || (automatic && reading())) return;
     data=next;
     render();
+    if (view==='browse' && !query && page===1) fillHero(next.total,next.sources.filter(s=>s.site!=='worthsaving').length);
     if (focus==='results') {el('results').focus();el('results').scrollIntoView();}
     else if (focus) document.querySelector('[data-sort="'+focus+'"]')?.focus();
   } catch {

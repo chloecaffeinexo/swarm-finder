@@ -40,7 +40,10 @@
 <link rel="alternate icon" href="/favicon.ico">
 <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
 <meta name="theme-color" content="#0a0908">
-<script>try { if (localStorage.getItem('theme') === 'light') document.documentElement.setAttribute('data-theme', 'light'); } catch (e) {}</script>
+<script>try { if (localStorage.getItem('theme') === 'light') document.documentElement.setAttribute('data-theme', 'light'); } catch (e) {}
+// The hero and its larger search belong to the browse home page only, so mark the root
+// here, before first paint, rather than letting the layout settle and then move.
+try { if (location.pathname.replace(/\/+$/, '') === '') document.documentElement.classList.add('home'); } catch (e) {}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@600;800&family=Cormorant+Garamond:ital,wght@1,500&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
@@ -111,6 +114,12 @@
   </nav>
 </header>
 <main class="shell">
+  <section class="hero" id="hero">
+    <p class="eyebrow">Open-weight AI model torrents</p>
+    <h1 id="heroTitle">Every AI model torrent. One search.</h1>
+    <p class="lede">Search every torrent site at once, see live seeder counts, and take one magnet per swarm.</p>
+    <p class="hero-stats" id="heroStats"></p>
+  </section>
   <form role="search" id="f">
     <input type="search" id="q" name="q" aria-label="Search models" placeholder="Search models, owner/name or infohash" maxlength="200">
     <button type="submit" class="primary">Search</button>
@@ -127,7 +136,7 @@
     <div id="gaps"></div>
   </details>
   <div class="heading">
-    <h1 id="results" tabindex="-1">Model torrents</h1>
+    <h2 id="results" tabindex="-1">Model torrents</h2>
     <span id="status" role="status"></span>
   </div>
   <p id="intro"></p>
@@ -154,7 +163,7 @@
       <summary>Why different packs matter</summary>
       <p>Identical infohashes share a swarm. Different revisions, quantisations or even a single extra file can split a model into separate torrents. The <a href="https://github.com/pirateface/pirateface_cli/blob/main/docs/PACKING_SPEC.md">Canonical Packing Standard</a> helps sites produce matching packs. Each magnet combines only matching listings.</p>
     </details>
-    <p><a href="https://github.com/chloecaffeinexo/swarm-finder/releases/tag/v0.6.0">What changed in v0.6.0</a></p>
+    <p><a href="https://github.com/chloecaffeinexo/swarm-finder/releases/tag/v0.7.0">What changed in v0.7.0</a></p>
     <p class="feedback">
       <strong>Something not working?</strong> Please tell me, so I can fix it as soon as I can.
       <a href="https://github.com/chloecaffeinexo/swarm-finder/issues" rel="noopener">Open an issue on GitHub</a>
