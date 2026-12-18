@@ -1,6 +1,7 @@
 # Swarm Finder
 
-**[Open the live app](https://swarm-finder.vercel.app)**. It runs in the browser, with nothing to install.
+**[Open the live app](https://swarm.qcai.uk)** (also at [swarm-finder.vercel.app](https://swarm-finder.vercel.app),
+which keeps working). It runs in the browser, with nothing to install.
 
 Check every open-weight torrent site for a model at once, and see where it is actually being
 seeded.

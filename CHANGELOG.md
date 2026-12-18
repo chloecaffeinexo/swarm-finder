@@ -1,6 +1,16 @@
 # Changelog
 
 Keep only the ten most recent entries. Move older entries to Backups/CHANGELOG-archive.md.
+
+## 2026-12-18 — swarm.qcai.uk becomes the address, and the page metadata says what it is
+
+The browser title is now "Swarm Finder - One Model, One Swarm" (Chloe's wording), with a search-ready
+meta description, Open Graph and Twitter tags, a JSON-LD WebApplication block, a canonical URL,
+`robots.txt` and `sitemap.xml`, all pointing at `https://swarm.qcai.uk/`, which is attached to the
+Vercel project as its production domain; `swarm-finder.vercel.app` keeps working and the README
+links both. The request-post wording and the shared-swarm framing follow the new address. Changed
+`public/index.html`, `public/robots.txt`, `public/sitemap.xml`, `README.md`.
+
 ## 2026-12-17 — The standard is promoted, not the site; official publisher drops are indexed
 
 The Canonical Packing Standard now has several adopters with public catalogues and a publisher
@@ -18,6 +28,7 @@ Flash magnets of 17 December 2026, which were measured to carry the same infohas
 NostrFace and OpenFace serve, so the drops land on the shared swarm through the ordinary
 comparison. modeltorrent.org is named under "not queried" after evaluation (seven demo entries).
 Changed `lib/sources.mjs`, `public/index.html`, `README.md`, `package.json`.
+
 ## 2026-12-16 — The icon becomes the swarm skull
 
 Chloe made a new mark with ChatGPT: a Jolly Roger whose two eye sockets and nasal node are wired
@@ -32,6 +43,7 @@ an antialiased edge. `public/favicon.png` carries the source at native size, and
 onto the ink because iOS ignores alpha; the page head links all five. At 16px the tab icon reads
 soft, since the node links are thinner than that size can hold, and it is clean from 32px up. Changed
 `public/favicon.svg`, the new icon files, `public/index.html`, `README.md`.
+
 ## 2026-12-14 — NostrFace added as a checked source; the Packing Standard's adopters named
 
 Pirate Face published its Canonical Packing Standard v1 on 13 December 2026, and three adopters were
@@ -46,12 +58,14 @@ XBToshi publish no searchable catalog (agent platform, payments infrastructure),
 KNOWN_GAPS and the page's "Sources not queried" footnote instead of as sources. The page now says
 NostrFace is checked, links the spec, and names all three adopters; the README's source table and
 "not queried" list match. Changed `lib/sources.mjs`, `public/index.html`, `README.md`.
+
 ## 2026-12-12 — The README says what the tool now does
 
 The README had grown by accretion across the day's fixes, with the server explanation written twice
 and the licensing, mirroring and blocker behaviour described in fragments. It is rewritten as one
 pass: why the tool exists, what it does, which sites it queries and how, running and deploying it,
 the layout, accessibility, the look, the known limitations and the licence. No behaviour changed.
+
 ## 2026-12-12 — A mirror keeps the OpenFace snapshot quick
 
 Even with the response no longer waiting on it, OpenFace's 7 MB snapshot at around 70 KB/s meant its
@@ -61,6 +75,7 @@ downloads the snapshot hourly, trims it to the fields the site reads with `tools
 asset. A search fetches that mirror first and falls back to OpenFace itself, so a missing or stale
 mirror never leaves the site without the rows. Added `tools/trim-openface.mjs` and the workflow;
 changed `lib/sources.mjs` and `README.md`.
+
 ## 2026-12-12 — A search no longer waits on the OpenFace download
 
 OpenFace's snapshot is about 7 MB and it was serving it at roughly 46 KB/s, which pushed a single
@@ -72,6 +87,7 @@ arrived by then that search runs without OpenFace, says so in the status line, a
 on the same instance has it. Measured three searches in a row at 5.9s then 2.2s and 3.3s, against
 over 120s before. Also surfaced any source failure in the status line, which the page had been
 discarding. Changed `lib/sources.mjs` and `public/index.html`.
+
 ## 2026-12-12 — The request post reads as a post, not a reply
 
 The prewritten post to Pirate Face opened with the mention, so it arrived as a reply, and it linked
@@ -80,6 +96,7 @@ Swarm Finder (https://swarm-finder.vercel.app) and <model> is not on Pirate Face
 could you list it?" The mention is at the end, the only link is the tool, and the model is named in
 full. Measured at 131 to 172 characters for a range of repository names, well inside the limit.
 Changed `public/index.html` and `README.md`.
+
 ## 2026-12-12 — Licence-gated magnets are released with a community key
 
 Pirate Face withholds the magnet for some models behind a licence it asks the client to accept,
@@ -90,6 +107,7 @@ environment, never from the repository or the page, and repeats a gated request 
 `accept_terms` and that key so the magnet is shown, noting the licence it was released under. With
 no key set the tool behaves as before, naming the gate. The README carries both this and the
 discovery limit under a Known limitations heading. Changed `lib/sources.mjs` and `README.md`.
+
 ## 2026-12-12 — Licence-gated Pirate Face records read as present
 
 Auditing the previous fix, nine of the seventeen models shown as not on Pirate Face for a
@@ -101,14 +119,3 @@ tweet. A `gemma 2 2b` search now shows 33 of 41 on Pirate Face, and the remainin
 answer 404 from Pirate Face's own endpoint, so they are genuinely absent there. Also guarded the
 same-swarm infohash comparison against a record that has no infohash. Changed `lib/sources.mjs`,
 `public/index.html` and `README.md`.
-## 2026-12-12 — Presence on Pirate Face is confirmed, not guessed
-
-Chloe found the tool calling models "not on Pirate Face" when Pirate Face has them:
-`Qwen/Qwen4-35B-A3B` is approved there with a magnet, and a search for `qwen 4 35b` showed it as
-not listed, offering to tweet a request for a model already there. The cause was the fuzzy
-candidate search: neither Pirate Face's catalogue search nor Hugging Face's top 24 named that
-repository, so its torrent endpoint was never queried. Every repository in play is now confirmed
-against `pirateface.co/api/torrents?repo=`, which is authoritative, with a ten-minute cache so a
-warm instance stays quick. Measured on `gemma 2 2b`, repositories shown as on Pirate Face rose
-from 9 to 24 of 39, each newly positive row verified to hold an infohash, and a repository Pirate
-Face does not hold still reads as not listed. Changed `lib/sources.mjs` and `README.md`.

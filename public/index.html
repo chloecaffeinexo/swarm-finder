@@ -3,8 +3,30 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Swarm Finder - where open weights are actually seeded</title>
-<meta name="description" content="Check every open-weight torrent site for a model at once, see which swarms have seeders, and copy the magnet straight into your torrent client.">
+<title>Swarm Finder - One Model, One Swarm</title>
+<meta name="description" content="Find where open-weight AI models are actually seeded: one search across Pirate Face, OpenFace, NostrFace and official magnets, with real seeder counts.">
+<link rel="canonical" href="https://swarm.qcai.uk/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Swarm Finder">
+<meta property="og:title" content="Swarm Finder - One Model, One Swarm">
+<meta property="og:description" content="Find where open-weight AI models are actually seeded. One search across every torrent site, with real seeder counts and one swarm per model.">
+<meta property="og:url" content="https://swarm.qcai.uk/">
+<meta property="og:image" content="https://swarm.qcai.uk/apple-touch-icon.png">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="Swarm Finder - One Model, One Swarm">
+<meta name="twitter:description" content="Find where open-weight AI models are actually seeded. One search across every torrent site, with real seeder counts and one swarm per model.">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "WebApplication",
+  "name": "Swarm Finder",
+  "url": "https://swarm.qcai.uk/",
+  "description": "Cross-site torrent availability lookup for open-weight AI models: one search across every site, same-swarm detection by infohash, and one magnet per swarm.",
+  "applicationCategory": "UtilitiesApplication",
+  "operatingSystem": "Web",
+  "offers": { "@type": "Offer", "price": "0", "priceCurrency": "AUD" }
+}
+</script>
 <meta name="color-scheme" content="dark light">
 <link rel="icon" type="image/svg+xml" href="/favicon.svg">
 <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
@@ -354,7 +376,7 @@ const health = (n) => {
 // The wording names the tool and links it, keeps the @mention at the end so it reads as a normal
 // post rather than a reply, and leaves the model named in full.
 const askUrl = (repo) =>
-  `https://x.com/intent/post?text=${encodeURIComponent(`I just checked Swarm Finder (https://swarm-finder.vercel.app) and ${repo} is not on Pirate Face. @thepirateface could you list it?`)}`;
+  `https://x.com/intent/post?text=${encodeURIComponent(`I just checked Swarm Finder (https://swarm.qcai.uk) and ${repo} is not on Pirate Face. @thepirateface could you list it?`)}`;
 
 // A plain anchor pointing at X's intent endpoint is caught by ad and content blockers' social
 // lists, which hides the request option for those visitors entirely. Rendering it as a button
