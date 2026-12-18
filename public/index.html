@@ -123,7 +123,7 @@
   <details id="sources">
     <summary>Source coverage and last checks</summary>
     <div id="sourceList"></div>
-    <p>Checks target every 15 minutes. Each site updates at its own pace. A fetch can return an older tracker report. Pirate Face is sampled in batches and checked directly on Browse searches. Official magnets are curated. LibreAGI only publishes metadata here.</p>
+    <p>Checks target every 15 minutes. Each site updates at its own pace. A fetch can return an older tracker report. Pirate Face is sampled in batches and checked directly on Browse searches. The opentrackr filter requires a recent response for an independently listed public hash. Pirate Face + opentrackr requires both for that exact hash. A tracker report confirms activity, not file authenticity. Official magnets are curated. LibreAGI only publishes metadata here.</p>
     <div id="gaps"></div>
   </details>
   <div class="heading">
@@ -188,6 +188,7 @@ const bytes = (n) => {
   return `${v.toFixed(v < 10 && i > 0 ? 1 : 0)} ${u[i]}`;
 };
 const SITE_LABEL = {
+  both:'Pirate Face + opentrackr', opentrackr:'opentrackr', atomicchat:'Atomic Chat',
   pirateface: 'Pirate Face', openface: 'OpenFace', nostrface: 'NostrFace', mistral: 'Mistral (official)',
   aiseedbank: 'AI Seedbank', drforbin: 'drforbin.ai', modelregistry: 'modelregistry.io',
   libreagi: 'LibreAGI', huggingface: 'Hugging Face'

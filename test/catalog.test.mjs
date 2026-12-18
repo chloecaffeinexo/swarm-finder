@@ -69,3 +69,19 @@ test('tracker and hash isolation, filtering, null-last sorting and pagination', 
   const mismatch={...rows[0],magnet:rows[1].magnet};
   assert.equal(list([mismatch],'browse')[0].magnet,null);
 });
+
+import { candidates, trackerFeed } from '../lib/tracker.mjs';
+
+test('opentrackr only checks public listed hashes and never infers zero or lists a standalone hash', async () => {
+  const pf={...row('pirateface','a',0,1),listed:true};
+  const other=row('atomicchat','b',null,null);
+  const feeds={public:{rows:[pf,other,{...pf},row('libreagi','c',null,null),{...row('x','d',1,1),gated:true}]}};
+  assert.deepEqual(candidates(feeds),[pf.infohash,other.infohash]);
+  const tracker=await trackerFeed(feeds,null,async ()=>new Map([[pf.infohash,{seeders:3,leechers:5,downloaded:9}]]));
+  assert.equal(tracker.rows.length,1);
+  const merged=[pf,other,...tracker.rows];
+  assert.equal(list(merged,'at-risk').length,0);
+  assert.equal(list(merged,'popular',{source:'both'})[0].activity,8);
+  assert.equal(list(tracker.rows,'browse').length,0);
+  assert.equal(list(merged,'browse',{source:'opentrackr'}).length,1);
+});
