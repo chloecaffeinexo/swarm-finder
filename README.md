@@ -91,7 +91,7 @@ The private Vercel Schedule emitted by `tools/build.mjs` targets every 15 minute
 2,976 runs before manual invocations, out of 5,000 shared team runs. This uses Schedules beta.
 A conventional Hobby cron job cannot run that frequently.
 
-`api/refresh.js` runs the source adapters in `lib/import.mjs`. A failed, empty or sharply
+`endpoints/refresh.js` runs the source adapters in `lib/import.mjs`. A failed, empty or sharply
 truncated import retains its last good rows. Compressed torrent details are split into
 content-addressed chunks. The changing reports reference those chunks in a manifest written
 last. The estimated write budget is capped at 4,800 units per UTC day. [Runtime Cache

@@ -19,7 +19,7 @@ json(out+'/config.json',{
 for (const name of ['catalog','refresh','search']) {
   const dir=out+'/functions/api/'+name+'.func';
   mkdirSync(dir+'/api',{recursive:true});
-  cpSync('api/'+name+'.js',dir+'/api/'+name+'.js');
+  cpSync('endpoints/'+name+'.js',dir+'/api/'+name+'.js');
   cpSync('lib',dir+'/lib',{recursive:true});
   cpSync('package.json',dir+'/package.json');
   if (name!=='search') cpSync('node_modules',dir+'/node_modules',{recursive:true,

@@ -4,8 +4,8 @@ import http from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
-import catalog from '../api/catalog.js';
-import handler from '../api/search.js';
+import catalog from '../endpoints/catalog.js';
+import handler from '../endpoints/search.js';
 
 const here = fileURLToPath(new URL('..', import.meta.url));
 const PORT = Number(process.env.PORT || 8787);
