@@ -32,8 +32,7 @@ form button { min-height:48px; padding-inline:2rem; text-transform:uppercase; le
 form input { min-height:48px }
 .fresh,#sources,footer,.sources,.meta,#intro,#status,.empty { font-size:.875rem; color:var(--muted) }
 .fresh { margin:.45rem 0 0; gap:0 1rem }
-#freshness { margin-right:auto }
-.fresh #warning { flex-basis:100%; margin:0 }
+#freshness { margin-right:0 }
 .fresh button,#reset { padding:0; background:none; border:0; color:var(--gold); min-height:40px }
 #sources:not([open]) { display:none }
 details { border-block-end:1px solid var(--line); padding:.5rem 0 }
@@ -66,6 +65,19 @@ td:first-child,.expanded td { white-space:normal; overflow-wrap:anywhere }
 .old,.alert,#warning { color:var(--alert); font-weight:600 }
 td small { display:block; color:var(--muted); font-size:.75rem }
 td.action { display:flex; flex-wrap:wrap; gap:.4rem; justify-content:flex-end; align-items:center }
+.votes { display:inline-flex; gap:.3rem }
+.vote { min-height:40px; padding:0 .55rem; font-size:.8rem; border-color:var(--line); color:var(--muted); background:var(--card) }
+.vote.mine { color:var(--gold); border-color:var(--gold) }
+.pick h2 { font:800 1.7rem/1.2 "Big Shoulders Display",Impact,sans-serif; text-transform:uppercase; margin:1.6rem 0 .2rem }
+.pick .credit { margin:.2rem 0 .6rem; font-size:.83rem; color:var(--muted) }
+.pick .empty { margin:.3rem 0 }
+@media(max-width:940px) {
+  .pick table,.pick tbody { display:block }
+  .pick thead { display:none }
+  .pick tr { display:block; border-bottom:1px solid var(--line); padding:.7rem 0 }
+  .pick td { display:flex; justify-content:space-between; align-items:center; gap:1rem; border:0; padding:.14rem 0; text-align:right; white-space:normal; overflow-wrap:anywhere }
+  .pick td::before { content:attr(data-col); font:600 .74rem var(--mono); color:var(--muted) }
+}
 .copy { border-color:var(--gold); color:var(--gold); background:var(--paper); min-height:40px }
 .copy:hover { background:var(--card) }
 .expanded td { text-align:left; background:var(--card); padding:1rem 1.5rem; font: .92rem/1.6 Inter,system-ui,sans-serif }

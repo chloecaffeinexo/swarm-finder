@@ -6,4 +6,5 @@
   </url>
   <url><loc>https://swarm.qcai.uk/popular</loc><changefreq>hourly</changefreq></url>
   <url><loc>https://swarm.qcai.uk/at-risk</loc><changefreq>hourly</changefreq></url>
+  <url><loc>https://swarm.qcai.uk/worth-saving</loc><changefreq>hourly</changefreq></url>
 </urlset>

@@ -15,7 +15,7 @@ Also live at <a href="https://swarm-finder.vercel.app">swarm-finder.vercel.app</
 
 ---
 
-[Browse torrents](https://swarm.qcai.uk/) · [Popular models](https://swarm.qcai.uk/popular) · [At risk](https://swarm.qcai.uk/at-risk)
+[Browse torrents](https://swarm.qcai.uk/) · [Popular models](https://swarm.qcai.uk/popular) · [At risk](https://swarm.qcai.uk/at-risk) · [Worth saving](https://swarm.qcai.uk/worth-saving)
 
 ## Find a torrent
 
@@ -36,6 +36,26 @@ same link straight to the torrent app your browser is configured to use. **Copy 
 includes the magnet and tracker list. Private and licence-gated listings link to the source.
 The app never accepts terms for you. A request button opens a draft on X when Pirate Face
 has confirmed that the repository has no listing.
+
+Each source named in an expanded row links to that listing on the source's own site where
+the site has one: Pirate Face and Hugging Face by repository, NostrFace by infohash,
+AI Seedbank and Atomic Chat by listing, drforbin.ai through its browse search. OpenFace,
+Model Registry and LibreAGI publish no per-listing page, so those names link to the site.
+
+Every model row carries a thumbs up and thumbs down button. One rating per model per
+person, a ten-second wait between rating different models, and server-side rate and spam
+checks; the counts are anonymous and no account is needed.
+
+A pack reported smaller than 1 MiB is a stub or junk listing, not a model size, so it
+shows as unknown rather than in kilobytes.
+
+## Worth saving
+
+For visitors with no preference of their own, [Worth saving](https://swarm.qcai.uk/worth-saving)
+mirrors Pirate Face's Worth rescuing picks in this site's layout: their historic shortlist,
+the Artificial Analysis capability ranking their page shows, and their models that people
+are downloading with no seeders. The choices are Pirate Face's and re-read from their page
+every refresh cycle; only the presentation, live counts and magnets are ours.
 
 ## What the numbers mean
 
@@ -78,6 +98,10 @@ for example on Pirate Face and Model Registry, the original fetch time is used.
 Coverage depends on public catalogues. Pirate Face has no complete bulk feed verified here,
 and the sample and live search do not enumerate all quantisations. Hugging Face hosts files
 and helps discover names. It supplies no swarm counts. Datasets are excluded from model feeds.
+Candidate sources are measured before anything is added: LibreAI, Open Model Index, Meridian,
+Tensorseed and haulr were each re-checked live on 18 December 2026 and none carries swarms the
+existing sources do not already cover, so each is listed under Other sources with the measured
+reason it is not a feed.
 
 The **Pirate Face + opentrackr** filter requires an exact Pirate Face hash with a recent
 opentrackr report. A report is evidence of tracker coverage only. The tracker cannot tell

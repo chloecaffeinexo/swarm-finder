@@ -1,6 +1,8 @@
+import { getCache } from '@vercel/functions';
 import { snapshot,lastFetch } from '../lib/store.mjs';
 import { listing } from '../lib/catalog.mjs';
 import { matches, huggingFaceCandidates, pirateFaceSearch, pfConfirm, KNOWN_GAPS } from '../lib/sources.mjs';
+import { tally, voteStore } from '../lib/votes.mjs';
 
 async function resolve(rows,q) {
   const candidates = rows.filter(r=>matches(r.repo,q) || matches(r.title,q)).map(r=>r.repo).filter(Boolean);
@@ -31,8 +33,33 @@ export default async function handler(req,res) {
   if (q.length>200) return fail(400,'Use 200 characters or fewer.');
   try {
     const {feeds,mirror,degraded}=await snapshot();
-    let rows=Object.values(feeds).flatMap(f=>f.rows);
+    const worth=feeds.worthsaving || {rows:[]};
+    let rows=Object.entries(feeds).filter(([site])=>site!=='worthsaving')
+      .flatMap(([,f])=>f.rows);
     let partial=false;
+    const votes=await tally(voteStore(process.env.VERCEL ? getCache() : null)).catch(()=>({}));
+    if (opts.view==='worth-saving') {
+      const sections={historic:[],ranking:[],needs:[]};
+      for (const row of worth.rows) {
+        const bucket=sections[row.section];
+        if (bucket) bucket.push({...row,votes:votes[row.repo] || null});
+      }
+      sections.historic.sort((a,b)=>a.order-b.order);
+      sections.ranking.sort((a,b)=>(a.rank||99)-(b.rank||99));
+      sections.needs.sort((a,b)=>(b.downloading||0)-(a.downloading||0));
+      const sources=Object.entries(feeds).map(([site,{rows,...status}])=>({
+        site,...status,count:rows.length,failedScrapes:rows.filter(r=>r.scrapeFailed).length,
+        measured:rows.filter(r=>Number.isInteger(r.seeders)).length,
+      }));
+      res.setHeader('Cache-Control', partial || degraded ? 'no-store' :
+        'public, max-age=0, s-maxage=60, stale-while-revalidate=30');
+      return res.end(JSON.stringify({
+        sections, meta:{
+          fetchedAt:worth.fetchedAt || null, attemptedAt:worth.attemptedAt || null,
+          failed:worth.failed || false, indexVersion:worth.indexVersion || null,
+        }, sources, partial, mirror, degraded, lastFetch:lastFetch(feeds), gaps:KNOWN_GAPS,
+      }));
+    }
     if (q && opts.view!=='popular' && opts.view!=='at-risk' && !/^[a-f0-9]{40,64}$/i.test(q)) {
       let timer;
       try {
@@ -42,6 +69,7 @@ export default async function handler(req,res) {
       } catch { partial=true; } finally {clearTimeout(timer);}
     }
     const result=listing(rows,opts);
+    for (const item of result.items) item.votes=votes[item.repo] || null;
     const sources=Object.entries(feeds).map(([site,{rows,...status}])=>({
       site,...status,count:rows.length,failedScrapes:rows.filter(r=>r.scrapeFailed).length,
       measured:rows.filter(r=>Number.isInteger(r.seeders)).length,
