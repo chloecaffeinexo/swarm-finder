@@ -13,8 +13,12 @@ first unfiltered load, so a later search never rewrites it. The home page holds 
 `<h1>`; the results heading is an `<h2>` there and is promoted back to an `<h1>` on
 Popular, At risk and Worth saving, which drop the hero in `viewHtml`, so every route keeps
 exactly one top-level heading. Styling uses the existing qcai tokens in both themes and the
-contrast audit passes. Changed `public/index.html`, `public/listing.css`, `public/listing.js`,
-`tools/views.mjs`.
+contrast audit passes. Each route now carries its own 1200x630 social card as well, drawn in
+the home card's style with a motif for that page (a ranked leaderboard, a thinning swarm, a
+ringed beacon) and referenced per view, so a shared link previews the page it opens. Changed
+`public/index.html`, `public/listing.css`, `public/listing.js`, `tools/views.mjs`,
+`public/og-popular-1200x630.png`, `public/og-at-risk-1200x630.png`,
+`public/og-worth-saving-1200x630.png`.
 
 ## 18 December 2026 · The front page follows what people open (v0.6.0)
 
