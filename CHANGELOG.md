@@ -2,6 +2,27 @@
 
 Keep only the ten most recent entries. Move older entries to Backups/CHANGELOG-archive.md.
 
+## 2026-12-18 — Real seeder counts everywhere a number exists, and two new sources (v0.3.0)
+
+Three sources that showed "not published" now show real numbers, and two "not queried" sites turned
+out to be queryable after all, each verified by measurement on 18 December 2026. AI Seedbank rows
+carry the live counts its own page renders, read from the swarm-stats JSON it publishes
+(`votes.aiseedbank.org/swarm-stats`, joined by infohash). drforbin.ai rows are scraped live from
+opentrackr, the one tracker in its magnets that answers an HTTP scrape, and each row names the
+tracker it asked; its parser was also widened that day, because the site had moved the magnet ahead
+of the class attribute and its rows had silently emptied. modelregistry.io is indexed as a full
+source: measured, its page is static server-rendered HTML (no script at all), fifty cards each
+publishing seed and peer counts, and each card links a `.torrent` whose metainfo is decoded for
+both infohashes and exact size; its metainfo carries no tracker, so its composed magnet is
+DHT-only and labelled so. LibreAGI is indexed as metadata: it publishes a signed public
+`/catalog.json` (33 models), its torrents are packed private and members only, so its rows carry
+licence, size and infohash, no magnet, and a members-only label. New bencode/scrape/metainfo
+utilities plus the new parsers are covered by eight new unit tests (18 passing, no dependencies).
+The page gains a collapsed-by-default "What changed in this update" block at the top, and the
+README's source table, gap list and limitations are rewritten to match what is now measured.
+Changed `lib/sources.mjs`, `public/index.html`, `test/assembly.test.mjs`, `README.md`,
+`package.json`, `CHANGELOG.md`.
+
 ## 2026-12-18 — A real social share card
 
 The Open Graph and Twitter card now point at a purpose-made 1200x630 image, `public/og-1200x630.png`,
@@ -109,14 +130,4 @@ The README had grown by accretion across the day's fixes, with the server explan
 and the licensing, mirroring and blocker behaviour described in fragments. It is rewritten as one
 pass: why the tool exists, what it does, which sites it queries and how, running and deploying it,
 the layout, accessibility, the look, the known limitations and the licence. No behaviour changed.
-
-## 2026-12-12 — A mirror keeps the OpenFace snapshot quick
-
-Even with the response no longer waiting on it, OpenFace's 7 MB snapshot at around 70 KB/s meant its
-rows rarely arrived. A scheduled GitHub workflow (`.github/workflows/openface-snapshot.yml`) now
-downloads the snapshot hourly, trims it to the fields the site reads with `tools/trim-openface.mjs`
-(the per-file lists, which nothing uses, are dropped), and publishes the small file as a release
-asset. A search fetches that mirror first and falls back to OpenFace itself, so a missing or stale
-mirror never leaves the site without the rows. Added `tools/trim-openface.mjs` and the workflow;
-changed `lib/sources.mjs` and `README.md`.
 
