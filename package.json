@@ -1,12 +1,13 @@
 {
   "name": "swarm-finder",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "private": true,
   "type": "module",
   "description": "Cross-site torrent availability lookup for open-weight models, promoting the Canonical Packing Standard over any one site.",
   "scripts": {
     "start": "node server.js",
-    "contrast": "node tools/contrast-check.mjs"
+    "contrast": "node tools/contrast-check.mjs",
+    "test": "node --test"
   },
   "engines": {
     "node": ">=20"

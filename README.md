@@ -148,6 +148,9 @@ cd swarm-finder && npm start
 Then open <http://127.0.0.1:8787>. Node 20 or newer. There are no dependencies, so `npm install`
 does nothing and there is no build step; `npm start` is just `node server.js`.
 
+The pure assembly logic has a dependency-free test suite: `npm test` runs the token matching,
+ranking and infohash-clustering tests in `test/`, no network needed.
+
 `server.js` serves `public/` and runs the same handler Vercel runs as a function, so what you see
 locally is what runs in production. That is deliberate rather than incidental. Pirate Face sends no
 `Access-Control-Allow-Origin` header, so a page on another domain cannot call it directly and the
@@ -158,11 +161,23 @@ Pirate Face lookups, the OpenFace snapshot, the NostrFace catalog and the AI See
 
 The layout is already Vercel-shaped with no build step: `api/search.js` becomes the function at
 `/api/search`, and `public/` is served as the static front end, which Vercel picks up from the
-directory name alone. There is no `vercel.json`; the zero-config defaults do the right thing.
+directory name alone. `vercel.json` adds the security headers below and gives the search function a
+30-second duration budget, so a slow upstream degrades to partial results instead of a platform
+timeout.
 
 ```bash
 npx vercel deploy
 ```
+
+## Security
+
+Every route is served with a strict Content-Security-Policy (scripts and styles from this origin
+plus Google Fonts, framing denied, no plugins, no base tags), `X-Content-Type-Options: nosniff`,
+`X-Frame-Options: DENY`, `Referrer-Policy: strict-origin-when-cross-origin` and a locked-down
+`Permissions-Policy`. The API answers GET and HEAD only, rejects queries over 200 characters, and
+caps what it echoes in an error. The upstream fetchers never invent a number a site did not
+publish, and the one credential the deployment can hold (an optional Pirate Face community key)
+lives only in the Vercel project's environment, never in this repository.
 
 ## Layout
 
@@ -173,9 +188,11 @@ public/index.html                        the page, no build step and no framewor
 public/favicon.svg                       the mark, drawn as a vector traced from the source art
 public/favicon.png + favicon-32/64       the same mark at fixed sizes, plus favicon.ico and apple-touch-icon.png
 server.js                                local dev server
+test/assembly.test.mjs                  the unit tests for matching, ranking and clustering (npm test)
 tools/contrast-check.mjs                 the accessibility audit
 tools/trim-openface.mjs                  trims the OpenFace snapshot for the hourly mirror
 .github/workflows/openface-snapshot.yml  the scheduled OpenFace mirror
+vercel.json                              security headers and the search function's duration budget
 ```
 
 ## Accessibility

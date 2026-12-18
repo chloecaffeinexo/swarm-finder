@@ -2,6 +2,25 @@
 
 Keep only the ten most recent entries. Move older entries to Backups/CHANGELOG-archive.md.
 
+## 2026-12-18 — Audit pass: security headers, API guards, a mirror guard and a test suite (v0.2.1)
+
+A full audit against the live site (byte-identical to `public/index.html` when checked) hardened
+both without changing any result the page shows. `vercel.json` returns to the repo with a
+Content-Security-Policy (self, Google Fonts, no framing, no plugins) plus `X-Content-Type-Options`,
+`X-Frame-Options`, `Referrer-Policy` and `Permissions-Policy` on every route, and sets the search
+function's `maxDuration` to 30s so a slow upstream degrades to partial results instead of a
+platform timeout. `/api/search` now rejects non-GET requests with 405 and queries over 200
+characters with 400, caps the error message it echoes at 200 characters, and adds
+`stale-while-revalidate=600` to its cache policy; the page applies the same 200-character cap
+before calling it. Per-call upstream timeouts drop from 25s to 8s, inside the function budget,
+while the two big catalog downloads keep their own longer ones. `tools/trim-openface.mjs` now
+refuses to publish an empty mirror, so a garbage OpenFace snapshot can no longer blank the release
+asset every search fetches first, and the snapshot workflow gains `timeout-minutes: 20`. A
+dependency-free `npm test` suite (`test/assembly.test.mjs`) locks the matching, ranking and
+infohash-clustering behaviour: ten tests, all passing. Changed `vercel.json`, `api/search.js`,
+`lib/sources.mjs`, `tools/trim-openface.mjs`, `.github/workflows/openface-snapshot.yml`,
+`public/index.html`, `package.json`, `README.md`, `test/`.
+
 ## 2026-12-18 — The README points hard at the live app, with a hero image
 
 The README opens with a centred hero: the title, the one-line pitch, a 1920x480 banner in the site's
@@ -106,15 +125,4 @@ Swarm Finder (https://swarm-finder.vercel.app) and <model> is not on Pirate Face
 could you list it?" The mention is at the end, the only link is the tool, and the model is named in
 full. Measured at 131 to 172 characters for a range of repository names, well inside the limit.
 Changed `public/index.html` and `README.md`.
-
-## 2026-12-12 — Licence-gated magnets are released with a community key
-
-Pirate Face withholds the magnet for some models behind a licence it asks the client to accept,
-and agreeing needs a signed-in account: an anonymous `accept_terms=gemma` is answered 401 with
-"Sign in to accept the Gemma Terms of Use. Scripts send a Pirate Face community API key as
-Authorization: Bearer <key>". The deployed tool now reads `PIRATEFACE_API_KEY` from the
-environment, never from the repository or the page, and repeats a gated request with
-`accept_terms` and that key so the magnet is shown, noting the licence it was released under. With
-no key set the tool behaves as before, naming the gate. The README carries both this and the
-discovery limit under a Known limitations heading. Changed `lib/sources.mjs` and `README.md`.
 

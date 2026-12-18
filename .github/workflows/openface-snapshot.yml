@@ -16,6 +16,8 @@ permissions:
 jobs:
   mirror:
     runs-on: ubuntu-latest
+    # curl caps itself at 900s, but a hard stop keeps a wedged run from sitting in the queue.
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
 

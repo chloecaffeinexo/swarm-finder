@@ -43,4 +43,11 @@ for (const line of readFileSync(input, 'utf8').split('\n')) {
 }
 
 writeFileSync(output, out.join('\n') + '\n');
+if (out.length === 0) {
+  // An empty result almost always means the snapshot changed shape or served garbage, and
+  // publishing it would blank the mirror that every search fetches first. Keep the previous
+  // good mirror instead and let this failure stop the workflow.
+  console.error('refusing to publish an empty mirror: 0 rows parsed');
+  process.exit(1);
+}
 console.log(`rows: ${out.length}, skipped: ${skipped}, bytes: ${statSync(output).size}`);
