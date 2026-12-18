@@ -31,7 +31,8 @@ sites share a single row even if the names differ. Listings without a verified h
 separate. Open a row to compare sources, files, licence, revision, full hashes, published dates,
 tracker details and times when available.
 
-**Copy magnet** combines matching listings' trackers and webseeds. **Copy client text**
+**Copy magnet** combines matching listings' trackers and webseeds. **Open magnet** hands the
+same link straight to the torrent app your browser is configured to use. **Copy client text**
 includes the magnet and tracker list. Private and licence-gated listings link to the source.
 The app never accepts terms for you. A request button opens a draft on X when Pirate Face
 has confirmed that the repository has no listing.
@@ -53,8 +54,9 @@ has confirmed that the repository has no listing.
 
 ## Coverage and freshness
 
-The last successful fetch is the newest successful feed retrieval. **Sources** shows
-individual times, incomplete attempts and coverage. Expand a row for the time a source
+The status line at the top carries all fetch and check information: the last successful fetch
+in minutes, any delayed-check or degraded-data warning, and Refresh. **Sources** shows
+per-source times, incomplete attempts and coverage. Expand a row for the time a source
 measured its swarm when published. These can be much older than the fetch. Times are local to
 the browser. Rows older than an hour are excluded from current rankings. When an expected
 tracker time is missing the report is also excluded. Where no measurement time is published,
@@ -103,7 +105,7 @@ the rolling [mirror release](https://github.com/chloecaffeinexo/swarm-finder/rel
 Scheduled jobs can run late. If the cache is missing or overdue, the server checks the backup.
 The site flags delays over 30 minutes. A warm instance reuses data briefly and the CDN may
 serve a response for up to 90 seconds. The page checks for updates every five minutes when
-visible and idle. Pause updates, keep a row expanded, or select Refresh to control this.
+visible and idle. Keep a row expanded or select Refresh to control this.
 Refresh reads the latest available snapshot. It does not force every tracker to respond.
 
 ## Run locally

@@ -33,6 +33,7 @@ form input { min-height:48px }
 .fresh,#sources,footer,.sources,.meta,#intro,#status,.empty { font-size:.875rem; color:var(--muted) }
 .fresh { margin:.45rem 0 0; gap:0 1rem }
 #freshness { margin-right:auto }
+.fresh #warning { flex-basis:100%; margin:0 }
 .fresh button,#reset { padding:0; background:none; border:0; color:var(--gold); min-height:40px }
 #sources:not([open]) { display:none }
 details { border-block-end:1px solid var(--line); padding:.5rem 0 }
@@ -64,6 +65,7 @@ td:first-child,.expanded td { white-space:normal; overflow-wrap:anywhere }
 .seeds,.leeches { font-size:1rem }
 .old,.alert,#warning { color:var(--alert); font-weight:600 }
 td small { display:block; color:var(--muted); font-size:.75rem }
+td.action { display:flex; flex-wrap:wrap; gap:.4rem; justify-content:flex-end; align-items:center }
 .copy { border-color:var(--gold); color:var(--gold); background:var(--paper); min-height:40px }
 .copy:hover { background:var(--card) }
 .expanded td { text-align:left; background:var(--card); padding:1rem 1.5rem; font: .92rem/1.6 Inter,system-ui,sans-serif }
@@ -94,7 +96,7 @@ footer p,#sources p { max-width:80ch }
   .report,#sourceList>div { grid-template-columns:1fr; gap:.25rem }
   .expanded:not([hidden]) { display:block }
   .expanded td { padding:.75rem; border-bottom:1px solid var(--line) }
-  .disclose { min-height:36px }
+  .disclose { min-height:40px }
   .meta { margin:0 }
   .brand { gap:.75rem }
   #ornament { height:70px }
