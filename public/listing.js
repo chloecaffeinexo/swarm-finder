@@ -306,7 +306,7 @@ function render() {
   el('toggleFilters').textContent=(risk ? (el('availability').value==='low'?'1–2 seeders':'No seeders') : 'Filters')+
     (el('source').value || el('sort').value || (!risk && el('availability').value)?' · Active':'');
   if (!worth) el('intro').textContent=popular ? 'Ranked by the busiest pack of each model: seeders plus leechers from one recent report per pack. Only complete reports from the last hour qualify.' :
-    risk ? (el('availability').value==='low'?'A pack with one or two seeders':'A pack with zero seeders')+' reported in the last hour. Other packs of the same model may still be seeded.' :
+    risk ? (el('availability').value==='low'?'A pack held at one or two seeders':'No seeder reported on a pack for six hours')+'. Other packs of the same model may still be seeded.' :
     sourcesView ? 'Every torrent site this catalogue reads, with live coverage and last-check times. The catalogue below is what they produce together.' : '';
   const failures=sources.filter(s=>s.failed || s.failedScrapes || (s.site==='opentrackr' && s.partial) || (s.fetchedAt && Date.now()-s.fetchedAt>1800000));
   el('freshness').innerHTML=(Date.now()-lastFetch>1800000?'<strong class="alert">Overdue · </strong>':'')+

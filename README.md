@@ -94,10 +94,12 @@ Worth saving only exist there.
   leechers from one complete report per hash. Ties between reports favour the newest. Zero
   activity and partial counts do not qualify. Mirrors may see the same people, so their
   counts are never added together.
-- **At risk** requires an explicit zero and no recent positive seeder report for the same
-  hash. Choose **1–2 seeders** for vulnerable packs. The qualifying pack leads the model's
-  row, and any seeded packs of the same model sit inside it. A tracker can miss peers on
-  other trackers or DHT. Zero is a reason to check a pack, not proof the model has disappeared.
+- **At risk** reads a six hour window: a pack qualifies when every report in the last six
+  hours shows zero seeders, so a pack that was seeded two hours ago is not yet at risk, and
+  a positive report anywhere in the window disqualifies the pack. Choose **1–2 seeders**
+  for packs whose six hour peak is one or two. The qualifying pack leads the model's row,
+  and any seeded packs of the same model sit inside it. A tracker can miss peers on other
+  trackers or DHT. Zero is a reason to check a pack, not proof the model has disappeared.
 - **Trackers** counts distinct tracker URLs in the magnet or, if absent, the tracker reports
   published by the source. Expand the row to see the available breakdown. Listed endpoints
   can be offline. Webseeds and completed downloads are separate from current peers.
