@@ -23,6 +23,7 @@ json(out+'/config.json',{
     {src:'/popular/?$',dest:'/popular/index.html'},
     {src:'/at-risk/?$',dest:'/at-risk/index.html'},
     {src:'/worth-saving/?$',dest:'/worth-saving/index.html'},
+    {src:'/sources/?$',dest:'/sources/index.html'},
     {handle:'filesystem'}
   ],
   schedules:{'swarm-refresh':{schedule:'*/15 * * * *',function:'api/refresh'}}

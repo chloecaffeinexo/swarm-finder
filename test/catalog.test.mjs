@@ -16,18 +16,33 @@ test('preserve observation times and unknowns', () => {
   assert.equal(parseScrape(Buffer.from('d5:filesde e'.replace(' ', ''))).size, 0);
 });
 
-test('popular uses a real pair once per hash, ignores missing counts and stale reports', () => {
+test('popular leads with the busiest pack of the model, ignoring missing counts and stale reports', () => {
   const rows = [row('a','a',2,11),row('b','a',10,2),row('c','b',12,2),row('d','c',35,null),row('e','e',50,100,3600001)];
-  assert.deepEqual(list(rows,'popular').map(x=>[x.seeders,x.leechers]), [[12,2],[2,11]]);
+  const [item] = list(rows,'popular');
+  assert.equal(item.packCount,4);
+  assert.deepEqual([item.seeders,item.leechers],[12,2]);
 });
 
-test('risk excludes unknowns, stale zeroes and contradicted zeroes, links other packs', () => {
+test('risk leads with the dying pack, seeded packs stay inside the row', () => {
   const rows = [row('a','a',0,3),row('b','b',2,3),row('c','b',0,2),row('d','c',null,5),row('e','e',0,6,3700000)];
-  const [item, other] = list(rows,'at-risk');
-  assert.equal(other, undefined);
-  assert.equal(item.alternative,'b'.repeat(40));
+  const [item] = list(rows,'at-risk');
+  assert.equal(item.seeders,0);
   assert.equal(item.magnet,'magnet:?xt=urn:btih:'+'a'.repeat(40)+'&dn=org%2Fmodel');
+  assert.equal(item.packCount,4);
+  assert.equal(item.packs.some(p=>p.current===2),true);
   assert.deepEqual(list(rows,'at-risk',{availability:'low'}).map(x=>x.seeders),[2]);
+});
+
+test('packs of one model fold into a single row led by its best pack', () => {
+  const dead = { ...row('a','a',0,0) };
+  const alive = { ...row('b','b',9,4) };
+  const [item] = list([dead, alive], 'browse');
+  assert.equal(item.packCount, 2);
+  assert.equal(item.seeders, 9);           // the healthy pack leads the row
+  assert.equal(item.packs[1].current, 0);  // the dying pack sits inside
+  const [riskItem] = list([dead, alive], 'at-risk');
+  assert.equal(riskItem.seeders, 0);      // on At risk the dying pack leads
+  assert.equal(riskItem.packs.some(p=>p.current===9), true);
 });
 
 import { collect } from '../lib/import.mjs';
@@ -64,6 +79,7 @@ test('tracker and hash isolation, filtering, null-last sorting and pagination', 
   rows[2].seeders=null;
   const page=listing(rows,{page:2,sort:'seeders',dir:'asc'},now);
   assert.equal(page.total,52);
+  assert.equal(page.swarms,52);
   assert.deepEqual(page.items.map(i=>i.seeders),[51,null]);
   assert.equal(list(rows,'browse',{source:'other'}).length,0);
   const mismatch={...rows[0],magnet:rows[1].magnet};

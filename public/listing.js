@@ -3,7 +3,8 @@ const view = location.pathname.slice(1) || 'browse';
 const risk = view === 'at-risk';
 const popular = view === 'popular';
 const worth = view === 'worth-saving';
-const titles = { browse:'Model torrents', popular:'Popular models', 'at-risk':'At risk', 'worth-saving':'Worth saving' };
+const sourcesView = view === 'sources';
+const titles = { browse:'Model torrents', popular:'Popular models', 'at-risk':'At risk', 'worth-saving':'Worth saving', sources:'Sources' };
 const params = new URLSearchParams(location.search);
 const label = site => SITE_LABEL[site] || site;
 const count = n => Number.isSafeInteger(n) && n >= 0 ? n.toLocaleString('en-AU') : '–';
@@ -57,11 +58,8 @@ if (worth) {
   el('filters').hidden=true;
   el('toggleFilters').hidden=true;
 }
-el('coverage').onclick=e=>{
-  e.preventDefault();
-  el('sources').open=!el('sources').open;
-  if (el('sources').open) el('sources').querySelector('summary').focus();
-};
+// The Sources route lands with the coverage list already open.
+if (sourcesView) el('sources').open=true;
 let page=Math.max(1,Number(params.get('page'))||1);
 let query=el('q').value.trim();
 let data,controller;
@@ -173,7 +171,8 @@ async function handleRate(btn) {
   }
 }
 
-function details(item) {
+// One pack's full detail: every listing of that exact swarm compared side by side.
+function packDetails(item) {
   const {repo,hash,sites,trackers,magnet}=item;
   const v2=sites.find(s=>s.infohashV2)?.infohashV2;
   const trackersList=trackers.map(t=>'<div><code>'+esc(t)+'</code></div>').join('');
@@ -197,6 +196,20 @@ function details(item) {
       (reports?'<p>AI Seedbank tracker reports</p>'+reports:'')+'</details>' :
       magnet?'<p>No trackers listed. This magnet uses DHT.</p>':'');
 }
+// A model row expands to every pack: each pack leads with its own health line,
+// then the full source comparison and magnet for that exact swarm.
+function details(item) {
+  if (item.packCount < 2) return packDetails(item.packs[0]);
+  return item.packs.map((p,i)=>{
+    const state=p.current===0 ? '<small class="alert">No seeders</small>' :
+      (p.current===1 || p.current===2) ? '<small class="alert">At risk</small>' : '';
+    return '<div class="packblock"><p class="packhead"><strong>Pack '+(i+1)+'</strong> '+
+      esc([p.quant,p.spec,p.hash?.slice(0,9),p.license].filter(Boolean).join(' · '))+
+      ' · '+count(p.seeders)+' seeders · '+count(p.leechers)+' leechers · '+
+      '<span class="'+(p.stale?'old':'')+'">'+(p.stale?'Stale · ':'')+age(p.checked)+'</span> '+state+
+      '</p>'+packDetails(p)+'</div>';
+  }).join('');
+}
 function row(item,i) {
   const {repo,hash,seeders,leechers,sites,magnet,source,checked,stale}=item;
   const info=[item.quant,item.spec,hash?.slice(0,9),item.license].filter(Boolean);
@@ -208,8 +221,8 @@ function row(item,i) {
   const text=seeders===0 ? 'No seeders' : seeders>0 && seeders<3 ? 'At risk' : '';
   return `<tr class="entry">
     <td class="identity"><button class="disclose" aria-expanded="false" aria-controls="pack-${i}" data-i="${i}">${esc(repo)}<span class="sr"> ${esc(hash?.slice(0,9))} details</span></button>
-    <div class="meta">${esc(info.join(' · '))}${info.length?' · ':''}${esc(sourceLinks(sites))}</div>
-    ${item.alternative?'<a class="meta highlight" href="/?q='+encodeURIComponent(item.alternative)+'">Seeded alternative available</a>':''}</td>
+    <div class="meta">${esc(info.join(' · '))}${info.length?' · ':''}${esc(sourceLinks(sites))}${item.packCount>1?' · <span class="packs">'+count(item.packCount)+' packs</span>':''}</div>
+    </td>
     <td><span class="mobile">Size</span>${esc(bytes(item.sizeBytes) || '–')}</td>
     <td class="seeds"><span class="mobile">Seeders</span><strong>${count(seeders)}</strong>${text&&!stale?'<small class="alert">'+text+'</small>':''}</td>
     <td class="leeches"><span class="mobile">Leechers</span>${count(leechers)}</td>
@@ -289,11 +302,12 @@ function render() {
   const {total,items,sort,dir,sources,partial,lastFetch,mirror,degraded}=data;
   page=data.page;
   el('status').textContent=worth ? 'Pirate Face\'s picks, mirrored'
-    : total ? count((page-1)*50+1)+'–'+count((page-1)*50+items.length)+' of '+count(total)+' listings' : 'No matches';
+    : total ? count((page-1)*50+1)+'–'+count((page-1)*50+items.length)+' of '+count(total)+' models' : 'No matches';
   el('toggleFilters').textContent=(risk ? (el('availability').value==='low'?'1–2 seeders':'No seeders') : 'Filters')+
     (el('source').value || el('sort').value || (!risk && el('availability').value)?' · Active':'');
-  if (!worth) el('intro').textContent=popular ? 'Ranked by seeders plus leechers from one recent report per swarm. Only complete reports from the last hour qualify.' :
-    risk ? (el('availability').value==='low'?'One or two seeders':'Zero seeders')+' reported in the last hour. Other packs of the same model may still be seeded.' : '';
+  if (!worth) el('intro').textContent=popular ? 'Ranked by the busiest pack of each model: seeders plus leechers from one recent report per pack. Only complete reports from the last hour qualify.' :
+    risk ? (el('availability').value==='low'?'A pack with one or two seeders':'A pack with zero seeders')+' reported in the last hour. Other packs of the same model may still be seeded.' :
+    sourcesView ? 'Every torrent site this catalogue reads, with live coverage and last-check times. The catalogue below is what they produce together.' : '';
   const failures=sources.filter(s=>s.failed || s.failedScrapes || (s.site==='opentrackr' && s.partial) || (s.fetchedAt && Date.now()-s.fetchedAt>1800000));
   el('freshness').innerHTML=(Date.now()-lastFetch>1800000?'<strong class="alert">Overdue · </strong>':'')+
     'Last successful fetch <time datetime="'+new Date(lastFetch).toISOString()+'">'+minutesAgo(lastFetch)+'</time>'+(mirror?' · Backup mirror':'');
@@ -317,7 +331,7 @@ function render() {
       '<span aria-hidden="true">'+(selected?(dir==='asc'?' ↑':' ↓'):' ↕')+'</span></button></th>';
   }).join('');
   el('out').innerHTML=total ? '<table><caption class="sr">Model torrents. Choose a heading to sort. A dash means unknown.</caption><thead><tr>'+head+'<th scope="col">Get torrent</th></tr></thead><tbody>'+
-    items.map(row).join('')+'</tbody></table>' : '<p class="empty">No listings match. Try a shorter name or reset the filters.</p>';
+    items.map(row).join('')+'</tbody></table>' : '<p class="empty">No models match. Try a shorter name or reset the filters.</p>';
   for (const p of document.querySelectorAll('.pager')) {
     p.innerHTML=total>50 ? '<button data-step="-1" '+(page===1?'disabled':'')+'>Previous</button><span>'+page+' / '+Math.ceil(total/50)+'</span><button data-step="1" '+(50*page>=total?'disabled':'')+'>Next</button>':'';
   }
@@ -326,11 +340,12 @@ function render() {
 // The home hero's one factual line: how much catalogue sits behind the search box.
 // Set once, from the first unfiltered load, so a later search never rewrites it.
 let heroFilled=false;
-function fillHero(swarms,sites){
+function fillHero(models,swarms,sites){
   const box=el('heroStats');
   if(!box||heroFilled)return;
   heroFilled=true;
-  box.innerHTML='<strong>'+count(swarms)+'</strong> swarms indexed · <strong>'+count(sites)+
+  box.innerHTML='<strong>'+count(models)+'</strong> models · <strong>'+count(swarms)+
+    '</strong> swarms indexed · <strong>'+count(sites)+
     '</strong> torrent sites · refreshed every 15 minutes';
 }
 
@@ -371,7 +386,7 @@ async function load({automatic=false,focus}={}) {
     if (current.signal.aborted || (automatic && reading())) return;
     data=next;
     render();
-    if (view==='browse' && !query && page===1) fillHero(next.total,next.sources.filter(s=>s.site!=='worthsaving').length);
+    if (view==='browse' && !query && page===1) fillHero(next.total,next.swarms,next.sources.filter(s=>s.site!=='worthsaving').length);
     if (focus==='results') {el('results').focus();el('results').scrollIntoView();}
     else if (focus) document.querySelector('[data-sort="'+focus+'"]')?.focus();
   } catch {
