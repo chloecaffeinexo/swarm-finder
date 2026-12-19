@@ -29,8 +29,24 @@ test('risk leads with the dying pack, seeded packs stay inside the row', () => {
   assert.equal(item.seeders,0);
   assert.equal(item.magnet,'magnet:?xt=urn:btih:'+'a'.repeat(40)+'&dn=org%2Fmodel');
   assert.equal(item.packCount,4);
-  assert.equal(item.packs.some(p=>p.current===2),true);
+  assert.equal(item.packs.some(p=>p.peak===2),true);
   assert.deepEqual(list(rows,'at-risk',{availability:'low'}).map(x=>x.seeders),[2]);
+});
+
+test('at risk reads a six hour window of reports', () => {
+  const deadNow = { ...row('openface','a',0,3), repo:'org/now' };
+  const seeded2h = { ...row('openface','b',7,1,2*3600000), repo:'org/now' };
+  const contradicted = { ...row('openface','e',0,3), repo:'org/mixed' };
+  const mixedPositive = { ...row('openface','e',9,1,2*3600000), repo:'org/mixed' };
+  const zero5h = { ...row('openface','c',0,2,5*3600000), repo:'org/old' };
+  const zero7h = { ...row('openface','d',0,2,7*3600000), repo:'org/gone' };
+  const items = list([deadNow,seeded2h,contradicted,mixedPositive,zero5h,zero7h],'at-risk');
+  assert.deepEqual(items.map(x=>x.repo).sort(),['org/now','org/old']);
+  // a pack seeded two hours ago does not rescue the model's dying pack,
+  // and a positive two hours old disqualifies its own pack's fresh zero
+  const now2 = items.find(x=>x.repo==='org/now');
+  assert.equal(now2.seeders,0);
+  assert.equal(items.some(x=>x.repo==='org/mixed'),false);
 });
 
 test('packs of one model fold into a single row led by its best pack', () => {

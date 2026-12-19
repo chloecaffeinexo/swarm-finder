@@ -15,8 +15,11 @@ level, and the hero line counts models and swarms. Sources is also a page of
 its own now (`/sources`): the coverage panel opens there with its own title,
 description, canonical, social card and sitemap entry, and the nav's Sources
 link points at it and carries the same weight as the other links. This
-release also carries the daily catalogue torrent already recorded above.
-Changed `lib/catalog.mjs`, `public/listing.js`, `public/listing.css`,
+release also carries the daily catalogue torrent already recorded above. At risk now
+reads a six hour window: a pack qualifies when every report in the last six hours shows
+zero seeders (or a peak of one or two under the 1–2 seeders filter), so a pack seeded two
+hours ago is not yet at risk and a positive report in the window disqualifies the pack;
+Worth saving, the Pirate Face mirror, is untouched. Changed `lib/catalog.mjs`, `public/listing.js`, `public/listing.css`,
 `public/index.html`, `public/sitemap.xml`, `tools/views.mjs`, `tools/build.mjs`,
 `public/og-sources-1200x630.png`, `README.md`, `test/catalog.test.mjs`.
 
