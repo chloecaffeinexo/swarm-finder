@@ -2,6 +2,19 @@
 
 Keep only the ten most recent entries. Move older entries to Backups/CHANGELOG-archive.md.
 
+## 19 December 2026 · The catalogue as a daily torrent
+
+The full catalogue is now torrented once a day and offered from the footer:
+a dated `swarm-catalog.json.gz` plus a README, built on the project's seedbox
+from the public snapshot mirror, seeded by the seedbox and a second always-on
+box, announced on five open trackers, with 14 days of dumps kept. The footer
+carries the magnet and the torrent file; a new `/api/dump` endpoint proxies
+the seedbox's magnet file so the HTTPS site can serve it without a
+mixed-content block, and `listing.js` upgrades the fallback link to a
+clickable magnet when it answers. The README gains a Daily dump torrent
+section. Changed `endpoints/dump.js`, `tools/build.mjs`, `public/index.html`,
+`public/listing.js`, `README.md`.
+
 ## 18 December 2026 · A home page that leads with the search (v0.7.0)
 
 The browse route now opens on a home page instead of a bare table: an eyebrow, a display
@@ -141,23 +154,4 @@ grain. `og:image` gains width, height, type and alt text. Changed `public/index.
 The README's look section is gone, and the accessibility section keeps its accessibility facts
 without the styling internals that sat beside them. Nothing on the page changed, and the release
 notes of every previous release were checked and carry none of that material. Changed `README.md`.
-
-## 2026-12-18 — Audit pass: security headers, API guards, a mirror guard and a test suite (v0.2.1)
-
-A full audit against the live site (byte-identical to `public/index.html` when checked) hardened
-both without changing any result the page shows. `vercel.json` returns to the repo with a
-Content-Security-Policy (self, Google Fonts, no framing, no plugins) plus `X-Content-Type-Options`,
-`X-Frame-Options`, `Referrer-Policy` and `Permissions-Policy` on every route, and sets the search
-function's `maxDuration` to 30s so a slow upstream degrades to partial results instead of a
-platform timeout. `/api/search` now rejects non-GET requests with 405 and queries over 200
-characters with 400, caps the error message it echoes at 200 characters, and adds
-`stale-while-revalidate=600` to its cache policy; the page applies the same 200-character cap
-before calling it. Per-call upstream timeouts drop from 25s to 8s, inside the function budget,
-while the two big catalog downloads keep their own longer ones. `tools/trim-openface.mjs` now
-refuses to publish an empty mirror, so a garbage OpenFace snapshot can no longer blank the release
-asset every search fetches first, and the snapshot workflow gains `timeout-minutes: 20`. A
-dependency-free `npm test` suite (`test/assembly.test.mjs`) locks the matching, ranking and
-infohash-clustering behaviour: ten tests, all passing. Changed `vercel.json`, `api/search.js`,
-`lib/sources.mjs`, `tools/trim-openface.mjs`, `.github/workflows/openface-snapshot.yml`,
-`public/index.html`, `package.json`, `README.md`, `test/`.
 

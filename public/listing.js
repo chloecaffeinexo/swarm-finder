@@ -334,6 +334,19 @@ function fillHero(swarms,sites){
     '</strong> torrent sites · refreshed every 15 minutes';
 }
 
+// The footer's daily dump: upgrade the magnet link from the plain-text fallback
+// to a clickable magnet URI. Silent no-op if the endpoint is unavailable.
+(async()=>{
+  const link=document.getElementById('dumpMagnet');
+  if(!link)return;
+  try{
+    const text=await (await fetch('/api/dump',{signal:AbortSignal.timeout(8000)})).text();
+    const magnet=text.match(/^magnet:\?xt=urn:btih:[^\s]+/m);
+    if(magnet)link.href=magnet[0];
+  }catch{ /* the fallback link in the markup is good enough */ }
+})();
+
+
 async function load({automatic=false,focus}={}) {
   controller?.abort();
   const current=controller=new AbortController();
