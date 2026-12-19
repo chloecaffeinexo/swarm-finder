@@ -17,7 +17,8 @@ export default async function handler(req,res) {
     const upstream = await fetch(SOURCE,{signal:AbortSignal.timeout(8000)});
     if (!upstream.ok) throw Error('Bad upstream status');
     const text = await upstream.text();
-    if (!/^magnet:\?xt=urn:btih:/m.test(text)) throw Error('Unreadable magnet file');
+    // The file labels the line "magnet: <uri>", so match the URI itself, not the line start.
+    if (!/magnet:\?xt=urn:btih:[0-9a-f]{40}/.test(text)) throw Error('Unreadable magnet file');
     return res.end(text);
   } catch {
     res.setHeader('Cache-Control','no-store');

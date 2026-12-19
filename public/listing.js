@@ -341,7 +341,8 @@ function fillHero(swarms,sites){
   if(!link)return;
   try{
     const text=await (await fetch('/api/dump',{signal:AbortSignal.timeout(8000)})).text();
-    const magnet=text.match(/^magnet:\?xt=urn:btih:[^\s]+/m);
+    // The endpoint text labels the magnet line, so match the URI itself.
+    const magnet=text.match(/magnet:\?xt=urn:btih:[^\s]+/);
     if(magnet)link.href=magnet[0];
   }catch{ /* the fallback link in the markup is good enough */ }
 })();
