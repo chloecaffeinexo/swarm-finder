@@ -15,13 +15,13 @@ Also live at <a href="https://swarm-finder.vercel.app">swarm-finder.vercel.app</
 
 ---
 
-[Browse torrents](https://swarm.qcai.uk/) · [Popular models](https://swarm.qcai.uk/popular) · [At risk](https://swarm.qcai.uk/at-risk) · [Worth saving](https://swarm.qcai.uk/worth-saving) · [Daily dump torrent](#daily-dump-torrent)
+[Browse torrents](https://swarm.qcai.uk/) · [Popular models](https://swarm.qcai.uk/popular) · [At risk](https://swarm.qcai.uk/at-risk) · [Worth saving](https://swarm.qcai.uk/worth-saving) · [Sources](https://swarm.qcai.uk/sources) · [Daily dump torrent](#daily-dump-torrent)
 
 ## Find a torrent
 
 The home page opens on the search: a headline, one line on what the search does, the search
-box, and the live numbers behind it (swarms indexed, torrent sites, the 15-minute refresh),
-with the catalogue straight below. Nothing is hidden behind a click.
+box, and the live numbers behind it (models, swarms indexed, torrent sites, the 15-minute
+refresh), with the catalogue straight below. Nothing is hidden behind a click.
 
 Browse opens on the catalogue, ranked by what people are actually looking at: a model's
 details being opened counts as a view, once per person per model per day, and the models
@@ -32,11 +32,14 @@ by source and availability, or sort by size, seeders, leechers, tracker count or
 time. Each page holds up to 50 results. Search on Popular and At risk filters that view.
 Browse also checks Pirate Face and resolves repository names through Hugging Face.
 
-Each swarm has its own row. The same files packed differently can produce different hashes.
-A seeder on one pack cannot supply pieces for a different pack. Identical hashes on different
-sites share a single row even if the names differ. Listings without a verified hash stay
-separate. Open a row to compare sources, files, licence, revision, full hashes, published dates,
-tracker details and times when available.
+Each model has exactly one row, led by its best-seeded pack: the magnet, counts and check
+time shown are that lead pack's, and a pack count beside the name says how many exist. The
+same files packed differently produce different hashes, and a seeder on one pack cannot
+supply pieces for a different pack, so every pack of the model sits inside the row: open it
+to compare packs, then sources, files, licence, revision, full hashes, published dates,
+tracker details and times when available. Identical hashes on different sites share a single
+pack even if the names differ. Listings without a verified hash stay separate. On At risk
+the dying pack leads the row so the page still shows what needs seeders.
 
 **Copy magnet** combines matching listings' trackers and webseeds. **Open magnet** hands the
 same link straight to the torrent app your browser is configured to use. **Copy client text**
@@ -64,6 +67,13 @@ the Artificial Analysis capability ranking their page shows, and their models th
 are downloading with no seeders. The choices are Pirate Face's and re-read from their page
 every refresh cycle; only the presentation, live counts and magnets are ours.
 
+## Sources
+
+Every torrent site Swarm Finder reads has its own page: [Sources](https://swarm.qcai.uk/sources)
+opens with each site's listing count, how many listings carry live counts, and when the site
+was last read successfully, plus the notes on how each feed is treated — the same coverage
+panel every page carries, already open, with its own search listing and social card.
+
 ## Daily dump torrent
 
 The whole catalogue is packed as a torrent once a day and seeded around the
@@ -77,15 +87,17 @@ Worth saving only exist there.
 
 ## What the numbers mean
 
-- **Browse** shows the highest recent seeder report with leechers from that same source.
-  If only old data exists, the latest known report is marked stale. A dash means unknown.
-- **Popular** uses the highest recent sum of seeders and leechers from one complete report
-  per hash. Ties between reports favour the newest. Zero activity and partial counts do
-  not qualify. Mirrors may see the same people, so their counts are never added together.
+- **Browse** shows the lead pack of each model: the highest recent seeder report with
+  leechers from that same source. If only old data exists, the latest known report is marked
+  stale. A dash means unknown.
+- **Popular** leads each model with its busiest pack: the highest recent sum of seeders and
+  leechers from one complete report per hash. Ties between reports favour the newest. Zero
+  activity and partial counts do not qualify. Mirrors may see the same people, so their
+  counts are never added together.
 - **At risk** requires an explicit zero and no recent positive seeder report for the same
-  hash. Choose **1–2 seeders** for vulnerable swarms. A link points to a seeded pack of
-  the same repository where one is known. A tracker can miss peers on other trackers or
-  DHT. Zero is a reason to check a pack, not proof the model has disappeared.
+  hash. Choose **1–2 seeders** for vulnerable packs. The qualifying pack leads the model's
+  row, and any seeded packs of the same model sit inside it. A tracker can miss peers on
+  other trackers or DHT. Zero is a reason to check a pack, not proof the model has disappeared.
 - **Trackers** counts distinct tracker URLs in the magnet or, if absent, the tracker reports
   published by the source. Expand the row to see the available breakdown. Listed endpoints
   can be offline. Webseeds and completed downloads are separate from current peers.

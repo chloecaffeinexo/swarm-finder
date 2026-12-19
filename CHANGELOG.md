@@ -2,6 +2,24 @@
 
 Keep only the ten most recent entries. Move older entries to Backups/CHANGELOG-archive.md.
 
+## 19 December 2026 · One row per model, and a Sources page (v0.7.1)
+
+The catalogue no longer shows the same model twice: every pack of a repository
+folds into a single row led by its best-seeded pack, whose magnet, counts and
+check time stand for the model, with a pack count in the row's meta line.
+Opening the row lists every pack with its own health line, magnet and full
+source comparison, so different hashes of the same model stay visible without
+doubling up the page. On At risk the dying pack leads its model's row; on
+Popular the busiest pack does; availability filters now read at the model
+level, and the hero line counts models and swarms. Sources is also a page of
+its own now (`/sources`): the coverage panel opens there with its own title,
+description, canonical, social card and sitemap entry, and the nav's Sources
+link points at it and carries the same weight as the other links. This
+release also carries the daily catalogue torrent already recorded above.
+Changed `lib/catalog.mjs`, `public/listing.js`, `public/listing.css`,
+`public/index.html`, `public/sitemap.xml`, `tools/views.mjs`, `tools/build.mjs`,
+`public/og-sources-1200x630.png`, `README.md`, `test/catalog.test.mjs`.
+
 ## 19 December 2026 · The catalogue as a daily torrent
 
 The full catalogue is now torrented once a day and offered from the footer:
@@ -148,10 +166,4 @@ is shown large. The image is generated in the site's own palette: the masthead's
 the same fixed seed and Bayer dither, cream-over-gold heading, JetBrains Mono labels, scanlines and
 grain. `og:image` gains width, height, type and alt text. Changed `public/index.html`,
 `public/og-1200x630.png`.
-
-## 2026-12-18 — The README stops describing the page's visual style
-
-The README's look section is gone, and the accessibility section keeps its accessibility facts
-without the styling internals that sat beside them. Nothing on the page changed, and the release
-notes of every previous release were checked and carry none of that material. Changed `README.md`.
 

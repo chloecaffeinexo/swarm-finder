@@ -27,6 +27,14 @@ export const views = {
     h1: 'Worth saving',
     imageAlt: 'Swarm Finder: a bright gold beacon node ringed by two circles beside the heading Worth saving',
     intro: 'No idea what to seed? Start here. These picks come from Pirate Face\'s Worth rescuing page: the historic models they shortlist, Artificial Analysis\'s capability ranking, and the models people are downloading right now with no seeders. Without a preference of your own, a pack from this page is the most useful place to put bandwidth: each one is worth keeping, near the top of its class, or wanted by real downloaders with nobody serving it. The choices are theirs and follow their page; the layout, counts and magnets are ours.'
+  },
+  sources: {
+    path: '/sources',
+    title: 'Sources | Swarm Finder',
+    description: 'Every torrent site Swarm Finder reads, with live coverage, listing counts and last-check times for open-weight AI model torrents, in one place.',
+    h1: 'Sources',
+    imageAlt: 'Swarm Finder: gold dithered streams from many torrent sites converging into one bright swarm beside the heading Sources',
+    intro: 'Every torrent site this catalogue reads, with live coverage and last-check times. The catalogue below is what they produce together.'
   }
 };
 
@@ -42,9 +50,11 @@ export function viewHtml(html, view) {
   // The root route is the home page and keeps the hero. The other three routes drop it so
   // the page carries a single top-level heading; the results heading, a <h2> under the hero
   // at home, becomes the <h1> here. Both swaps happen before the head replacements below.
-  const body = html
+  let body = html
     .replace(/\s*<section class="hero" id="hero">[\s\S]*?<\/section>/, '')
     .replace(/<h2 id="results"([^>]*)>[^<]*<\/h2>/, (_m, attrs) => `<h1 id="results"${attrs}>${v.h1}</h1>`);
+  // The Sources route lands with the coverage list already open.
+  if (view === 'sources') body = body.replace('<details id="sources">', '<details id="sources" open>');
   return body
     .replace(/<title>[^<]*<\/title>/, `<title>${v.title}</title>`)
     .replace(/<meta name="description" content="[^"]*"/, `<meta name="description" content="${v.description}"`)
@@ -58,7 +68,7 @@ export function viewHtml(html, view) {
     .replace(/<meta property="og:image:alt" content="[^"]*"/, `<meta property="og:image:alt" content="${v.imageAlt}"`)
     .replace(/<meta name="twitter:image" content="[^"]*"/, `<meta name="twitter:image" content="${v.image}"`)
     .replace(/<meta name="twitter:image:alt" content="[^"]*"/, `<meta name="twitter:image:alt" content="${v.imageAlt}"`)
-    .replace(new RegExp(`<a href="${v.path}">`), `<a href="${v.path}" aria-current="page">`)
+    .replace(new RegExp(`<a href="${v.path}"([ >])`), `<a href="${v.path}" aria-current="page"$1`)
     .replace('<p id="intro"></p>',
       v.intro ? `<p id="intro">${v.intro}</p>` : '<p id="intro"></p>');
 }
