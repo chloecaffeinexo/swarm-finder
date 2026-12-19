@@ -27,13 +27,13 @@ json(out+'/config.json',{
   ],
   schedules:{'swarm-refresh':{schedule:'*/15 * * * *',function:'api/refresh'}}
 });
-for (const name of ['catalog','refresh','search','vote','view']) {
+for (const name of ['catalog','refresh','search','vote','view','dump']) {
   const dir=out+'/functions/api/'+name+'.func';
   mkdirSync(dir+'/api',{recursive:true});
   cpSync('endpoints/'+name+'.js',dir+'/api/'+name+'.js');
-  cpSync('lib',dir+'/lib',{recursive:true});
+  if (name!=='dump') cpSync('lib',dir+'/lib',{recursive:true});
   cpSync('package.json',dir+'/package.json');
-  if (name!=='search') cpSync('node_modules',dir+'/node_modules',{recursive:true,
+  if (name!=='search' && name!=='dump') cpSync('node_modules',dir+'/node_modules',{recursive:true,
     filter:path=>!path.includes('/.bin') && !path.includes('/.cache')});
   json(dir+'/.vc-config.json',{
     runtime:'nodejs22.x',handler:'api/'+name+'.js',launcherType:'Nodejs',

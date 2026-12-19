@@ -15,7 +15,7 @@ Also live at <a href="https://swarm-finder.vercel.app">swarm-finder.vercel.app</
 
 ---
 
-[Browse torrents](https://swarm.qcai.uk/) · [Popular models](https://swarm.qcai.uk/popular) · [At risk](https://swarm.qcai.uk/at-risk) · [Worth saving](https://swarm.qcai.uk/worth-saving)
+[Browse torrents](https://swarm.qcai.uk/) · [Popular models](https://swarm.qcai.uk/popular) · [At risk](https://swarm.qcai.uk/at-risk) · [Worth saving](https://swarm.qcai.uk/worth-saving) · [Daily dump torrent](#daily-dump-torrent)
 
 ## Find a torrent
 
@@ -63,6 +63,17 @@ mirrors Pirate Face's Worth rescuing picks in this site's layout: their historic
 the Artificial Analysis capability ranking their page shows, and their models that people
 are downloading with no seeders. The choices are Pirate Face's and re-read from their page
 every refresh cycle; only the presentation, live counts and magnets are ours.
+
+## Daily dump torrent
+
+The whole catalogue is packed as a torrent once a day and seeded around the
+clock, so the list survives even if this site is down: a dated
+`swarm-catalog.json.gz` (one key per site feed, the same data the site reads)
+plus a README, announced on open trackers. The magnet and torrent file for
+today's dump are in the site footer, and always available at
+<http://82.39.86.100:8137/latest-magnet.txt>. Seeders welcome. The live site
+stays the better tool: it refreshes every 15 minutes, and search, At risk and
+Worth saving only exist there.
 
 ## What the numbers mean
 
