@@ -110,7 +110,7 @@ clock, so the list survives even if this site is down: a dated
 `swarm-catalog.json.gz` (one key per site feed, the same data the site reads)
 plus a README, announced on open trackers. The magnet and torrent file for
 today's dump are under **Help & FAQs**. The daily magnet is also available at
-<http://82.39.86.100:8137/latest-magnet.txt>. Seeders welcome. The live site
+<https://data.qcai.uk/latest-magnet.txt>. Seeders welcome. The live site
 stays the better tool: it refreshes every 15 minutes, and search, At risk and
 Worth saving only exist there.
 
@@ -262,8 +262,10 @@ and caches for `s-maxage=300`. Prefer `/api/catalog` for new integrations.
 ### `GET /api/dump`
 
 Plain text: the current daily catalogue torrent's name, infohash and magnet, plus a one-line
-pointer to the live site. Cached for 15 minutes. `502` with a fallback line if the daily build
-is unavailable.
+pointer to the live site. The site verifies the signed release manifest. The response includes
+`X-Swarm-Dump-Date` (UTC) and `X-Swarm-Dump-Torrent` (the matching dated HTTPS file).
+Cached for 15 minutes. If a build is delayed, the previous published release keeps its original
+date. Returns `502` with a fallback link if the manifest is unavailable or invalid.
 
 ### Bulk use
 

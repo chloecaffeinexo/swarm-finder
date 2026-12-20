@@ -2,6 +2,14 @@
 
 Keep only the ten most recent entries. Move older entries to Backups/CHANGELOG-archive.md.
 
+## 20 December 2026 · Publish the daily catalogue over HTTPS (v0.7.3)
+
+The daily dump uses an HTTPS data origin. The site verifies a signed release
+manifest, displays the actual dump date and links to its matching torrent.
+The last published dump keeps its date when a new build is delayed.
+`/api/dump` keeps its plain-text response and adds headers for the date and
+matching torrent.
+
 ## 19 December 2026 · One row per model, and a Sources page (v0.7.1)
 
 The catalogue no longer shows the same model twice: every pack of a repository
@@ -160,13 +168,4 @@ The page gains a collapsed-by-default "What changed in this update" block at the
 README's source table, gap list and limitations are rewritten to match what is now measured.
 Changed `lib/sources.mjs`, `public/index.html`, `test/assembly.test.mjs`, `README.md`,
 `package.json`, `CHANGELOG.md`.
-
-## 2026-12-18 — A real social share card
-
-The Open Graph and Twitter card now point at a purpose-made 1200x630 image, `public/og-1200x630.png`,
-replacing the 180px apple-touch icon, and `twitter:card` moves to `summary_large_image` so the card
-is shown large. The image is generated in the site's own palette: the masthead's swarm drawn from
-the same fixed seed and Bayer dither, cream-over-gold heading, JetBrains Mono labels, scanlines and
-grain. `og:image` gains width, height, type and alt text. Changed `public/index.html`,
-`public/og-1200x630.png`.
 

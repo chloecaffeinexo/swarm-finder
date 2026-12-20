@@ -465,10 +465,17 @@ function fillHero(models,swarms,sites){
   const link=document.getElementById('dumpMagnet');
   if(!link)return;
   try{
-    const text=await (await fetch('/api/dump',{signal:AbortSignal.timeout(8000)})).text();
-    // The endpoint text labels the magnet line, so match the URI itself.
-    const magnet=text.match(/magnet:\?xt=urn:btih:[^\s]+/);
-    if(magnet)link.href=magnet[0];
+    const response=await fetch('/api/dump',{signal:AbortSignal.timeout(9000)});
+    if(!response.ok)return;
+    const text=await response.text();
+    const magnet=text.match(/^magnet: (magnet:\?xt=urn:btih:[^\s]+)$/m);
+    const date=response.headers.get('X-Swarm-Dump-Date');
+    const torrent=response.headers.get('X-Swarm-Dump-Torrent');
+    if(!magnet || !/^\d{4}-\d{2}-\d{2}$/.test(date) ||
+      torrent!==`https://data.qcai.uk/swarmfinder-catalog-${date}.torrent`)return;
+    link.href=magnet[1];
+    document.getElementById('dumpTorrent').href=torrent;
+    document.getElementById('dumpDate').textContent=`Dump dated ${date} UTC.`;
   }catch{ /* the fallback link in the markup is good enough */ }
 })();
 

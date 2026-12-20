@@ -1,28 +1,72 @@
-// Daily catalogue dump: proxy the seedbox distribution point so the HTTPS site
-// can serve the magnet without a mixed-content block. The seedbox file is
-// written by its daily build; see HANDOFF-swarmfinder-daily-torrent-20261219.md.
-const SOURCE = 'http://82.39.86.100:8137/latest-magnet.txt';
-const FALLBACK = 'Daily dump is unavailable right now. The magnet also lives at ' + SOURCE;
+import { createPublicKey, verify } from 'node:crypto';
 
-export default async function handler(req,res) {
-  res.setHeader('Content-Type','text/plain; charset=utf-8');
-  if (!['GET','HEAD'].includes(req.method)) {
-    res.setHeader('Allow','GET, HEAD');
-    res.statusCode=405;
+const ORIGIN = 'https://data.qcai.uk';
+const FALLBACK = 'Daily dump is unavailable right now. The magnet also lives at ' + ORIGIN + '/latest-magnet.txt';
+const MANIFEST_LIMIT = 16 * 1024;
+
+async function readManifest(response) {
+  if (!response.ok || !response.body) throw Error('Bad upstream response');
+  const reader = response.body.getReader();
+  const chunks = [];
+  let size = 0;
+  try {
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      size += value.length;
+      if (size > MANIFEST_LIMIT) throw Error('Manifest too large');
+      chunks.push(value);
+    }
+  } finally {
+    await reader.cancel();
+  }
+  return JSON.parse(Buffer.concat(chunks, size));
+}
+
+function verifiedDump(envelope, publicKey) {
+  const key = createPublicKey(publicKey);
+  const payload = Buffer.from(envelope.payload, 'base64');
+  const signature = Buffer.from(envelope.signature, 'base64');
+  if (key.asymmetricKeyType !== 'ed25519' || !verify(null, payload, key, signature)) {
+    throw Error('Bad manifest signature');
+  }
+
+  const { version, date, infohash, torrent, magnetText } = JSON.parse(payload);
+  const day = Date.parse(date);
+  const today = Date.parse(new Date().toISOString().slice(0, 10));
+  if (version !== 1 || !/^\d{4}-\d{2}-\d{2}$/.test(date) ||
+      !Number.isFinite(day) || new Date(day).toISOString().slice(0, 10) !== date ||
+      day > today || today - day >= 14 * 86_400_000) {
+    throw Error('Invalid dump date');
+  }
+
+  const name = 'swarmfinder-catalog-' + date;
+  if (!/^[a-f0-9]{40}$/.test(infohash) || torrent?.name !== name + '.torrent' ||
+      typeof magnetText !== 'string' ||
+      !magnetText.startsWith('Swarm Finder catalogue dump — ' + date + ' (UTC)\ninfohash: ' + infohash + '\n') ||
+      !magnetText.split('\n')[2]?.startsWith('magnet: magnet:?xt=urn:btih:' + infohash + '&dn=' + name + '&tr=')) {
+    throw Error('Mismatched dump metadata');
+  }
+  return { date, torrent: torrent.name, text: magnetText };
+}
+
+export default async function handler(req, res) {
+  res.setHeader('Content-Type', 'text/plain; charset=utf-8');
+  if (!['GET', 'HEAD'].includes(req.method)) {
+    res.setHeader('Allow', 'GET, HEAD');
+    res.statusCode = 405;
     return res.end('Only GET and HEAD are supported.');
   }
-  // The magnet changes once a day; a short shared cache keeps the footer snappy.
-  res.setHeader('Cache-Control','public, max-age=0, s-maxage=900, stale-while-revalidate=600');
   try {
-    const upstream = await fetch(SOURCE,{signal:AbortSignal.timeout(8000)});
-    if (!upstream.ok) throw Error('Bad upstream status');
-    const text = await upstream.text();
-    // The file labels the line "magnet: <uri>", so match the URI itself, not the line start.
-    if (!/magnet:\?xt=urn:btih:[0-9a-f]{40}/.test(text)) throw Error('Unreadable magnet file');
-    return res.end(text);
+    const response = await fetch(ORIGIN + '/latest.json', { signal: AbortSignal.timeout(8000), redirect: 'error' });
+    const dump = verifiedDump(await readManifest(response), process.env.SWARM_DUMP_PUBLIC_KEY);
+    res.setHeader('Cache-Control', 'public, max-age=0, s-maxage=900, stale-while-revalidate=600');
+    res.setHeader('X-Swarm-Dump-Date', dump.date);
+    res.setHeader('X-Swarm-Dump-Torrent', ORIGIN + '/' + dump.torrent);
+    return res.end(req.method === 'HEAD' ? undefined : dump.text);
   } catch {
-    res.setHeader('Cache-Control','no-store');
-    res.statusCode=502;
-    return res.end(FALLBACK);
+    res.setHeader('Cache-Control', 'no-store');
+    res.statusCode = 502;
+    return res.end(req.method === 'HEAD' ? undefined : FALLBACK);
   }
 }
