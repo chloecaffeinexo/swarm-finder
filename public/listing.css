@@ -13,16 +13,16 @@ button:hover:not(:disabled),a:hover,summary:hover { color:var(--gold); text-deco
 button:disabled { opacity:.55; cursor:default }
 .primary,button.primary:hover { background:var(--gold); color:var(--on-gold); border-color:var(--gold) }
 .brand,nav,form,.fresh,.controls,.pager,.heading,.actions { display:flex; align-items:center; gap:.8rem; flex-wrap:wrap }
-.brand { gap:1.4rem; padding:1.05rem 0 .65rem }
+.brand { gap:1.4rem; padding:.55rem 0 }
 .wordmark { display:flex; gap:.8rem; align-items:center; text-decoration:none }
-.wordmark span { font:800 clamp(2.6rem,5vw,4.6rem)/1 "Big Shoulders Display",Impact,"Arial Narrow",sans-serif; text-transform:uppercase; letter-spacing:-.018em;
+.wordmark span { font:800 clamp(2.4rem,4vw,3.5rem)/1 "Big Shoulders Display",Impact,"Arial Narrow",sans-serif; text-transform:uppercase; letter-spacing:-.018em;
   background:linear-gradient(180deg,var(--fg) 54%,var(--gold) 54.1%); background-clip:text; color:transparent }
 .wordmark:hover { text-decoration:none }
-#ornament { min-width:0; flex:1 1 0; width:100%; height:88px }
+#ornament { min-width:0; flex:1 1 0; width:100%; height:60px }
 .strap { font:italic 500 1.45rem "Cormorant Garamond",serif; color:var(--muted) }
 nav { gap:2rem; border-block:1px solid var(--line); position:relative }
 nav::before { content:""; position:absolute; inset:-5px 0 auto; height:4px; background:var(--dither) }
-nav a { color:var(--fg); text-decoration:none; padding:.8rem .2rem; font-weight:600; border-bottom:3px solid transparent }
+nav a { color:var(--fg); text-decoration:none; padding:.58rem .2rem; font-weight:600; border-bottom:3px solid transparent }
 nav [aria-current] { color:var(--gold); border-color:currentColor }
 #coverage { margin-left:auto }
 form { margin-top:1.2rem; gap:0 }
@@ -38,10 +38,10 @@ form input { min-height:48px }
 details { border-block-end:1px solid var(--line); padding:.5rem 0 }
 summary { font-weight:600; padding-block:.55rem }
 #sourceList>div,.report { display:grid; grid-template-columns:1fr 1fr 2fr; border-top:1px solid var(--line); padding:.65rem 0; gap:1rem }
-.heading { margin-top:1rem; gap:.4rem 1.1rem; align-items:baseline }
-h1 { font:800 2.3rem/1.15 "Big Shoulders Display",Impact,sans-serif; margin:0; text-transform:uppercase }
+.heading { margin-top:.35rem; gap:.4rem 1.1rem; align-items:baseline }
+h1 { font:800 1.85rem/1.15 "Big Shoulders Display",Impact,sans-serif; margin:0; text-transform:uppercase }
 #intro { margin:.4rem 0 0 }
-.controls { margin:.9rem 0; gap:.65rem 1rem; align-items:end }
+.controls { margin:.6rem 0 .85rem; gap:.65rem 1rem }
 label { font-size:.8rem; font-weight:600; color:var(--muted) }
 select { display:block; margin-top:.2rem; font:400 .92rem Inter,system-ui,sans-serif; padding-right:.4rem; width:100% }
 .pager { margin-left:auto; gap:.5rem; font: .82rem var(--mono) }
@@ -53,26 +53,28 @@ th { color:var(--muted); padding-block:0; font-size:.8rem }
 th button { border:0; background:none; color:inherit; padding:0; white-space:nowrap; min-height:44px }
 th[aria-sort],.seeds strong,.highlight { color:var(--gold) }
 th:first-child,td:first-child { text-align:left }
-th:first-child { width:49% }
+.pick th:first-child { width:49% }
+.action { width:1% }
+.entry td { padding-block:.5rem }
 td { border-bottom:1px solid var(--line); white-space:nowrap }
 tr.entry:hover,tr.entry:focus-within,.selected { background:var(--dither) }
 td:first-child,.expanded td { white-space:normal; overflow-wrap:anywhere }
 /* Compact rows: a model is two lines, its name and its info line, with the actions
    sitting inline at that height rather than stacking into their own block. */
-.disclose { display:flex; gap:.6rem; text-align:left; background:transparent; padding:0; border:0; min-height:20px; font:600 .92rem/1.3 Inter,system-ui,sans-serif; overflow-wrap:anywhere }
+.disclose { display:flex; gap:.6rem; text-align:left; background:transparent; padding:0; border:0; min-height:26px; font:600 .92rem/1.3 Inter,system-ui,sans-serif; overflow-wrap:anywhere }
 .disclose::before { content:"+"; font:1.05rem var(--mono); color:var(--gold); flex:none }
-[aria-expanded=true]::before { content:"−" }
+.disclose[aria-expanded=true]::before { content:"−" }
 .meta { margin-left:1.25rem; font: .72rem/1.35 var(--mono) }
 .seeds,.leeches { font-size:.95rem }
 .old,.alert,#warning { color:var(--alert); font-weight:600 }
 td small { display:block; color:var(--muted); font-size:.7rem }
-td.action { display:flex; flex-wrap:wrap; gap:.3rem; justify-content:flex-end; align-items:center }
+.rowButtons { display:flex; gap:.3rem; justify-content:flex-end; align-items:center }
 .votes { display:inline-flex; gap:.25rem }
 /* Row buttons shrink to the row, not the row to the buttons; the mobile block
    below restores touch sizes. */
-.entry .vote,.entry .copy,.entry .btn { min-height:30px; padding:0 .5rem; font-size:.75rem }
+.rowButtons .copy,.rowButtons .btn { min-height:30px; padding:0 .5rem; font-size:.75rem }
 .entry .vote { border-color:var(--line); color:var(--muted); background:var(--card) }
-.watch { border:0; background:none; color:var(--muted); min-height:30px; padding:0 .25rem; font-size:1.05rem; line-height:1 }
+.watch { min-width:30px; font-family:system-ui,sans-serif; border:0; background:none; color:var(--muted); min-height:30px; padding:0 .25rem; font-size:1.3rem; line-height:1 }
 .watch.on { color:var(--gold) }
 .watchToggle { display:flex; gap:.45rem; align-items:center; font-size:.8rem; font-weight:600; color:var(--muted) }
 .watchToggle input { min-height:0; width:1rem; height:1rem; padding:0; accent-color:var(--gold) }
@@ -93,17 +95,25 @@ td.action { display:flex; flex-wrap:wrap; gap:.3rem; justify-content:flex-end; a
 .copy { border-color:var(--gold); color:var(--gold); background:var(--paper); min-height:40px }
 .copy:hover { background:var(--card) }
 .expanded td { text-align:left; background:var(--card); padding:1rem 1.5rem; font: .92rem/1.6 Inter,system-ui,sans-serif }
-.packblock { border-top:1px solid var(--gold); margin-top:1rem; padding-top:.8rem }
-.packblock:first-child { border-top:0; margin-top:0; padding-top:0 }
-.packhead { margin:0 0 .5rem }
-.meta .packs { color:var(--gold) }
+.packblock { position:relative; border-bottom:1px solid var(--line) }
+.packblock details { border:0; padding:0 }
+.packblock > details > summary { padding-right:15rem }
+.packblock .rowButtons { position:absolute; top:.95rem; right:0 }
+.health { display:block; margin-left:1rem; font-weight:400; color:var(--fg) }
+.rating { display:flex; align-items:center; gap:.7rem; margin-top:.65rem }
+.meta .packs { color:var(--gold); white-space:nowrap }
+.disclose:focus-visible { outline-offset:0 }
 .report { grid-template-columns:1fr 1.15fr 1.6fr; align-items:start }
 .report:first-child { border-top:0 }
 .report p { margin:.25rem 0 }
 .actions { margin:.8rem 0 }
 code,time { font-family:var(--mono); font-size:.94em }
 .tracker { display:flex; gap:.4rem 1rem; justify-content:space-between; flex-wrap:wrap; border-top:1px solid var(--line); padding:.4rem 0 }
-footer { margin:2rem 0 4rem; border-top:1px solid var(--line) }
+.faq { display:grid; grid-template-columns:1fr 1fr; align-items:start; gap:0 2rem }
+.faq details { padding:0 }
+.faq summary { padding-block:.7rem }
+footer h2 { margin:1rem 0 .2rem; color:var(--fg); font-size:1.1rem }
+footer { margin:1.5rem 0 2rem; border-top:1px solid var(--line) }
 footer p,#sources p { max-width:80ch }
 .titles { display:block; margin-top:.4rem; font: .8rem var(--mono) }
 .sr { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap }
@@ -111,7 +121,9 @@ footer p,#sources p { max-width:80ch }
 @media(max-width:1100px) {
   .strap { display:none }
   td,th { padding-inline:.38rem }
-  .controls .pager { width:100%; justify-content:end }
+  .action { width:auto }
+  .rowButtons { flex-wrap:wrap }
+  .action .rowButtons { min-width:9rem }
 }
 @media(max-width:940px) {
   table,tbody { display:block }
@@ -120,6 +132,7 @@ footer p,#sources p { max-width:80ch }
   tr.entry { display:grid; grid-template-columns:repeat(4,1fr) 1.2fr auto; align-items:center; padding:.35rem 0; gap:.35rem .55rem; border-bottom:1px solid var(--line) }
   td,td:first-child { display:block; padding:0; border:0; text-align:left; white-space:normal; overflow-wrap:anywhere }
   .identity { grid-column:1/-1 }
+  .entry td { padding:0 }
   .mobile { display:block; font: .78rem/1.55 Inter,system-ui,sans-serif; color:var(--muted) }
   .report,#sourceList>div { grid-template-columns:1fr; gap:.25rem }
   .expanded:not([hidden]) { display:block }
@@ -142,14 +155,16 @@ footer p,#sources p { max-width:80ch }
   form button { padding-inline:.7rem; font-size:.85rem }
   form input { padding:.6rem }
   .heading { margin-top:.4rem }
-  .controls { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.5rem }
-  #reset { justify-self:start }
-  .controls .pager { grid-column:1/-1; justify-content:space-between }
+  .faq { grid-template-columns:minmax(0,1fr) }
+  .packblock > details > summary { padding-right:0 }
+  .packblock .rowButtons { position:static; justify-content:start; padding-bottom:.6rem }
   tr.entry { grid-template-columns:repeat(4,minmax(0,1fr)); gap:.65rem .25rem }
-  .checked,.action { grid-column:span 2 }
-  .action { justify-self:end }
+  .checked { grid-column:1/-1; display:flex; gap:.5rem; align-items:center }
+  .action { grid-column:1/-1 }
+  .rowButtons { justify-content:start }
+  .watch { min-width:40px }
   /* Touch targets come back to full size on phones, whatever the desktop compaction did. */
-  .entry .vote,.entry .copy,.entry .btn,.watch { min-height:40px; font-size:.85rem }
+  .rowButtons .copy,.rowButtons .btn,.watch { min-height:40px; font-size:.85rem }
   .watch { font-size:1.15rem }
   .copy { min-height:44px }
   .pager { font-size:.78rem }
@@ -169,46 +184,36 @@ footer p,#sources p { max-width:80ch }
    catalogue straight after it. viewHtml drops this whole section on /popular, /at-risk
    and /worth-saving, so those pages keep their own single heading. Type, palette and the
    cream-over-gold split follow qcai-dev-site/brand/STYLE-GUIDE.md, same as the wordmark. */
-.hero { padding:1.3rem 0 .1rem; max-width:74ch }
-.eyebrow { margin:0 0 .55rem; font:600 .78rem/1.4 var(--mono); text-transform:uppercase; letter-spacing:.17em; color:var(--gold) }
-.hero h1 { margin:0; font:800 clamp(2.5rem,5.4vw,4.1rem)/1.02 "Big Shoulders Display",Impact,"Arial Narrow",sans-serif;
-  text-transform:uppercase; letter-spacing:-.017em;
-  background:linear-gradient(180deg,var(--fg) 54%,var(--gold) 54.1%); background-clip:text; color:transparent }
-.lede { margin:.75rem 0 0; max-width:54ch; font:1.15rem/1.5 Inter,system-ui,sans-serif; color:var(--muted) }
-.hero-stats { margin:.6rem 0 0; font:.85rem/1.7 var(--mono); color:var(--muted) }
+.hero { display:flex; flex-wrap:wrap; align-items:center; gap:.3rem 1rem; padding-top:.9rem }
+.hero h1 { font-size:clamp(1.55rem,2.6vw,2.15rem); color:var(--gold) }
+.hero-stats { margin:0 0 0 auto; font:.82rem/1.5 var(--mono); color:var(--muted) }
 .hero-stats strong { color:var(--fg) }
-/* A larger, unmistakable search bar under the hero. Higher specificity than the base
-   form rules so it holds on the small-screen layouts too, where a big target helps. */
-html.home form { margin-top:1.15rem }
-html.home form input { min-height:56px; font-size:1.05rem }
-html.home form button { min-height:56px; padding-inline:2.4rem; font-size:1rem }
+html.home form { margin-top:.55rem }
 /* The results heading is an <h2> on the home page (the hero carries the <h1>) and an
    <h1> once viewHtml promotes it on the other three routes. */
-.heading h2 { margin:0; font:800 2.3rem/1.15 "Big Shoulders Display",Impact,sans-serif; text-transform:uppercase }
+.heading h2 { margin:0; font:800 1.85rem/1.15 "Big Shoulders Display",Impact,sans-serif; text-transform:uppercase }
 @media(max-width:680px) { .heading h2 { font-size:2rem } .hero h1 { letter-spacing:-.01em } }
 @media(forced-colors:active) { .hero h1 { color:CanvasText; background:none } }
 
-#filters { display:flex; align-items:end; gap:1rem; flex-wrap:wrap }
-#toggleFilters { display:none }
+#filters,#tools { width:100%; order:1; display:flex; align-items:center; gap:.7rem 1rem; flex-wrap:wrap;
+  padding:.75rem 0; border-block:1px solid var(--line) }
+#tools { justify-content:space-between }
+#filters label { flex:1 1 8rem; min-width:0 }
+#filters input[type=number] { display:block; margin-top:.2rem; font:400 .92rem Inter,system-ui,sans-serif; width:100%; border-right:1px solid var(--muted) }
+.sort { display:flex; align-items:center; gap:.6rem }
+.sort select { width:auto; margin:0 }
+.controls button[aria-controls]::after { content:"+"; color:var(--gold) }
+.controls button[aria-expanded=true]::after { content:"−" }
+.exporter { display:flex; gap:.5rem 1rem; align-items:end; flex-wrap:wrap }
 @media(max-width:680px) {
-  .controls { display:flex; gap:.4rem; align-items:center }
-  #filters { width:100%; display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.5rem; order:1 }
-  #toggleFilters { display:inline-flex; padding-inline:.45rem; font-size:.75rem }
-  #toggleFilters::after { content:"+" }
-  #toggleFilters[aria-expanded=true]::after { content:"−" }
-  .controls .pager { width:auto; gap:.35rem }
-  .controls .pager button { padding-inline:.36rem; font-size:.76rem }
-  .seeds small { display:none }
+  .hero-stats { margin:0 }
+  .controls { gap:.5rem }
+  .sort { width:100%; justify-content:space-between }
+  .controls button { padding-inline:.45rem; font-size:.78rem }
+  .controls .pager { gap:.35rem }
+  #filters { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.5rem }
+  .watchlist button,.exporter button { min-height:40px; font-size:.8rem }
   .entry td { align-self:start; font-size:.85rem }
   .entry .seeds,.entry .leeches { font-size:1rem }
   .fresh { margin-top:.7rem }
-  .entry .checked { align-self:center }
-}
-
-/* Export group sits with the watchlist at the end of the filters row. */
-.exporter { display:flex; gap:.5rem 1rem; align-items:end; flex-wrap:wrap }
-#filters input[type=number] { display:block; margin-top:.2rem; font:400 .92rem Inter,system-ui,sans-serif; width:100% }
-@media(max-width:680px) {
-  .watchlist,.exporter { grid-column:1/-1 }
-  .watchlist button,.exporter button { min-height:40px; font-size:.8rem }
 }

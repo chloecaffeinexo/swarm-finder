@@ -59,7 +59,7 @@ if (![...params.keys()].length) {
   }
 }
 el('q').value=params.get('q') || '';
-el('results').textContent=titles[view];
+el('results').textContent=view==='browse'?'Results':titles[view];
 document.title=titles[view]+' | Swarm Finder';
 document.querySelector('link[rel=canonical]').href='https://swarm.qcai.uk'+location.pathname;
 document.querySelector('nav a[href="'+location.pathname+'"]')?.setAttribute('aria-current','page');
@@ -70,15 +70,17 @@ if (view!=='browse') {
 if (worth) {
   // The Worth saving page mirrors Pirate Face's picks: no search, filters or pager.
   el('f').hidden=true;
-  el('filters').hidden=true;
-  el('toggleFilters').hidden=true;
+  el('controls').hidden=true;
 }
 // The Sources route lands with the coverage list already open.
 if (sourcesView) el('sources').open=true;
 let page=Math.max(1,Number(params.get('page'))||1);
 let query=el('q').value.trim();
 let data,controller;
-const sourceLinks = sites => [...new Set(sites.map(s=>label(s.site)))].join(' + ');
+function sourceLinks(sites) {
+  const names=[...new Set(sites.map(s=>label(s.site)))];
+  return names.length>2 ? count(names.length)+' sources' : names.join(' + ');
+}
 function sourceDetails(s) {
   const info=[s.spec,s.quant,s.fileCount ? count(s.fileCount)+' files' : '',bytes(s.sizeBytes),s.license,s.format].filter(Boolean);
   const title=s.origin || (s.gated ? 'Licence required' : s.site==='libreagi' ? 'Members only' :
@@ -205,6 +207,7 @@ function syncWatchButtons(repo) {
     b.textContent=on?'★':'☆';
     b.setAttribute('aria-pressed',String(on));
     b.setAttribute('aria-label',(on?'Unwatch ':'Watch ')+repo);
+    b.title=on?'Unwatch':'Watch this model';
   }
   const box=el('watchCount');
   if (box) box.textContent=watches.size ? watches.size+' watched' : '';
@@ -254,7 +257,7 @@ function packDetails(item) {
     (hash?'<div>Infohash <code>'+esc(hash)+'</code></div>':'')+
     (v2 && hash?.length===40?'<div>v2 <code>'+esc(v2)+'</code></div>':'')+
     '<div class="actions">'+(client?copyButton(client,'Copy client text',repo):'')+
-    (magnet?openButton(magnet,repo):'')+
+
     (hash?copyButton(hash,'Copy hash',repo):'')+
     (sites.some(s=>s.repo) ? linkOrText('https://huggingface.co/'+repo,'Hugging Face'):'')+
     (item.request?'<button data-ask="'+esc(askUrl(repo))+'">Request on Pirate Face</button>':'')+'</div>'+
@@ -263,28 +266,35 @@ function packDetails(item) {
       (reports?'<p>AI Seedbank tracker reports</p>'+reports:'')+'</details>' :
       magnet?'<p>No trackers listed. This magnet uses DHT.</p>':'');
 }
-// A model row expands to every pack: each pack leads with its own health line,
-// then the full source comparison and magnet for that exact swarm.
+// Keep the magnet beside its pack even when the source reports are closed.
 function details(item) {
-  if (item.packCount < 2) return packDetails(item.packs[0]);
-  return item.packs.map((p,i)=>{
-    const state=p.current===0 ? '<small class="alert">No seeders</small>' :
-      (p.current===1 || p.current===2) ? '<small class="alert">At risk</small>' : '';
-    return '<div class="packblock"><p class="packhead"><strong>Pack '+(i+1)+'</strong> '+
-      esc([p.quant,p.spec,p.hash?.slice(0,9),p.license].filter(Boolean).join(' · '))+
-      ' · '+count(p.seeders)+' seeders · '+count(p.leechers)+' leechers · '+
-      '<span class="'+(p.stale?'old':'')+'">'+(p.stale?'Stale · ':'')+age(p.checked)+'</span> '+state+
-      '</p>'+packDetails(p)+'</div>';
+  const packs=item.packs.map((p,i)=>{
+    const state=p.current===0 ? 'No seeders' : [1,2].includes(p.current) ? 'At risk' : '';
+    const info=[p.quant,p.spec,p.hash?.slice(0,9),bytes(p.sizeBytes) || 'Size unknown',p.license].filter(Boolean);
+    return `<div class="packblock">
+      <details>
+        <summary><strong>Pack ${i+1}</strong> · ${esc(info.join(' · '))}
+          <span class="health">${count(p.seeders)} seeders · ${count(p.leechers)} leechers ·
+          <span class="${p.stale?'old':''}">${p.stale?'Stale · ':''}${age(p.checked)}</span>
+          <span class="alert">${state}</span> · Sources &amp; hashes</span></summary>
+        ${packDetails(p)}
+      </details>
+      <div class="rowButtons">${torrentAction(p)}</div>
+    </div>`;
   }).join('');
+  return packs+'<div class="rating">Rate this model '+voteCell(item.repo,item.votes)+'</div>';
 }
-function row(item,i) {
-  const {repo,hash,seeders,leechers,sites,magnet,source,checked,stale}=item;
-  const info=[item.quant,item.spec,hash?.slice(0,9),item.license].filter(Boolean);
+function torrentAction(item) {
+  const {repo,hash,sites,magnet}=item;
   const target=sites.find(s=>s.torrentUrl) || sites[0];
   const context=repo+' '+(hash||'').slice(0,9);
-  const action=magnet ? copyButton(magnet,'Copy magnet',context)+openButton(magnet,context) :
+  return magnet ? copyButton(magnet,'Copy magnet',context)+openButton(magnet,context) :
     item.request && target.site==='huggingface' ? '<button data-ask="'+esc(askUrl(repo))+'">Request listing</button>' :
     linkOrText(target.torrentUrl || target.url,target.torrentUrl?'.torrent':target.gated?'Licence':target.site==='libreagi'?'Members only':target.site==='huggingface'?'Files':'View source','btn');
+}
+function row(item,i) {
+  const {repo,hash,seeders,leechers,sites,source,checked,stale}=item;
+  const info=[item.quant,item.spec,item.license].filter(Boolean);
   const text=seeders===0 ? 'No seeders' : seeders>0 && seeders<3 ? 'At risk' : '';
   return `<tr class="entry">
     <td class="identity"><button class="disclose" aria-expanded="false" aria-controls="pack-${i}" data-i="${i}">${esc(repo)}<span class="sr"> ${esc(hash?.slice(0,9))} details</span></button>
@@ -296,18 +306,21 @@ function row(item,i) {
     <td><span class="mobile">Trackers</span>${count(item.trackerCount)}</td>
     <td class="checked"><span class="mobile">Checked</span><span class="${stale?'old':''}">${stale && checked?'Stale · ':''}${age(checked)}</span>
       <small>${esc(label(source))}</small></td>
-    <td class="action">${voteCell(repo,item.votes)}${watchButton(repo)}${action}</td></tr>
+    <td class="action"><div class="rowButtons">${watchButton(repo)}${torrentAction(item)}</div></td></tr>
     <tr class="expanded" id="pack-${i}" hidden><td colspan="7"></td></tr>`;
 }
 const narrow=matchMedia('(max-width:680px)');
 function sizeControls() {
-  el('filters').hidden=narrow.matches && el('toggleFilters').getAttribute('aria-expanded')==='false';
   if (view==='browse') el('q').placeholder=narrow.matches?'Search models':'Search models, owner/name or infohash';
 }
-el('toggleFilters').onclick=()=>{
-  el('toggleFilters').setAttribute('aria-expanded',String(el('filters').hidden));
-  sizeControls();
-};
+for (const id of ['toggleFilters','toggleTools']) {
+  const button=el(id);
+  button.onclick=()=>{
+    const panel=el(button.getAttribute('aria-controls'));
+    panel.hidden=!panel.hidden;
+    button.setAttribute('aria-expanded',String(!panel.hidden));
+  };
+}
 narrow.addEventListener('change',sizeControls);
 sizeControls();
 
@@ -390,13 +403,15 @@ function render() {
   // Watched-only is a device-side view of the page already fetched: the server never
   // learns what is watched, so it cannot paginate by watchlist.
   const onlyWatched=!worth && el('watched').checked;
-  const shown=onlyWatched ? items.filter(i=>watches.has(i.repo)) : items;
+  // Keep original indices for the detail panel and view counter after filtering.
+  const shown=items.map((item,i)=>onlyWatched && !watches.has(item.repo) ? '' : row(item,i)).filter(Boolean);
   syncWatchButtons();
   el('status').textContent=worth ? 'Pirate Face\'s picks, mirrored'
     : onlyWatched ? count(shown.length)+' watched on this page · '+count(items.length)+' listed here'
     : total ? count((page-1)*50+1)+'–'+count((page-1)*50+items.length)+' of '+count(total)+' models' : 'No matches';
-  el('toggleFilters').textContent=(risk ? (el('availability').value==='low'?'1–2 seeders':'No seeders') : 'Filters')+
-    (el('source').value || el('sort').value || (!risk && el('availability').value) || (!worth && el('watched').checked)?' · Active':'');
+  const active=CONTROLS.filter(id=>id!=='sort' && el(id).value).length;
+  el('toggleFilters').textContent='Filters'+(active?' ('+active+')' : '');
+  el('toggleTools').textContent=onlyWatched?'Watched only · Export':'Watchlist & export';
   if (!worth) el('intro').textContent=popular ? 'Ranked by the busiest pack of each model: seeders plus leechers from one recent report per pack. Only complete reports from the last hour qualify.' :
     risk ? (el('availability').value==='low'?'A pack held at one or two seeders':'No seeder reported on a pack for six hours')+'. Other packs of the same model may still be seeded.' :
     sourcesView ? 'Every torrent site this catalogue reads, with live coverage and last-check times. The catalogue below is what they produce together.' : '';
@@ -424,7 +439,7 @@ function render() {
       '<span aria-hidden="true">'+(selected?(dir==='asc'?' ↑':' ↓'):' ↕')+'</span></button></th>';
   }).join('');
   el('out').innerHTML=total && shown.length ? '<table><caption class="sr">Model torrents. Choose a heading to sort. A dash means unknown.</caption><thead><tr>'+head+'<th scope="col">Get torrent</th></tr></thead><tbody>'+
-    shown.map(row).join('')+'</tbody></table>' : '<p class="empty">'+(onlyWatched ?
+    shown.join('')+'</tbody></table>' : '<p class="empty">'+(onlyWatched ?
     'No watched models on this page. Star a model to watch it.' :
     'No models match. Try a shorter name or reset the filters.')+'</p>';
   for (const p of document.querySelectorAll('.pager')) {
@@ -580,7 +595,15 @@ for (const id of CONTROLS) el(id).onchange=()=>{
   load();
 };
 el('reset').onclick=()=>{
-  for(const id of ['q','source','availability','sort']) el(id).value='';
+  for (const id of ['q',...CONTROLS]) {
+    el(id).value='';
+    delete pendingSaved[id];
+  }
+  try {
+    const all=savedControls();
+    delete all[view];
+    localStorage.setItem('sf-controls',JSON.stringify(all));
+  } catch {}
   el('watched').checked=false;
   query='';page=1;load();
 };

@@ -19,38 +19,32 @@ Also live at <a href="https://swarm-finder.vercel.app">swarm-finder.vercel.app</
 
 ## Find a torrent
 
-The home page opens on the search: a headline, one line on what the search does, the search
-box, and the live numbers behind it (models, swarms indexed, torrent sites, the 15-minute
-refresh), with the catalogue straight below. Nothing is hidden behind a click.
+Search by model name, repository (for example `Qwen/Qwen3-0.6B`), quantisation in
+the name or infohash. The search box stays beside the catalogue totals, with the
+last successful fetch and any source warnings below it. Each page shows up to 50 models.
 
-Browse opens on the catalogue, ranked by what people are actually looking at: a model's
-details being opened counts as a view, once per person per model per day, and the models
-with the most views in the past 24 hours lead the front page. Models nobody has opened
-keep their seeder order, and searches rank by relevance as before. Search for a model,
-a repository such as `Qwen/Qwen3-0.6B`, a quantisation in the name, or an infohash. Filter
-by source, availability, licence, quantisation and size range (Unknown matches packs with
-no label), or sort by size, seeders, leechers, tracker count or check
-time. Each page holds up to 50 results. Search on Popular and At risk filters that view.
-Browse also checks Pirate Face and resolves repository names through Hugging Face.
+Browse ranks models by views in the last 24 hours. Opening a model counts once per
+person per model per day. Models with no views keep their seeder order. Searches rank
+by relevance and also check Pirate Face and resolve repository names through Hugging Face.
+On Popular and At risk, search narrows the current view.
 
-Filters, sort and search choices are remembered per view on your device, and a URL that
-carries its own parameters always wins over what was remembered. Star a model to watch it:
-the watchlist stays in your browser, can be filtered with Watched only, and moves between
-browsers with Export list and Import list. Nothing about your selections is sent to the
-server. The catalogue rows are compact: a model is its name and one info line, and the
-actions sit inline. The current filtered selection exports as JSON or spreadsheet-safe
-CSV, one row per pack, either this page or every matching page; an export that could not
-read every page is marked partial. Missing a model? Request it with the GitHub issue form
-linked in the footer.
+**Sort by** changes the order. Open **Filters** to narrow results by source, availability,
+licence, quantisation or size. Unknown matches packs with no label. The button shows
+how many filters are active when the panel is closed. Your browser remembers filters
+and sorting per view. URL parameters take precedence. **Reset** clears the search,
+filters, saved order and Watched only for that view, keeping your stars.
 
-Each model has exactly one row, led by its best-seeded pack: the magnet, counts and check
-time shown are that lead pack's, and a pack count beside the name says how many exist. The
-same files packed differently produce different hashes, and a seeder on one pack cannot
-supply pieces for a different pack, so every pack of the model sits inside the row: open it
-to compare packs, then sources, files, licence, revision, full hashes, published dates,
-tracker details and times when available. Identical hashes on different sites share a single
-pack even if the names differ. Listings without a verified hash stay separate. On At risk
-the dying pack leads the row so the page still shows what needs seeders.
+### Compare packs
+
+Each row shows one model. The size, counts, check time and magnet belong to the
+leading pack. Browse leads with the best-seeded pack, Popular with the busiest,
+and At risk with the qualifying pack. Longer source lists appear as a count.
+
+Open a model to compare pack versions, sizes, short hashes, availability and check
+times. Each pack has its own actions. Expand a pack for individual source reports,
+file counts, licence, revision, full hashes, dates and tracker details where available.
+Identical hashes share a swarm. Even one extra file can change the hash, so seeders
+on one pack cannot supply pieces to another. Listings without a verified hash stay separate.
 
 **Copy magnet** combines matching listings' trackers and webseeds. **Open magnet** hands the
 same link straight to the torrent app your browser is configured to use. **Copy client text**
@@ -63,12 +57,26 @@ the site has one: Pirate Face and Hugging Face by repository, NostrFace by infoh
 AI Seedbank and Atomic Chat by listing, drforbin.ai through its browse search. OpenFace,
 Model Registry and LibreAGI publish no per-listing page, so those names link to the site.
 
-Every model row carries a thumbs up and thumbs down button. One rating per model per
+Open a model to vote under **Rate this model**. Worth saving shows votes inline. One rating per model per
 person, a ten-second wait between rating different models, and server-side rate and spam
 checks; the counts are anonymous and no account is needed.
 
 A pack reported smaller than 1 MiB is a stub or junk listing, not a model size, so it
 shows as unknown rather than in kilobytes.
+
+### Watchlist and downloads
+
+Star a model to save it in this browser on this domain. Open **Watchlist & export**
+and choose **Watched only** to show starred models on the current results page.
+**Export list** and **Import list** move your watchlist between browsers or domains.
+
+**Download** exports catalogue results as JSON or spreadsheet-safe CSV, one row per
+pack. Choose this page or all matching pages. Both include unwatched models.
+Incomplete exports are marked partial.
+
+**Help & FAQs** at the foot of the page explains counts, packs, tracker privacy and
+daily downloads. It also links to the public GitHub model request form and ways to
+report a problem.
 
 ## Worth saving
 
@@ -101,7 +109,7 @@ The whole catalogue is packed as a torrent once a day and seeded around the
 clock, so the list survives even if this site is down: a dated
 `swarm-catalog.json.gz` (one key per site feed, the same data the site reads)
 plus a README, announced on open trackers. The magnet and torrent file for
-today's dump are in the site footer, and always available at
+today's dump are under **Help & FAQs**. The daily magnet is also available at
 <http://82.39.86.100:8137/latest-magnet.txt>. Seeders welcome. The live site
 stays the better tool: it refreshes every 15 minutes, and search, At risk and
 Worth saving only exist there.
@@ -205,7 +213,7 @@ SWARM_SNAPSHOT=/tmp/swarm-catalog.json.gz npm start
 ```
 
 `GET /api/catalog?view=popular&page=1` serves the paginated interface; the full parameter
-list and response fields are documented under **Public API** above. The earlier
+list and response fields are documented under **Public API** below. The earlier
 `GET /api/search?q=...` endpoint retains its repository-grouped response.
 
 ## Public API
@@ -264,11 +272,8 @@ For bulk consumption take the hourly compressed snapshot from the rolling
 instead of walking the paginated API. It is the same normalised catalogue, versioned by
 upload time, and it costs this site nothing to serve.
 
-Watchlists, sort and filter choices are stored in each visitor's browser only. There is no
-account, no server-side watchlist, and nothing about a visitor's selections reaches this
-site's logs.
-
-
+The watchlist stays in the browser. Search terms, sort order and catalogue filters
+are sent to the API to fetch results. Opening a model and voting send separate requests.
 
 The interface uses labelled controls, keyboard disclosures, sortable table headers, text
 status and visible focus. Phone layouts show labelled values in reading order. Light and

@@ -115,9 +115,7 @@ try { if (location.pathname.replace(/\/+$/, '') === '') document.documentElement
 </header>
 <main class="shell">
   <section class="hero" id="hero">
-    <p class="eyebrow">Open-weight AI model torrents</p>
-    <h1 id="heroTitle">Every AI model torrent. One search.</h1>
-    <p class="lede">Search every torrent site at once, see live seeder counts, and take one magnet per swarm.</p>
+    <h1 id="heroTitle">Open-weight AI model torrents</h1>
     <p class="hero-stats" id="heroStats"></p>
   </section>
   <form role="search" id="f">
@@ -136,74 +134,102 @@ try { if (location.pathname.replace(/\/+$/, '') === '') document.documentElement
     <div id="gaps"></div>
   </details>
   <div class="heading">
-    <h2 id="results" tabindex="-1">Model torrents</h2>
+    <h2 id="results" tabindex="-1">Results</h2>
     <span id="status" role="status"></span>
   </div>
   <p id="intro"></p>
-  <div class="controls">
+  <div class="controls" id="controls">
+    <label class="sort">Sort by<select id="sort"></select></label>
     <button id="toggleFilters" aria-controls="filters" aria-expanded="false">Filters</button>
-    <div id="filters">
-    <label>Source<select id="source"><option value="">All sources</option></select></label>
-    <label id="availabilityLabel">Availability<select id="availability"></select></label>
-    <label>Licence<select id="license"><option value="">Any licence</option></select></label>
-    <label>Quantisation<select id="quant"><option value="">Any quant</option></select></label>
-    <label>Size from (GiB)<input type="number" id="sizeMin" min="0" step="any" inputmode="decimal" placeholder="any"></label>
-    <label>Size to (GiB)<input type="number" id="sizeMax" min="0" step="any" inputmode="decimal" placeholder="any"></label>
-    <label>Sort by<select id="sort"></select></label>
-    <label class="watchToggle"><input type="checkbox" id="watched"> Watched only</label>
+    <div id="filters" hidden>
+      <label>Source<select id="source"><option value="">All sources</option></select></label>
+      <label id="availabilityLabel">Availability<select id="availability"></select></label>
+      <label>Licence<select id="license"><option value="">Any licence</option></select></label>
+      <label>Quantisation<select id="quant"><option value="">Any quant</option></select></label>
+      <label>Size from (GiB)<input type="number" id="sizeMin" min="0" step="any" inputmode="decimal" placeholder="any"></label>
+      <label>Size to (GiB)<input type="number" id="sizeMax" min="0" step="any" inputmode="decimal" placeholder="any"></label>
+    </div>
+    <button id="toggleTools" aria-controls="tools" aria-expanded="false">Watchlist &amp; export</button>
+    <div id="tools" hidden>
+      <div class="watchlist">
+        <label class="watchToggle"><input type="checkbox" id="watched"> Watched only</label>
+        <span class="watchCount" id="watchCount"></span>
+        <button id="watchExport">Export list</button>
+        <button id="watchImport">Import list</button>
+        <button id="watchClear">Clear</button>
+      </div>
+      <div class="exporter">
+        <label>Export<select id="exportFormat"><option value="json">JSON</option><option value="csv">CSV</option></select></label>
+        <label>Scope<select id="exportScope"><option value="all">All matching</option><option value="page">This page</option></select></label>
+        <button id="exportDownload">Download</button>
+      </div>
+    </div>
     <button id="reset">Reset</button>
-    <div class="watchlist">
-      <span class="watchCount" id="watchCount"></span>
-      <button id="watchExport">Export list</button>
-      <button id="watchImport">Import list</button>
-      <button id="watchClear">Clear</button>
-    </div>
-    <div class="exporter">
-      <label>Export<select id="exportFormat"><option value="json">JSON</option><option value="csv">CSV</option></select></label>
-      <label>Scope<select id="exportScope"><option value="all">All matching</option><option value="page">This page</option></select></label>
-      <button id="exportDownload">Download</button>
-    </div>
-    </div>
     <div class="pager"></div>
   </div>
   <span id="copyStatus" role="status" class="sr"></span>
   <div id="out"></div>
   <div class="pager bottom"></div>
   <footer>
-    <details>
-      <summary>Reading the counts</summary>
-      <p>Seeders have the whole torrent. Leechers are downloading it. A dash means the figure is unknown. Browse shows the highest recent seeder report for each hash, alongside leechers from that same report. Reports from mirrors can overlap, so they are never added. Expand a model to compare sources.</p>
-      <p>A check older than an hour is marked stale and excluded from Popular and At risk. Times use your device’s time zone. Tracker counts describe the endpoints in the magnet or the tracker reports supplied by the source. A listed endpoint may be offline.</p>
-    </details>
-    <details>
-      <summary>Why different packs matter</summary>
-      <p>Identical infohashes share a swarm. Different revisions, quantisations or even a single extra file can split a model into separate torrents. The <a href="https://github.com/pirateface/pirateface_cli/blob/main/docs/PACKING_SPEC.md">Canonical Packing Standard</a> helps sites produce matching packs. Each magnet combines only matching listings.</p>
-    </details>
-    <p><a href="https://github.com/chloecaffeinexo/swarm-finder/releases/tag/v0.7.2">What changed in v0.7.2</a></p>
-    <p class="dump">
-      The whole catalogue as a daily torrent:
-      <a id="dumpMagnet" href="http://82.39.86.100:8137/latest-magnet.txt" rel="noopener">magnet</a>
-      &middot; <a href="http://82.39.86.100:8137/latest.torrent" rel="noopener">torrent file</a>.
-      A fresh dump is built and seeded every day; the live site is always more current.
-    </p>
-    <p class="dump">
-      Swarm Finder runs its own tracker at <code>swarmfinder.qcai.uk:6969</code>, and every magnet
-      listed here announces to it alongside the source trackers. It only serves the packs this
-      catalogue lists. This tracker and other peers can see the IP address and port your torrent
-      client uses.
-    </p>
-    <p class="feedback">
-      <strong>Something not working?</strong> Please tell me, so I can fix it as soon as I can.
-      <a href="https://github.com/chloecaffeinexo/swarm-finder/issues" rel="noopener">Open an issue on GitHub</a>
-      or <a href="https://x.com/_QCAI" rel="noopener">DM me on X</a>. A site that has moved, a model that
-      should be listed, anything that looks wrong: all welcome.
-    </p>
-    <p class="feedback">
-      <strong>Missing a model?</strong>
-      <a href="https://github.com/chloecaffeinexo/swarm-finder/issues/new?template=request-a-model.yml" rel="noopener">Request it on GitHub</a>.
-      The request and your GitHub username are public, so keep it to public repositories.
-    </p>
+    <h2>Help &amp; FAQs</h2>
+    <div class="faq">
+      <details>
+        <summary>How does Swarm Finder work?</summary>
+        <p>Every AI model torrent. One search. Search across the indexed sites by model, owner/name or infohash. Each row shows one pack. Open the model to compare packs, rate the model or check individual sources.</p>
+        <p>Copy magnet puts the link on your clipboard. Open magnet sends it to your torrent app. Each magnet belongs to one swarm.</p>
+      </details>
+      <details>
+        <summary>Where is my watchlist saved?</summary>
+        <p>The star saves a model in this browser on this site. In Watchlist &amp; export, Watched only filters the current page of results. Use Watchlist &amp; export to copy your list and import it on another device or domain.</p>
+        <p>Download exports catalogue results as JSON or CSV. Choose the current page or all matching results. Both include unwatched models.</p>
+      </details>
+      <details>
+        <summary>Reading the counts</summary>
+        <p>Seeders have the whole torrent. Leechers are downloading it. A dash means the figure is unknown. Browse shows the highest recent seeder report for each hash, alongside leechers from that same report. Reports from mirrors can overlap, so they are never added. Expand a model to compare sources.</p>
+        <p>A check older than an hour is marked stale and excluded from Popular and At risk. Times use your device’s time zone. Tracker counts describe the endpoints in the magnet or the tracker reports supplied by the source. A listed endpoint may be offline.</p>
+      </details>
+      <details>
+        <summary>Why different packs matter</summary>
+        <p>Identical infohashes share a swarm. Different revisions, quantisations or even a single extra file can split a model into separate torrents. The <a href="https://github.com/pirateface/pirateface_cli/blob/main/docs/PACKING_SPEC.md">Canonical Packing Standard</a> helps sites produce matching packs. Each magnet combines only matching listings.</p>
+      </details>
+      <details>
+        <summary>How do I download the daily catalogue?</summary>
+        <p>
+        Download the daily catalogue via
+        <a id="dumpMagnet" href="http://82.39.86.100:8137/latest-magnet.txt" rel="noopener">magnet</a>
+        &middot; <a href="http://82.39.86.100:8137/latest.torrent" rel="noopener">torrent file</a>.
+        A fresh dump is built and seeded every day. The live site updates more often.
+      </p>
+      </details>
+      <details>
+        <summary>Who can see my IP address?</summary>
+        <p>
+        Swarm Finder runs its own tracker at <code>swarmfinder.qcai.uk:6969</code>, and every magnet
+        listed here announces to it alongside the source trackers. It only serves the packs this
+        catalogue lists. This tracker and other peers can see the IP address and port your torrent
+        client uses.
+      </p>
+      </details>
+      <details>
+        <summary>How do I report a problem?</summary>
+        <p>
+        <strong>Something not working?</strong> Please tell me, so I can fix it as soon as I can.
+        <a href="https://github.com/chloecaffeinexo/swarm-finder/issues" rel="noopener">Open an issue on GitHub</a>
+        or <a href="https://x.com/_QCAI" rel="noopener">DM me on X</a>. A site that has moved, a model that
+        should be listed, anything that looks wrong: all welcome.
+      </p>
+      </details>
+      <details>
+        <summary>How do I request a model?</summary>
+        <p>
+        <strong>Missing a model?</strong>
+        <a href="https://github.com/chloecaffeinexo/swarm-finder/issues/new?template=request-a-model.yml" rel="noopener">Request it on GitHub</a>.
+        The request and your GitHub username are public, so keep it to public repositories.
+      </p>
+      </details>
+    </div>
     <p class="credit">
+      <a href="https://github.com/chloecaffeinexo/swarm-finder/releases/tag/v0.7.2">What changed in v0.7.2</a> &middot;
       Built by Chloe. &middot; <a href="https://dev.qcai.uk" rel="noopener">dev.qcai.uk</a>
       &middot; <a href="https://github.com/chloecaffeinexo/swarm-finder" rel="noopener">Source on GitHub</a>
       <span class="titles">Developer &middot; Accessibility Advocate &middot; Sovereign Apostle</span>
