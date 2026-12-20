@@ -1,0 +1,44 @@
+name: Request a model
+description: Ask for a missing open-weight model or pack to be listed
+labels: ["model-request"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Requests are public: this issue, your GitHub username and anything you type here is
+        visible to anyone. Sign in to GitHub first. Ask only for public Hugging Face
+        repositories whose licence allows redistribution — never a gated repo, a private
+        link, or anything requiring an account or credential. Swarm Finder lists open-weight
+        model packs; requests for other material are closed.
+  - type: input
+    id: repo
+    attributes:
+      label: Hugging Face repository
+      description: "owner/name, for example mistralai/Mistral-Small-3.1"
+      placeholder: owner/name
+    validations:
+      required: true
+  - type: input
+    id: revision
+    attributes:
+      label: Revision (optional)
+      description: A commit hash or tag, if one specific revision matters
+      placeholder: leave blank for the latest
+  - type: input
+    id: quant
+    attributes:
+      label: Quantisation (optional)
+      description: For example Q4_K_M, Q8_0, GGUF variant
+      placeholder: leave blank for any
+  - type: input
+    id: link
+    attributes:
+      label: Public source link (optional)
+      description: A public page or torrent listing that already offers this pack
+      placeholder: https://
+  - type: textarea
+    id: notes
+    attributes:
+      label: Anything else (optional)
+      description: Why this model matters, or where it is already seeded
+      placeholder: Keep it public.

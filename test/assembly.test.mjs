@@ -85,7 +85,8 @@ test('assemble: same infohash under different repo ids merges into one card', ()
   const g = out.results[0];
   assert.equal(g.repo, 'mistralai/NemoChonk-Nano');            // majority name wins
   assert.ok(g.primaryMagnet.includes('t1') && g.primaryMagnet.includes('t2'), 'both trackers carried');
-  assert.equal(g.primaryTrackers.length, 2);
+  // Two source trackers plus the two site tracker tiers the composer appends.
+  assert.equal(g.primaryTrackers.length, 4);
   assert.equal(g.bestKnownSeeders, 5);
   assert.ok(g.sites.every((s) => s.sameSwarm && s.sameSwarm.length === 1), 'rows name the other site');
   assert.equal(g.primarySwarm.seeders, 5);

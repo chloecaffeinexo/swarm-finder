@@ -43,6 +43,21 @@ options('source',siteOptions);
 options('availability',risk ? [['','No seeders'],['low','1–2 seeders']] :
   [['','Any availability'],['seeded','Seeded'],['magnet','Has magnet'],...popular?[]:[['zero','No seeders'],['unknown','Unknown or stale']]]);
 options('sort',Object.entries(sortOptions));
+// ---- saved controls: the last used sort and filters come back per view on this device.
+// A URL that carries its own parameters always wins, so shared links stay exact. ----
+const CONTROLS=['source','availability','license','quant','sizeMin','sizeMax','sort'];
+const savedControls=()=>{try {return JSON.parse(localStorage.getItem('sf-controls')||'{}');}catch {return {};}};
+const pendingSaved={};
+if (![...params.keys()].length) {
+  const saved=savedControls()[view] || {};
+  for (const id of CONTROLS) {
+    if (saved[id]==null) continue;
+    el(id).value=saved[id];
+    // Licence and quant options arrive with the first load, so a saved choice that
+    // cannot land yet is retried when the facet lists are filled.
+    if (el(id).tagName==='SELECT' && el(id).selectedIndex<0) {el(id).value=''; pendingSaved[id]=saved[id];}
+  }
+}
 el('q').value=params.get('q') || '';
 el('results').textContent=titles[view];
 document.title=titles[view]+' | Swarm Finder';
@@ -171,6 +186,58 @@ async function handleRate(btn) {
   }
 }
 
+// ---- watchlist: models starred on this device. It lives in localStorage only, so no
+// request, log or account can follow what a visitor watches. Export and import move it
+// between browsers; the two site domains keep separate lists because storage is per origin. ----
+let watches;
+try { watches=new Set(JSON.parse(localStorage.getItem('sf-watch')||'[]').filter(x=>typeof x==='string')); }
+catch { watches=new Set(); }
+const saveWatches=()=>{try {localStorage.setItem('sf-watch',JSON.stringify([...watches]));}catch {}};
+function watchButton(repo) {
+  const on=watches.has(repo);
+  return '<button class="watch'+(on?' on':'')+'" data-watch="'+esc(repo)+'" aria-pressed="'+on+
+    '" aria-label="'+(on?'Unwatch ':'Watch ')+esc(repo)+'" title="'+(on?'Unwatch':'Watch this model')+'">'+(on?'★':'☆')+'</button>';
+}
+function syncWatchButtons(repo) {
+  for (const b of document.querySelectorAll('.watch[data-watch="'+CSS.escape(repo)+'"]')) {
+    const on=watches.has(repo);
+    b.classList.toggle('on',on);
+    b.textContent=on?'★':'☆';
+    b.setAttribute('aria-pressed',String(on));
+    b.setAttribute('aria-label',(on?'Unwatch ':'Watch ')+repo);
+  }
+  const box=el('watchCount');
+  if (box) box.textContent=watches.size ? watches.size+' watched' : '';
+}
+function exportWatches() {
+  if (!watches.size) return noteRate('Nothing watched yet. Star a model first.');
+  const payload=JSON.stringify({version:1,exported:new Date().toISOString(),watches:[...watches].sort()});
+  navigator.clipboard?.writeText(payload).then(
+    ()=>noteRate('Watchlist copied ('+watches.size+' models).'),
+    ()=>window.prompt('Copy your watchlist',payload));
+}
+function importWatches() {
+  const text=window.prompt('Paste a Swarm Finder watchlist export');
+  if (!text) return;
+  try {
+    const parsed=JSON.parse(text);
+    const list=Array.isArray(parsed) ? parsed : parsed?.watches;
+    if (!Array.isArray(list) || !list.every(x=>typeof x==='string' && x)) throw 0;
+    const before=watches.size;
+    for (const repo of list) watches.add(repo);
+    saveWatches(); syncWatchButtons(); render();
+    noteRate('Imported. '+(watches.size-before)+' new of '+list.length+'.');
+  } catch { noteRate('That is not a watchlist export.'); }
+}
+function clearWatches() {
+  if (!watches.size || !window.confirm('Clear the watchlist saved on this device?')) return;
+  watches.clear(); saveWatches(); syncWatchButtons(); render();
+}
+el('watchExport').onclick=exportWatches;
+el('watchImport').onclick=importWatches;
+el('watchClear').onclick=clearWatches;
+el('watched').onchange=()=>render();
+
 // One pack's full detail: every listing of that exact swarm compared side by side.
 function packDetails(item) {
   const {repo,hash,sites,trackers,magnet}=item;
@@ -229,7 +296,7 @@ function row(item,i) {
     <td><span class="mobile">Trackers</span>${count(item.trackerCount)}</td>
     <td class="checked"><span class="mobile">Checked</span><span class="${stale?'old':''}">${stale && checked?'Stale · ':''}${age(checked)}</span>
       <small>${esc(label(source))}</small></td>
-    <td class="action">${voteCell(repo,item.votes)}${action}</td></tr>
+    <td class="action">${voteCell(repo,item.votes)}${watchButton(repo)}${action}</td></tr>
     <tr class="expanded" id="pack-${i}" hidden><td colspan="7"></td></tr>`;
 }
 const narrow=matchMedia('(max-width:680px)');
@@ -298,13 +365,38 @@ function renderWorth() {
     (meta.failed?'<p class="empty">Pirate Face\'s picks could not be re-read this cycle. This is the last successful mirror.</p>':'');
 }
 
+// Licence and quant options come from the catalogue's own facets, plus Unknown for
+// packs that carry no label. Rebuilt only when the facet list itself changes, so an
+// open select never reorders mid-interaction.
+function fillFacets(id,anyLabel,values) {
+  const select=el(id);
+  const wanted=[['',anyLabel],...values.map(v=>[v,v]),['unknown','Unknown']];
+  const current=[...select.options].map(o=>o.value);
+  if (current.join('\n')===wanted.map(w=>w[0]).join('\n')) return;
+  const keep=select.value;
+  select.length=0;
+  for (const [value,text] of wanted) select.add(new Option(text,value));
+  if (pendingSaved[id]!=null) {
+    select.value=pendingSaved[id];
+    if (select.selectedIndex>=0) delete pendingSaved[id]; else select.value='';
+  } else if ([...select.options].some(o=>o.value===keep)) select.value=keep;
+}
+
 function render() {
   const {total,items,sort,dir,sources,partial,lastFetch,mirror,degraded}=data;
   page=data.page;
+  if (data.licenses) fillFacets('license','Any licence',data.licenses);
+  if (data.quants) fillFacets('quant','Any quant',data.quants);
+  // Watched-only is a device-side view of the page already fetched: the server never
+  // learns what is watched, so it cannot paginate by watchlist.
+  const onlyWatched=!worth && el('watched').checked;
+  const shown=onlyWatched ? items.filter(i=>watches.has(i.repo)) : items;
+  syncWatchButtons();
   el('status').textContent=worth ? 'Pirate Face\'s picks, mirrored'
+    : onlyWatched ? count(shown.length)+' watched on this page · '+count(items.length)+' listed here'
     : total ? count((page-1)*50+1)+'–'+count((page-1)*50+items.length)+' of '+count(total)+' models' : 'No matches';
   el('toggleFilters').textContent=(risk ? (el('availability').value==='low'?'1–2 seeders':'No seeders') : 'Filters')+
-    (el('source').value || el('sort').value || (!risk && el('availability').value)?' · Active':'');
+    (el('source').value || el('sort').value || (!risk && el('availability').value) || (!worth && el('watched').checked)?' · Active':'');
   if (!worth) el('intro').textContent=popular ? 'Ranked by the busiest pack of each model: seeders plus leechers from one recent report per pack. Only complete reports from the last hour qualify.' :
     risk ? (el('availability').value==='low'?'A pack held at one or two seeders':'No seeder reported on a pack for six hours')+'. Other packs of the same model may still be seeded.' :
     sourcesView ? 'Every torrent site this catalogue reads, with live coverage and last-check times. The catalogue below is what they produce together.' : '';
@@ -319,9 +411,10 @@ function render() {
   ].filter(Boolean).join(' ');
   el('sourceList').innerHTML=sources.map(s=>'<div><strong>'+esc(label(s.site))+'</strong><span>'+count(s.count)+' listings · '+count(s.measured)+' with counts</span><span>'+
     (s.site==='mistral'?'Curated links':('Last success '+minutesAgo(s.fetchedAt)))+
+    (s.attemptedAt?' · Last attempt '+minutesAgo(s.attemptedAt):'')+
     (s.site==='opentrackr'?' · '+count(s.checked)+' of '+count(s.eligible)+' public hashes checked':
       s.partial?' · Partial, '+count(s.checked)+' repos checked this batch':'')+
-    (s.failed || s.failedScrapes?' · Incomplete attempt '+minutesAgo(s.attemptedAt):'')+'</span></div>').join('');
+    (s.failed || s.failedScrapes?' · Incomplete':'')+'</span></div>').join('');
   el('gaps').innerHTML='<details><summary>Other sources</summary>'+data.gaps.map(g=>'<p><strong>'+esc(g.site)+'</strong> '+esc(g.reason)+'</p>').join('')+'</details>';
   if (worth) {renderWorth();return;}
   const head=Object.entries(columns).map(([key,name])=>{
@@ -330,8 +423,10 @@ function render() {
     return '<th scope="col"'+(selected?' aria-sort="'+direction+'"':'')+'><button data-sort="'+key+'">'+name+
       '<span aria-hidden="true">'+(selected?(dir==='asc'?' ↑':' ↓'):' ↕')+'</span></button></th>';
   }).join('');
-  el('out').innerHTML=total ? '<table><caption class="sr">Model torrents. Choose a heading to sort. A dash means unknown.</caption><thead><tr>'+head+'<th scope="col">Get torrent</th></tr></thead><tbody>'+
-    items.map(row).join('')+'</tbody></table>' : '<p class="empty">No models match. Try a shorter name or reset the filters.</p>';
+  el('out').innerHTML=total && shown.length ? '<table><caption class="sr">Model torrents. Choose a heading to sort. A dash means unknown.</caption><thead><tr>'+head+'<th scope="col">Get torrent</th></tr></thead><tbody>'+
+    shown.map(row).join('')+'</tbody></table>' : '<p class="empty">'+(onlyWatched ?
+    'No watched models on this page. Star a model to watch it.' :
+    'No models match. Try a shorter name or reset the filters.')+'</p>';
   for (const p of document.querySelectorAll('.pager')) {
     p.innerHTML=total>50 ? '<button data-step="-1" '+(page===1?'disabled':'')+'>Previous</button><span>'+page+' / '+Math.ceil(total/50)+'</span><button data-step="1" '+(50*page>=total?'disabled':'')+'>Next</button>':'';
   }
@@ -363,22 +458,98 @@ function fillHero(models,swarms,sites){
 })();
 
 
+// ---- export: the current filtered selection as JSON or spreadsheet-safe CSV, one row
+// per pack. "All matching" walks the catalogue pages with the same filters; a failure
+// partway through marks the export partial instead of pretending it is complete.
+// The watched-only view is a device-side thing and does not change an export. ----
+const GiB=1073741824;
+const toBytes=v=>{const n=Number(v);return v!==''&&Number.isFinite(n)&&n>=0?Math.round(n*GiB):'';};
+function apiParams(pn) {
+  const url=new URLSearchParams();
+  for (const [key,value] of Object.entries({q:query,source:el('source').value,
+      availability:el('availability').value,license:el('license').value,quant:el('quant').value,
+      sizeMin:toBytes(el('sizeMin').value),sizeMax:toBytes(el('sizeMax').value),page:pn>1?pn:''})) {
+    if (value) url.set(key,value);
+  }
+  const [sortKey,dirKey]=el('sort').value.split('.');
+  if (sortKey) {url.set('sort',sortKey);url.set('dir',dirKey);}
+  url.set('view',view);
+  return url;
+}
+const CSV_FIELDS=['model','hash','quant','spec','license','sizeBytes','seeders','leechers','checked','stale','sources'];
+const csvField=v=>{
+  // Spreadsheet formula injection: a leading =, +, - or @ is defused with a quote mark.
+  let s=String(v ?? '');
+  if (/^[=+\-@]/.test(s)) s="'"+s;
+  if (/[",\n\r]/.test(s)) s='"'+s.replace(/"/g,'""')+'"';
+  return s;
+};
+function exportRows(allItems) {
+  const rows=[];
+  for (const item of allItems) for (const p of (item.packs||[item])) {
+    rows.push({
+      model:item.repo, hash:p.hash||'', quant:p.quant||'', spec:p.spec||'',
+      license:p.license||'', sizeBytes:p.sizeBytes??null,
+      seeders:p.seeders??null, leechers:p.leechers??null,
+      checked:p.checked?new Date(p.checked).toISOString():'',
+      stale:p.stale?true:false,
+      sources:(p.sites||[]).map(s=>s.site).join('|'),
+    });
+  }
+  return rows;
+}
+function saveFile(name,mime,text) {
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([text],{type:mime}));
+  a.download=name;
+  document.body.append(a); a.click(); a.remove();
+  setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+}
+async function downloadExport() {
+  if (worth) return;
+  const format=el('exportFormat').value;
+  const scope=el('exportScope').value;
+  noteRate('Preparing export…');
+  let allItems=data?.items||[], partialExport=false, total=data?.total||0;
+  if (scope==='all' && total>50) {
+    const pages=Math.min(400,Math.ceil(total/50));
+    for (let p=2;p<=pages;p++) {
+      try {
+        const res=await fetch('/api/catalog?'+apiParams(p),{signal:AbortSignal.timeout(20000)});
+        if (!res.ok) throw 0;
+        const next=await res.json();
+        allItems=allItems.concat(next.items||[]);
+      } catch {partialExport=true;break;}
+    }
+  }
+  const rows=exportRows(allItems);
+  const stamp=new Date().toISOString().slice(0,16).replace(/[:T]/g,'');
+  const suffix=(scope==='all'?'-all':'')+(partialExport?'-partial':'');
+  if (format==='csv') {
+    const lines=[CSV_FIELDS.join(',')];
+    for (const r of rows) lines.push(CSV_FIELDS.map(f=>csvField(r[f])).join(','));
+    saveFile('swarm-finder-'+view+'-'+stamp+suffix+'.csv','text/csv;charset=utf-8','\ufeff'+lines.join('\r\n')+'\r\n');
+  } else {
+    saveFile('swarm-finder-'+view+'-'+stamp+suffix+'.json','application/json;charset=utf-8',JSON.stringify({
+      version:1, exported:new Date().toISOString(), view,
+      filters:Object.fromEntries([...apiParams(1)].filter(([k])=>k!=='view')),
+      rowsExported:rows.length, partial:partialExport, rows,
+    },null,1));
+  }
+  noteRate(partialExport ? 'Export downloaded, marked partial: some pages did not load.'
+    : 'Export downloaded. '+rows.length+' packs.');
+}
+el('exportDownload').onclick=downloadExport;
+
 async function load({automatic=false,focus}={}) {
   controller?.abort();
   const current=controller=new AbortController();
-  const url=new URLSearchParams();
-  for (const [key,value] of Object.entries({q:query,source:el('source').value,
-      availability:el('availability').value,sort:el('sort').value,page:page>1?page:''})) {
-    if (value) url.set(key,value);
-  }
+  const url=apiParams(page);
   if (!automatic) {
     history.replaceState(null,'',location.pathname+(url.size?'?'+url:''));
     el('status').textContent=query && view==='browse' ? 'Checking sources…' : 'Loading…';
     el('out').setAttribute('aria-busy','true');
   }
-  const [sort,dir]=el('sort').value.split('.');
-  if (sort) {url.set('sort',sort);url.set('dir',dir);}
-  url.set('view',view);
   try {
     const res=await fetch('/api/catalog?'+url,{signal:current.signal});
     const next=await res.json();
@@ -402,9 +573,15 @@ function reading() {
     document.querySelector('.expanded:not([hidden]),.pager :focus') || window.getSelection()?.toString();
 }
 el('f').onsubmit=e=>{e.preventDefault(); query=el('q').value.trim();page=1;load();};
-for (const id of ['source','availability','sort']) el(id).onchange=()=>{page=1;load();};
+for (const id of CONTROLS) el(id).onchange=()=>{
+  page=1;
+  try { const all=savedControls(); all[view]=Object.fromEntries(CONTROLS.map(x=>[x,el(x).value]));
+    localStorage.setItem('sf-controls',JSON.stringify(all)); } catch {}
+  load();
+};
 el('reset').onclick=()=>{
   for(const id of ['q','source','availability','sort']) el(id).value='';
+  el('watched').checked=false;
   query='';page=1;load();
 };
 el('refresh').onclick=()=>load();
@@ -420,8 +597,14 @@ function trackView(repo) {
 document.addEventListener('click',async e=>{
   const btn=e.target.closest('button');
   if (!btn) return;
-  const {i,copy,ask,sort,step,rate}=btn.dataset;
+  const {i,copy,ask,sort,step,rate,watch}=btn.dataset;
   if (rate) {handleRate(btn);return;}
+  if (watch!=null) {
+    if (watches.has(watch)) watches.delete(watch); else watches.add(watch);
+    saveWatches(); syncWatchButtons(watch);
+    if (el('watched').checked) render();
+    return;
+  }
   if (i!=null) {
     const panel=el('pack-'+i);
     panel.hidden=!panel.hidden;

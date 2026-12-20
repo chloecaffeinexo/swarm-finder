@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { listing } from '../lib/catalog.mjs';
+import { listing, sourceSummaries } from '../lib/catalog.mjs';
 import { openFaceRow, parseNostrface, parseScrape } from '../lib/sources.mjs';
 
 const now = Date.now();
@@ -27,7 +27,8 @@ test('risk leads with the dying pack, seeded packs stay inside the row', () => {
   const rows = [row('a','a',0,3),row('b','b',2,3),row('c','b',0,2),row('d','c',null,5),row('e','e',0,6,3700000)];
   const [item] = list(rows,'at-risk');
   assert.equal(item.seeders,0);
-  assert.equal(item.magnet,'magnet:?xt=urn:btih:'+'a'.repeat(40)+'&dn=org%2Fmodel');
+  assert.equal(item.magnet,'magnet:?xt=urn:btih:'+'a'.repeat(40)+'&dn=org%2Fmodel'+
+    '&tr=udp%3A%2F%2Fswarmfinder.qcai.uk%3A6969%2Fannounce&tr=http%3A%2F%2Fswarmfinder.qcai.uk%3A6969%2Fannounce');
   assert.equal(item.packCount,4);
   assert.equal(item.packs.some(p=>p.peak===2),true);
   assert.deepEqual(list(rows,'at-risk',{availability:'low'}).map(x=>x.seeders),[2]);
@@ -135,4 +136,67 @@ test('browse ranks by 24 hour views first, unviewed models keep seeder order', (
   // With no view data the old seeders order stands.
   const noViews = listing([hot, quiet], {view:'browse'}, now).items;
   assert.deepEqual(noViews.map(x=>x.repo), ['org/quiet','org/hot']);
+});
+
+test('source summaries count each site from its own rows', () => {
+  const feeds = {
+    openface: {
+      rows: [
+        {site:'openface', seeders:2},
+        {site:'openface'},
+        {site:'openface', seeders:0, scrapeFailed:true},
+      ],
+      fetchedAt: now - 1000, attemptedAt: now, partial: false,
+    },
+    pirateface: { rows: [{site:'pirateface'}], fetchedAt: now - 2000 },
+  };
+  const [openface, pirateface] = sourceSummaries(feeds);
+  assert.equal(openface.count, 3);
+  assert.equal(openface.measured, 2);
+  assert.equal(openface.failedScrapes, 1);
+  assert.equal(openface.attemptedAt, now);
+  assert.equal(openface.partial, false);
+  assert.equal(pirateface.count, 1);
+  assert.equal(pirateface.measured, 0);
+  assert.equal(pirateface.failedScrapes, 0);
+  assert.equal('rows' in pirateface, false);
+  // A feed without a rows array still summarises rather than throwing.
+  const [empty] = sourceSummaries({opentrackr: {fetchedAt: now, checked: 4, eligible: 9}});
+  assert.deepEqual([empty.count, empty.measured, empty.checked, empty.eligible], [0, 0, 4, 9]);
+});
+
+test('licence, quant and size filters match any pack of a model', () => {
+  const GiB = 1024 ** 3;
+  const rows = [
+    row('openface','a',2,1),
+    {...row('openface','b',2,1), quant:'Q4_K_M', license:'apache-2.0', sizeBytes: 3*GiB},
+    {...row('openface','c',2,1), quant:'Q8_0', license:'mit', sizeBytes: 7*GiB},
+  ];
+  const run = extra => listing(rows, {view:'browse', ...extra}, now);
+  assert.equal(run({license:'apache-2.0'}).total, 1);
+  assert.equal(run({license:'unknown'}).total, 1);  // the base pack carries no licence
+  assert.equal(run({license:'gpl-3.0'}).total, 0);
+  assert.equal(run({quant:'q4'}).total, 1);          // substring, case-insensitive
+  assert.equal(run({quant:'fp8'}).total, 0);
+  assert.equal(run({minSize:5*GiB}).total, 1);      // only the 7 GiB pack qualifies
+  assert.equal(run({maxSize:1*GiB}).total, 0);
+  assert.equal(run({minSize:'', maxSize:''}).total, 1); // empty params mean no filter
+  // Facets list every licence and quant in the catalogue, and keep doing so while
+  // a licence filter is active, so the select never loses its own options.
+  const faceted = run({license:'apache-2.0'});
+  assert.deepEqual(faceted.licenses, ['apache-2.0','mit']);
+  assert.deepEqual(faceted.quants, ['Q4_K_M','Q8_0']);
+});
+
+test('every composed magnet carries the site tracker, without duplicating a tracker the source already listed', () => {
+  const withOwn = { site:'openface', repo:'org/model', infohash:'f'.repeat(40),
+    magnet:'magnet:?xt=urn:btih:'+'f'.repeat(40)+'&tr=udp%3A%2F%2Fswarmfinder.qcai.uk%3A6969%2Fannounce',
+    fetchedAt: now, observedAt: now };
+  const result = listing([withOwn], {view:'browse'}, now);
+  const magnet = result.items[0].magnet;
+  const trackers = [...new URLSearchParams(magnet.slice(8)).getAll('tr')];
+  assert.equal(trackers.filter(t=>t.includes('swarmfinder.qcai.uk')).length, 2); // udp once, http once
+  assert.equal(new Set(trackers).size, trackers.length); // no duplicates
+  // The infohash is unchanged: adding trackers never splits the swarm.
+  assert.equal(magnet.includes('xt=urn:btih:'+'f'.repeat(40)), true);
 });

@@ -1,6 +1,6 @@
 import { getCache } from '@vercel/functions';
 import { snapshot,lastFetch } from '../lib/store.mjs';
-import { listing } from '../lib/catalog.mjs';
+import { listing, sourceSummaries } from '../lib/catalog.mjs';
 import { matches, huggingFaceCandidates, pirateFaceSearch, pfConfirm, KNOWN_GAPS } from '../lib/sources.mjs';
 import { tally, voteStore } from '../lib/votes.mjs';
 import { counts24, viewStore } from '../lib/viewcounts.mjs';
@@ -49,10 +49,7 @@ export default async function handler(req,res) {
       sections.historic.sort((a,b)=>a.order-b.order);
       sections.ranking.sort((a,b)=>(a.rank||99)-(b.rank||99));
       sections.needs.sort((a,b)=>(b.downloading||0)-(a.downloading||0));
-      const sources=Object.entries(feeds).map(([site,{rows,...status}])=>({
-        site,...status,count:rows.length,failedScrapes:rows.filter(r=>r.scrapeFailed).length,
-        measured:rows.filter(r=>Number.isInteger(r.seeders)).length,
-      }));
+      const sources=sourceSummaries(feeds);
       res.setHeader('Cache-Control', partial || degraded ? 'no-store' :
         'public, max-age=0, s-maxage=60, stale-while-revalidate=30');
       return res.end(JSON.stringify({
@@ -72,10 +69,7 @@ export default async function handler(req,res) {
     }
     const result=listing(rows,{...opts,views});
     for (const item of result.items) item.votes=votes[item.repo] || null;
-    const sources=Object.entries(feeds).map(([site,{rows,...status}])=>({
-      site,...status,count:rows.length,failedScrapes:rows.filter(r=>r.scrapeFailed).length,
-      measured:rows.filter(r=>Number.isInteger(r.seeders)).length,
-    }));
+    const sources=sourceSummaries(feeds);
     res.setHeader('Cache-Control', partial || degraded ? 'no-store' :
       'public, max-age=0, s-maxage=60, stale-while-revalidate=30');
     res.end(JSON.stringify({...result,sources,partial,mirror,degraded,lastFetch:lastFetch(feeds),gaps:KNOWN_GAPS}));

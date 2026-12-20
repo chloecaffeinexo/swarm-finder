@@ -28,9 +28,20 @@ details being opened counts as a view, once per person per model per day, and th
 with the most views in the past 24 hours lead the front page. Models nobody has opened
 keep their seeder order, and searches rank by relevance as before. Search for a model,
 a repository such as `Qwen/Qwen3-0.6B`, a quantisation in the name, or an infohash. Filter
-by source and availability, or sort by size, seeders, leechers, tracker count or check
+by source, availability, licence, quantisation and size range (Unknown matches packs with
+no label), or sort by size, seeders, leechers, tracker count or check
 time. Each page holds up to 50 results. Search on Popular and At risk filters that view.
 Browse also checks Pirate Face and resolves repository names through Hugging Face.
+
+Filters, sort and search choices are remembered per view on your device, and a URL that
+carries its own parameters always wins over what was remembered. Star a model to watch it:
+the watchlist stays in your browser, can be filtered with Watched only, and moves between
+browsers with Export list and Import list. Nothing about your selections is sent to the
+server. The catalogue rows are compact: a model is its name and one info line, and the
+actions sit inline. The current filtered selection exports as JSON or spreadsheet-safe
+CSV, one row per pack, either this page or every matching page; an export that could not
+read every page is marked partial. Missing a model? Request it with the GitHub issue form
+linked in the footer.
 
 Each model has exactly one row, led by its best-seeded pack: the magnet, counts and check
 time shown are that lead pack's, and a pack count beside the name says how many exist. The
@@ -70,9 +81,19 @@ every refresh cycle; only the presentation, live counts and magnets are ours.
 ## Sources
 
 Every torrent site Swarm Finder reads has its own page: [Sources](https://swarm.qcai.uk/sources)
-opens with each site's listing count, how many listings carry live counts, and when the site
-was last read successfully, plus the notes on how each feed is treated — the same coverage
-panel every page carries, already open, with its own search listing and social card.
+opens with each site's listing count, how many listings carry live counts, when the site was
+last read successfully and when it was last attempted, plus the notes on how each feed is
+treated — the same coverage panel every page carries, already open, with its own search
+listing and social card.
+
+## Own tracker
+
+Swarm Finder runs its own dedicated tracker, `swarmfinder.qcai.uk:6969` (UDP and HTTP), and
+every magnet the site composes announces to it alongside the source trackers. The tracker is
+hash-restricted: it only accepts packs the catalogue lists, so a torrent that is not on the
+site cannot use it. Announcing lets the tracker and other peers see the IP address and port
+a torrent client uses, which is inherent to BitTorrent. Magnet infohashes are unchanged by
+the added trackers, so every listing stays inside its original swarm.
 
 ## Daily dump torrent
 
@@ -183,12 +204,71 @@ node tools/catalog.mjs /tmp/swarm-catalog.json.gz
 SWARM_SNAPSHOT=/tmp/swarm-catalog.json.gz npm start
 ```
 
-`GET /api/catalog?view=popular&page=1` serves the paginated interface. Other views are
-`browse` and `at-risk`. Optional parameters include `q`, `source`, `availability`, `sort`
-and `dir`. The earlier `GET /api/search?q=...` endpoint retains its repository-grouped
-response. Query length is capped at 200 characters.
+`GET /api/catalog?view=popular&page=1` serves the paginated interface; the full parameter
+list and response fields are documented under **Public API** above. The earlier
+`GET /api/search?q=...` endpoint retains its repository-grouped response.
 
-## Accessibility and releases
+## Public API
+
+All endpoints are read-only `GET` (or `HEAD`), return JSON unless noted, and never trigger a
+fresh crawl per visitor: they read the cached catalogue, which refreshes on its own schedule.
+
+### `GET /api/catalog`
+
+The paginated catalogue. Parameters:
+
+| Parameter | Values |
+|---|---|
+| `view` | `browse` (default), `popular`, `at-risk`, `worth-saving` |
+| `page` | 50 models per page, starting at 1 |
+| `q` | Optional. Model name, `owner/name`, or a 40/64-character infohash. Capped at 200 characters; longer queries return `400`. On `browse` a text query also consults live sources, with a 16-second budget. |
+| `source` | `openface`, `nostrface`, `pirateface`, `aiseedbank`, `drforbin`, `modelregistry`, `libreagi`, `atomicchat`, `mistral`, `both` (Pirate Face listing plus a recent opentrackr check) |
+| `availability` | `seeded`, `magnet`, `zero`, `unknown` on `browse`; `low` (1–2 seeders) on `at-risk` |
+| `license` | An exact licence id, or `unknown` for packs with no licence label. Matches any pack of the model. |
+| `quant` | A case-insensitive substring of the quantisation, or `unknown`. Matches any pack of the model. |
+| `minSize` / `maxSize` | Bytes. A model matches when any pack's size falls inside the range. |
+| `sort` | `repo`, `sizeBytes`, `seeders`, `leechers`, `trackerCount`, `checked`, `activity`, `views` |
+| `dir` | `asc` or `desc` |
+
+Each model item carries `repo`, `hash` (v1 infohash), `magnet`, `trackers`, `packs` (one entry
+per pack with its own hash and listings), `seeders`, `leechers`, `checked` (last observation
+time), `stale`, `sizeBytes`, `license`, `spec`, `quant`, `votes` and `views`. A missing or
+`null` field means unknown, never zero. `worth-saving` returns `sections` and `meta` instead.
+
+Every response also carries freshness fields: `lastFetch` (last successful source fetch),
+`partial` (a live lookup did not finish), `degraded` (serving saved reports because refresh
+is unavailable), `mirror` (the data came from the backup mirror), `sources`, one entry
+per site with its own `count`, `measured` (rows with counts), `failedScrapes`, `fetchedAt`,
+`attemptedAt` and any partial-batch fields, and the facet lists `licenses` and `quants`
+that the filter dropdowns are built from. These are the numbers the Sources page shows.
+
+Cache headers: `s-maxage=60, stale-while-revalidate=30` on healthy responses; `no-store`
+whenever `partial` or `degraded` is set. Errors: `400` over-length query, `405` other methods,
+`503` when no catalogue is available at all.
+
+### `GET /api/search?q=<name>`
+
+The earlier repository-grouped search. Also reads live sources, is capped at 200 characters
+and caches for `s-maxage=300`. Prefer `/api/catalog` for new integrations.
+
+### `GET /api/dump`
+
+Plain text: the current daily catalogue torrent's name, infohash and magnet, plus a one-line
+pointer to the live site. Cached for 15 minutes. `502` with a fallback line if the daily build
+is unavailable.
+
+### Bulk use
+
+For bulk consumption take the hourly compressed snapshot from the rolling
+[mirror release](https://github.com/chloecaffeinexo/swarm-finder/releases/tag/openface-snapshot)
+instead of walking the paginated API. It is the same normalised catalogue, versioned by
+upload time, and it costs this site nothing to serve.
+
+Watchlists, sort and filter choices are stored in each visitor's browser only. There is no
+account, no server-side watchlist, and nothing about a visitor's selections reaches this
+site's logs.
+
+
 
 The interface uses labelled controls, keyboard disclosures, sortable table headers, text
 status and visible focus. Phone layouts show labelled values in reading order. Light and
