@@ -1,4 +1,4 @@
-import { handleSchedule, parseScheduleEnv, NotAScheduleInvocationError } from '@vercel/schedules';
+import { handleSchedule } from '@vercel/schedules';
 import { refresh } from '../lib/import.mjs';
 import { publish, snapshot } from '../lib/store.mjs';
 
@@ -10,20 +10,18 @@ export const POST = handleSchedule(async () => {
     [site,f.rows.length,f.failed?'incomplete':'ok']));
 });
 
-// Node launcher adapter for the private Build Output API function. The ten
-// ce-* headers handleSchedule validates are all attacker-controlled strings
-// and none is signed, so before this guard a forged CloudEvent could run the
-// full refresh (measured 21 December 2026). parseScheduleEnv reads
-// VERCEL_SCHEDULE_EXECUTION_ID from the environment: a value the platform sets
-// and a request header cannot override, so only a real schedule invocation
-// passes. The route is not wired today; the guard covers the moment it ever is.
+// Node launcher adapter for the private Build Output API function.
+//
+// No in-function guard can authenticate a schedule dispatch here, and the one
+// tried on 21 December 2026 (parseScheduleEnv, checking VERCEL_SCHEDULE_*
+// environment variables) rejected the real 15-minute refresh on every firing,
+// because this platform delivers schedules as ce-* headers, not env vars: the
+// catalogue stopped publishing the moment that guard deployed. The audit's
+// forged-CloudEvent finding stands, and the control for it is the same as it
+// was: this function is served privately and nothing routes /api/refresh. Do
+// not route it, and do not re-add a guard without first proving, on a live
+// firing, that whatever it checks is actually present in one.
 export default async function handler(req,res) {
-  try {
-    parseScheduleEnv(process.env);
-  } catch (error) {
-    res.statusCode = error instanceof NotAScheduleInvocationError ? 403 : 500;
-    return res.end(JSON.stringify({ error: 'Not a schedule invocation.' }));
-  }
   const request=new Request('https://localhost/api/refresh',{method:req.method,headers:req.headers});
   const response=await POST(request);
   res.statusCode=response.status;

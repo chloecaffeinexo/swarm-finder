@@ -2,6 +2,15 @@
 
 Keep only the ten most recent entries. Move older entries to Backups/CHANGELOG-archive.md.
 
+## 21 December 2026 · The refresh schedule restored (v0.8.3)
+
+The schedule guard added in v0.8.0 refused every real firing: it checked
+VERCEL_SCHEDULE_* environment variables that this platform never sets, because
+the schedule dispatch arrives as CloudEvent headers, so the catalogue stopped
+publishing the moment it deployed. The guard is removed; the endpoint stays
+unrouted, which was always the control that matters, and nothing else changes.
+The metadata enrichment from v0.8.2 runs in the restored cycle.
+
 ## 21 December 2026 · Unknown details filled from the model repository (v0.8.2)
 
 Where every pack of a model lacked a quantisation, size or licence, the row said
@@ -108,22 +117,4 @@ mixed-content block, and `listing.js` upgrades the fallback link to a
 clickable magnet when it answers. The README gains a Daily dump torrent
 section. Changed `endpoints/dump.js`, `tools/build.mjs`, `public/index.html`,
 `public/listing.js`, `README.md`.
-
-## 18 December 2026 · A home page that leads with the search (v0.7.0)
-
-The browse route now opens on a home page instead of a bare table: an eyebrow, a display
-headline ("Every AI model torrent. One search."), a single line on what the search does,
-and a larger search bar, with the live catalogue straight below so no result sits behind a
-click. One factual line carries the numbers behind the box (swarms indexed, torrent sites,
-the 15-minute refresh), read from the same catalogue response and written once, from the
-first unfiltered load, so a later search never rewrites it. The home page holds the only
-`<h1>`; the results heading is an `<h2>` there and is promoted back to an `<h1>` on
-Popular, At risk and Worth saving, which drop the hero in `viewHtml`, so every route keeps
-exactly one top-level heading. Styling uses the existing qcai tokens in both themes and the
-contrast audit passes. Each route now carries its own 1200x630 social card as well, drawn in
-the home card's style with a motif for that page (a ranked leaderboard, a thinning swarm, a
-ringed beacon) and referenced per view, so a shared link previews the page it opens. Changed
-`public/index.html`, `public/listing.css`, `public/listing.js`, `tools/views.mjs`,
-`public/og-popular-1200x630.png`, `public/og-at-risk-1200x630.png`,
-`public/og-worth-saving-1200x630.png`.
 
