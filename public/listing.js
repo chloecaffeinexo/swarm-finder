@@ -116,12 +116,27 @@ function sourceDetails(s) {
     ${s.revision?'<div>Revision <code>'+esc(s.revision)+'</code></div>':''}</div>
   </div>`;
 }
-function copyButton(text,title,context) {
-  return '<button class="copy" data-copy="'+esc(text)+'" aria-label="'+esc(title+' for '+context)+'">'+title+'</button>';
+// Icon buttons for the torrent row: the words live in the label and tooltip,
+// so the row stays compact. A bell is watch, twin squares are copy, an arrow
+// leaving a box hands off to the torrent app. Shapes follow the widely
+// recognised stroke-icon set (Feather, MIT) so nothing needs explaining.
+const ICON={
+  bell:'<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg>',
+  bellOn:'<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="currentColor" stroke="none"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg>',
+  copy:'<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>',
+  open:'<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>'
+};
+function copyButton(text,title,context,icon) {
+  return '<button class="copy'+(icon?' icon':'')+'" data-copy="'+esc(text)+'" aria-label="'+esc(title+' for '+context)+'"'+(icon?' title="'+esc(title)+'"':'')+'>'+(icon?ICON.copy:title)+'</button>';
 }
-function openButton(magnet,context) {
+function openButton(magnet,context,icon) {
   // A magnet: href lets the browser hand the link to the user's chosen torrent app.
-  return '<a class="btn" href="'+esc(magnet)+'" aria-label="Open magnet for '+esc(context)+'">Open magnet</a>';
+  return '<a class="btn'+(icon?' icon':'')+'" href="'+esc(magnet)+'" aria-label="Open magnet for '+esc(context)+'"'+(icon?' title="Open magnet"':'')+'>'+(icon?ICON.open:'Open magnet')+'</a>';
+}
+function watchPackButton(hash) {
+  const on=watchedPacks.has(hash.toLowerCase());
+  return '<button type="button" class="watch-pack'+(on?' on':'')+'" data-watch-pack="'+esc(hash)+'" aria-pressed="'+on+
+    '" aria-label="'+(on?'Unwatch torrent ':'Watch torrent ')+esc(hash.slice(0,9))+'" title="'+(on?'Unwatch torrent':'Watch torrent')+'">'+(on?ICON.bellOn:ICON.bell)+'</button>';
 }
 // ---- model feedback: one rating per model per person, ten seconds between models ----
 let clientId;
@@ -304,7 +319,7 @@ function details(item) {
           <span class="alert">${state}</span> · ${esc(sourceLinks(p.sites))} · Details &amp; hashes</span></summary>
         ${packDetails(p)}
       </details>
-      <div class="rowButtons">${p.hash ? '<button type="button" data-watch-pack="'+esc(p.hash)+'" aria-pressed="'+watchedPacks.has(p.hash.toLowerCase())+'">'+(watchedPacks.has(p.hash.toLowerCase())?'Unwatch torrent':'Watch torrent')+'</button>' : ''}${torrentAction(p)}</div>
+      <div class="rowButtons">${p.hash ? watchPackButton(p.hash) : ''}${torrentAction(p)}</div>
     </div>`;
   }).join('');
   const sources=sourceLinks(item.packs.flatMap(p=>p.sites));
@@ -315,7 +330,7 @@ function torrentAction(item) {
   const {repo,hash,sites,magnet}=item;
   const target=sites.find(s=>s.torrentUrl) || sites[0];
   const context=repo+' '+(hash||'').slice(0,9);
-  return magnet ? copyButton(magnet,'Copy magnet',context)+openButton(magnet,context) :
+  return magnet ? copyButton(magnet,'Copy magnet',context,true)+openButton(magnet,context,true) :
     item.request && target.site==='huggingface' ? '<button data-ask="'+esc(askUrl(repo))+'">Request listing</button>' :
     linkOrText(target.torrentUrl || target.url,target.torrentUrl?'.torrent':target.gated?'Licence':target.site==='libreagi'?'Members only':target.site==='huggingface'?'Files':'View source','btn');
 }
@@ -350,7 +365,7 @@ sizeControls();
 function renderWorth() {
   const {sections,meta}=data;
   const pf='https://pirateface.co/';
-  const getTorrent=r => r.magnet ? copyButton(r.magnet,'Copy magnet',r.repo)+openButton(r.magnet,r.repo) :
+  const getTorrent=r => r.magnet ? copyButton(r.magnet,'Copy magnet',r.repo,true)+openButton(r.magnet,r.repo,true) :
     linkOrText(pf+r.repo, r.gated ? 'Licence' : 'View on Pirate Face','btn');
   const cells=(r,cellsIn) => '<tr>'+cellsIn.map((cell,i) =>
     '<td'+(i===0?' class="identity"':'')+' data-col="'+esc(cell.col)+'">'+cell.html+'</td>').join('')+'</tr>';
@@ -681,8 +696,12 @@ document.addEventListener('click',async e=>{
     const hash=watchPack.toLowerCase();
     if (watchedPacks.has(hash)) watchedPacks.delete(hash); else watchedPacks.add(hash);
     saveWatches(); syncWatchButtons();
-    btn.setAttribute('aria-pressed',String(watchedPacks.has(hash)));
-    btn.textContent=watchedPacks.has(hash)?'Unwatch torrent':'Watch torrent';
+    const on=watchedPacks.has(hash);
+    btn.setAttribute('aria-pressed',String(on));
+    btn.classList.toggle('on',on);
+    btn.innerHTML=on?ICON.bellOn:ICON.bell;
+    btn.setAttribute('aria-label',(on?'Unwatch torrent ':'Watch torrent ')+watchPack.slice(0,9));
+    btn.title=on?'Unwatch torrent':'Watch torrent';
     if (el('watched').checked) render();
     return;
   }

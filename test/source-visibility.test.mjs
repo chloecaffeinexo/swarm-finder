@@ -33,7 +33,7 @@ test('expanded torrents describe quantisation and revision instead of numbered p
   const js=readFileSync(new URL('../public/listing.js',import.meta.url),'utf8');
   const source=js.slice(js.indexOf('function details('),js.indexOf('function torrentAction('));
   const context={esc:s=>String(s??''),bytes:()=>'',count:String,age:()=>'',sourceLinks:()=>'',
-    packDetails:()=>'',torrentAction:()=>'',voteCell:()=>'',watchButton:()=>'',watchedPacks:new Set()};
+    packDetails:()=>'',torrentAction:()=>'',voteCell:()=>'',watchButton:()=>'',watchPackButton:()=>'',watchedPacks:new Set()};
   vm.createContext(context);vm.runInContext(source,context);
   const html=context.details({repo:'org/model',packs:[{hash:'a'.repeat(40),quant:'Q4_K_M',sites:[{revision:'abcdef1234567890',format:'GGUF'}]}]});
   assert.match(html,/Q4_K_M/);

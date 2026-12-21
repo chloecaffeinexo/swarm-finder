@@ -2,6 +2,15 @@
 
 Keep only the ten most recent entries. Move older entries to Backups/CHANGELOG-archive.md.
 
+## 21 December 2026 · Icon buttons in the torrent row (v0.8.1)
+
+Watch torrent, Copy magnet and Open magnet are now icon buttons instead of worded
+buttons, so each torrent row stays compact. A bell watches the torrent and fills
+when it is watched, twin squares copy the magnet, and an arrow leaving a box
+hands the magnet to your torrent app. Every button keeps its full label for
+screen readers and a tooltip on hover, the shapes follow the widely recognised
+stroke-icon set, and touch targets return to full size on phones.
+
 ## 21 December 2026 · Security hardening (v0.8.0)
 
 A full security audit of the repo and the live site (21 December 2026) found ten
@@ -109,27 +118,4 @@ lead the front page; models nobody has opened keep their seeder order, and searc
 rank by relevance. View tracking carries the same spam discipline as the ratings: strict
 payload shapes, the model must exist in the catalogue, one view per IP per two seconds
 and 120 per hour.
-
-## 18 December 2026 · Worth saving page, model feedback, honest sizes (v0.5.0)
-
-Worth saving is a fourth page mirroring Pirate Face's Worth rescuing picks in this site's
-layout: their historic shortlist, re-read from their page bundle every cycle, the
-Artificial Analysis capability ranking their page shows, and their unseeded-in-demand
-list, each with live magnets, counts, and Pirate Face and Artificial Analysis credited.
-An explainer at the top says why the page is the starting point for someone with no idea
-what to seed.
-
-Every model row gains anonymous thumbs up and thumbs down buttons. One rating per model
-per person, a ten-second wait between rating different models, and server-side shape,
-burst and hourly checks; the model must exist in the catalogue to be rateable.
-
-A pack reported under 1 MiB is a stub or junk listing, so its size shows as unknown instead
-of kilobytes (measured on a 23 KiB listing for a 35B model). drforbin.ai rows now link to
-that listing's own browse search on its site. The status line and its warnings share one
-line, and the vote count starts at zero rather than a dash.
-
-Five candidate sources from a third-party review (LibreAI, Open Model Index, Meridian,
-Tensorseed, haulr) were measured live rather than taken on trust: none carries swarms the
-existing sources do not already cover, so each is recorded under Other sources with its
-measured reason instead of becoming a feed.
 

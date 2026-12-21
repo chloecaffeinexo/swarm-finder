@@ -72,6 +72,12 @@ td small { display:block; color:var(--muted); font-size:.7rem }
 /* Row buttons shrink to the row, not the row to the buttons; the mobile block
    below restores touch sizes. */
 .rowButtons .copy,.rowButtons .btn { min-height:30px; padding:0 .5rem; font-size:.75rem }
+/* Icon buttons: square, 30px, label and tooltip carry the words. The bell
+   fills when the torrent is watched. */
+.rowButtons .icon,.rowButtons .watch-pack { min-height:30px; width:30px; padding:0; align-items:center; justify-content:center }
+.rowButtons .icon svg,.rowButtons .watch-pack svg { width:14px; height:14px }
+.watch-pack { color:var(--muted) }
+.watch-pack.on { color:var(--fg) }
 .entry .vote { border-color:var(--line); color:var(--muted); background:var(--card) }
 .watch { min-width:30px; font-family:system-ui,sans-serif; border:0; background:none; color:var(--muted); min-height:30px; padding:0 .25rem; font-size:1.3rem; line-height:1 }
 .watch.on { color:var(--gold) }
@@ -167,6 +173,8 @@ footer p,#sources p { max-width:80ch }
   .watch { min-width:40px }
   /* Touch targets come back to full size on phones, whatever the desktop compaction did. */
   .rowButtons .copy,.rowButtons .btn,.watch { min-height:40px; font-size:.85rem }
+  .rowButtons .icon,.rowButtons .watch-pack { width:40px; min-height:40px }
+  .rowButtons .icon svg,.rowButtons .watch-pack svg { width:16px; height:16px }
   .watch { font-size:1.15rem }
   .copy { min-height:44px }
   .pager { font-size:.78rem }
