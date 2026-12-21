@@ -172,14 +172,6 @@ try { if (location.pathname.replace(/\/+$/, '') === '') document.documentElement
   <div id="out"></div>
   <div class="pager bottom"></div>
   <footer>
-    <section class="support" aria-labelledby="supportTitle">
-      <h2 id="supportTitle">Free to use</h2>
-      <p>Swarm Finder is free and always will be. No login, no paywall, no paid features and no premium tier. Donations are the only way we accept money. You can optionally donate Monero (XMR).</p>
-      <div class="donation">
-        <code>4AEbY2KQJKgb4WftVhDSMi8wzpX5c1vSjfpdGBsqqbzpZEwL8bJW3bnBXrc2SVLBMABjJ5ut3UAs3HnLdFeDLcuoHqoFhXX</code>
-        <button type="button" class="copy" data-copy="4AEbY2KQJKgb4WftVhDSMi8wzpX5c1vSjfpdGBsqqbzpZEwL8bJW3bnBXrc2SVLBMABjJ5ut3UAs3HnLdFeDLcuoHqoFhXX">Copy Monero address</button>
-      </div>
-    </section>
     <h2>Help &amp; FAQs</h2>
     <div class="faq">
       <details>
@@ -239,11 +231,18 @@ try { if (location.pathname.replace(/\/+$/, '') === '') document.documentElement
       </details>
     </div>
     <p class="credit">
-      <a href="https://github.com/chloecaffeinexo/swarm-finder/releases/tag/v0.8.6">What changed in v0.8.6</a> &middot;
+      <a href="https://github.com/chloecaffeinexo/swarm-finder/releases/tag/v0.8.7">What changed in v0.8.7</a> &middot;
       Built by Chloe. &middot; <a href="https://dev.qcai.uk" rel="noopener">dev.qcai.uk</a>
       &middot; <a href="https://github.com/chloecaffeinexo/swarm-finder" rel="noopener">Source on GitHub</a>
       <span class="titles">Developer &middot; Accessibility Advocate &middot; Sovereign Apostle</span>
     </p>
+    <div class="support" aria-label="Optional donations">
+      <p>Always free. No login, paywall or paid features. Optional Monero donations.</p>
+      <div class="donation">
+        <code>4AEbY2KQJKgb4WftVhDSMi8wzpX5c1vSjfpdGBsqqbzpZEwL8bJW3bnBXrc2SVLBMABjJ5ut3UAs3HnLdFeDLcuoHqoFhXX</code>
+        <button type="button" class="copy icon" aria-label="Copy Monero address" title="Copy Monero address" data-copy-label="Monero address" data-copy="4AEbY2KQJKgb4WftVhDSMi8wzpX5c1vSjfpdGBsqqbzpZEwL8bJW3bnBXrc2SVLBMABjJ5ut3UAs3HnLdFeDLcuoHqoFhXX"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></button>
+      </div>
+    </div>
   </footer>
 </main>
 

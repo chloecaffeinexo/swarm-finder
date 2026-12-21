@@ -739,7 +739,7 @@ document.addEventListener('click',async e=>{
     const icon=btn.classList.contains('icon');
     if (icon) btn.classList.add('copied');
     else btn.textContent='Copied';
-    el('copyStatus').textContent=icon ? 'Magnet copied.' : old.replace(/^Copy /,'')+' copied';
+    el('copyStatus').textContent=icon ? (btn.dataset.copyLabel || 'Magnet')+' copied.' : old.replace(/^Copy /,'')+' copied';
     setTimeout(()=>{
       if (icon) btn.classList.remove('copied'); else btn.textContent=old;
       el('copyStatus').textContent='';

@@ -99,6 +99,8 @@ td small { display:block; color:var(--muted); font-size:.7rem }
 .icon,.watch-pack { width:40px; min-height:40px; padding:0; flex:none }
 .icon svg,.watch-pack svg { width:18px; height:18px; flex:none }
 .icon.copied { border-color:var(--gold); background:var(--card) }
+.icon.copied svg { display:none }
+.icon.copied::after { content:"✓"; color:var(--gold) }
 .pick td[data-col="Get torrent"] { white-space:nowrap }
 .pick td[data-col="Get torrent"] .icon + .icon { margin-left:.25rem }
 .pick .identity,.pick th[data-col="Model"] { text-align:left }
@@ -277,11 +279,12 @@ html.home form { margin-top:.55rem }
   .disclose { font-size:.85rem }
 }
 
-.support { border-bottom:1px solid var(--line); padding-bottom:1rem; margin-bottom:1rem }
-.support p { margin:.35rem 0 .65rem }
-.donation { display:flex; align-items:center; flex-wrap:wrap; gap:.6rem 1rem }
+.support { margin-top:.75rem; font-size:.75rem; color:var(--muted) }
+.support p { margin:0 0 .25rem }
+.donation { display:flex; align-items:center; gap:.4rem; max-width:100% }
 .donation code { color:var(--fg); overflow-wrap:anywhere; min-width:0; max-width:100% }
-.donation .copy { color:var(--gold) }
+.donation .copy { color:var(--gold); width:36px; min-height:36px }
+.donation .copy svg { width:16px; height:16px }
 @media(max-width:380px) {
   nav { justify-content:space-between }
 }

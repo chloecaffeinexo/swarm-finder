@@ -2,6 +2,11 @@
 
 Keep only the ten most recent entries. Move older entries to Backups/CHANGELOG-archive.md.
 
+## 21 December 2026 · Compact donation footer (v0.8.7)
+
+Move the free-use notice and Monero address below the FAQs and credits.
+Use an accessible copy icon for the address.
+
 ## 21 December 2026 · Consistent page layouts and optional donations (v0.8.6)
 
 Align page headings and responsive Worth saving tables with the catalogue.
@@ -94,12 +99,4 @@ Show one compact row per model with its leading torrent's size and seeder and
 leecher counts. Open a model to compare available quantisations and torrents,
 see their sources and access magnets and watch controls. Preserve stale markers,
 filters and source details while moving secondary information out of the list.
-
-## 21 December 2026 · Clearer sources and torrent details (v0.7.4)
-
-Model rows name sources across all torrents, including Pirate Face when its listing is
-on a different torrent. Expanded details show quantisation, revision, format and size
-where known instead of numbered packs. Add typo suggestions, torrent-specific watches,
-page magnet copying, clearer source observation times and consistent all-results exports.
-Fix Worth saving rendering and its model links. Atom feeds remain in development.
 
