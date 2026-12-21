@@ -38,10 +38,10 @@ filters, saved order and Watched only for that view, keeping your stars.
 
 Each row shows one model with the leading torrent's size and seeder and leecher counts.
 Browse leads with the best-seeded torrent, Popular with the busiest, and At risk with
-the qualifying torrent. Stale counts are marked. Open the model to see its sources and
-the individual torrents.
+the qualifying torrent. Stale counts are marked. Every model name links to its own page,
+like `swarm.qcai.uk/model/org/model`, which shows its sources and the individual torrents.
 
-Open a model to compare quantisations, revisions, formats, sizes, short hashes, availability
+A model page compares quantisations, revisions, formats, sizes, short hashes, availability
 and check times. Unknown means the source did not supply the detail. Each torrent has its
 own actions. Expand one for source reports, file counts, licence, full hashes and tracker
 details where available. Different hashes do not necessarily mean different model files,
@@ -55,12 +55,12 @@ includes the magnet and tracker list. Private and licence-gated listings link to
 The app never accepts terms for you. A request button opens a draft on X when Pirate Face
 has confirmed that the repository has no listing.
 
-Each source named in an expanded row links to that listing on the source's own site where
+Each source named on a model page links to that listing on the source's own site where
 the site has one: Pirate Face and Hugging Face by repository, NostrFace by infohash,
 AI Seedbank and Atomic Chat by listing, drforbin.ai through its browse search. OpenFace,
 Model Registry and LibreAGI publish no per-listing page, so those names link to the site.
 
-Open a model to vote under **Rate this model**. Worth saving shows votes inline. One rating per model per
+Open a model's page to vote under **Rate this model**. Worth saving shows votes inline. One rating per model per
 person, a ten-second wait between rating different models, and server-side rate and spam
 checks; the counts are anonymous and no account is needed.
 
@@ -69,7 +69,7 @@ shows as unknown rather than in kilobytes.
 
 ### Watchlist and downloads
 
-Open a model and select its star, or select **Watch torrent** to save a particular hash in this
+Open a model's page and select its star, or select **Watch torrent** to save a particular hash in this
 browser on this domain. Open **Watchlist & export** and choose **Watched only** to show
 models or torrents saved on the current results page.
 **Export list** and **Import list** move your watchlist between browsers or domains.
@@ -196,7 +196,7 @@ the rolling [mirror release](https://github.com/chloecaffeinexo/swarm-finder/rel
 Scheduled jobs can run late. If the cache is missing or overdue, the server checks the backup.
 The site flags delays over 30 minutes. A warm instance reuses data briefly and the CDN may
 serve a response for up to 90 seconds. The page checks for updates every five minutes when
-visible and idle. Keep a row expanded or select Refresh to control this.
+visible and idle. Keep the pointer inside the results or select Refresh to control this.
 Refresh reads the latest available snapshot. It does not force every tracker to respond.
 
 ## Run locally

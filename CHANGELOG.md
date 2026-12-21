@@ -2,6 +2,14 @@
 
 Keep only the ten most recent entries. Move older entries to Backups/CHANGELOG-archive.md.
 
+## 21 December 2026 · A page for every model (v0.7.6)
+
+Every model name now links to its own page, like /model/org/model, instead of an inline
+dropdown: torrents, quantisations, revisions, sources, magnets, watch and rating in one
+place. Model pages carry their own title, description, canonical URL and a shared
+generic social card, so a shared model link previews the model it opens. The release
+gate hook now scans with the project's personal-term config.
+
 ## 21 December 2026 · A simpler model list (v0.7.5)
 
 Show one compact row per model with its leading torrent's size and seeder and
@@ -124,18 +132,4 @@ Row expand targets are 40px on touch layouts.
 /popular and /at-risk now serve their own titles, descriptions, canonical URLs and social
 cards, generated at build time, so crawlers and share previews no longer show Browse's
 details for every route.
-
-## 18 December 2026 · Torrent listings, Popular and At risk (v0.4.0)
-
-Browse opens directly on searchable, sortable swarms. Each pack has its own magnet, hash,
-source reports and tracker details. Popular ranks recent activity. At risk shows explicit
-zeroes, with a separate 1–2 seeder filter and links to known seeded alternatives.
-
-Added Atomic Chat publisher magnets and direct opentrackr reports for public catalogue hashes.
-Filter by opentrackr or require the same hash on Pirate Face as well.
-
-Added a 15-minute Vercel Schedule, compressed catalogue cache and hourly GitHub backup.
-The site shows successful fetches, delayed checks and stale observations. Unknown counts
-stay separate from zero. Added phone layouts, keyboard controls, pausable updates and
-catalogue regression tests. Updated the README and sitemap.
 

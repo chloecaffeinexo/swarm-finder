@@ -3,17 +3,18 @@ import {strict as assert} from 'node:assert';
 import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
 
-test('a compact row keeps the leading counts and moves actions into details',()=>{
+test('a compact row keeps the leading counts and links to the model page',()=>{
   const js=readFileSync(new URL('../public/listing.js',import.meta.url),'utf8');
   const source=js.slice(js.indexOf('function row('),js.indexOf('const narrow='));
   const context={esc:s=>String(s??''),count:n=>String(n??'–'),bytes:()=>'',age:()=>'',exact:()=>''};
   vm.createContext(context);vm.runInContext(source,context);
-  const html=context.row({repo:'org/model',hash:'a'.repeat(40),seeders:5,leechers:2,packCount:2},0);
-  assert.match(html,/org\/model/);
+  const html=context.row({repo:'org/model',hash:'a'.repeat(40),seeders:5,leechers:2,packCount:2});
+  assert.match(html,/href="\/model\/org%2Fmodel"/);
+  assert.match(html,/>org\/model</);
   assert.match(html,/>5<\/strong>/);
   assert.match(html,/2 torrents/);
-  assert.doesNotMatch(html,/Copy magnet|Sources across torrents/);
-  assert.match(html,/colspan="4"/);
+  // The inline dropdown is gone: a model opens its own page instead.
+  assert.doesNotMatch(html,/aria-expanded|data-i|class="expanded"/);
 });
 
 test('opening a model names sources from every torrent, including Pirate Face',()=>{

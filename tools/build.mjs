@@ -1,7 +1,7 @@
 // Emit the trigger on the function itself. The generic Node builder dropped it
 // from the build output even with experimentalTriggers set in vercel.json.
 import {cpSync, mkdirSync, writeFileSync, readFileSync} from 'node:fs';
-import {views, viewHtml} from './views.mjs';
+import {views, viewHtml} from '../lib/views.mjs';
 
 const out='.vercel/output';
 const json=(path,data)=>writeFileSync(path,JSON.stringify(data,null,2));
@@ -24,17 +24,20 @@ json(out+'/config.json',{
     {src:'/at-risk/?$',dest:'/at-risk/index.html'},
     {src:'/worth-saving/?$',dest:'/worth-saving/index.html'},
     {src:'/sources/?$',dest:'/sources/index.html'},
+    {src:'/model/(.+)',dest:'/api/page?name=$1'},
     {handle:'filesystem'}
   ],
   schedules:{'swarm-refresh':{schedule:'*/15 * * * *',function:'api/refresh'}}
 });
-for (const name of ['catalog','refresh','search','vote','view','dump']) {
+for (const name of ['catalog','refresh','search','vote','view','dump','page']) {
   const dir=out+'/functions/api/'+name+'.func';
   mkdirSync(dir+'/api',{recursive:true});
   cpSync('endpoints/'+name+'.js',dir+'/api/'+name+'.js');
   if (name!=='dump') cpSync('lib',dir+'/lib',{recursive:true});
+  // The page function serves the same shell as the home page, with the model's head injected.
+  if (name==='page') cpSync('public/index.html',dir+'/page.html');
   cpSync('package.json',dir+'/package.json');
-  if (name!=='search' && name!=='dump') cpSync('node_modules',dir+'/node_modules',{recursive:true,
+  if (name!=='search' && name!=='dump' && name!=='page') cpSync('node_modules',dir+'/node_modules',{recursive:true,
     filter:path=>!path.includes('/.bin') && !path.includes('/.cache')});
   json(dir+'/.vc-config.json',{
     runtime:'nodejs22.x',handler:'api/'+name+'.js',launcherType:'Nodejs',

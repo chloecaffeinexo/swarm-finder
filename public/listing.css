@@ -58,12 +58,11 @@ th:first-child,td:first-child { text-align:left }
 .entry td { padding-block:.42rem }
 td { border-bottom:1px solid var(--line); white-space:nowrap }
 tr.entry:hover,tr.entry:focus-within,.selected { background:var(--dither) }
-td:first-child,.expanded td { white-space:normal; overflow-wrap:anywhere }
+td:first-child,.model-page { white-space:normal; overflow-wrap:anywhere }
 /* Compact rows: a model is two lines, its name and its info line, with the actions
    sitting inline at that height rather than stacking into their own block. */
-.disclose { display:flex; gap:.6rem; text-align:left; background:transparent; padding:0; border:0; min-height:26px; font:600 .92rem/1.3 Inter,system-ui,sans-serif; overflow-wrap:anywhere }
-.disclose::before { content:"+"; font:1.05rem var(--mono); color:var(--gold); flex:none }
-.disclose[aria-expanded=true]::before { content:"−" }
+.disclose { text-align:left; background:transparent; padding:0; border:0; min-height:26px; font:600 .92rem/1.3 Inter,system-ui,sans-serif; overflow-wrap:anywhere; color:var(--fg); text-decoration:none }
+.disclose:hover { color:var(--gold); text-decoration:underline }
 .meta { margin-left:1.25rem; font: .72rem/1.35 var(--mono) }
 .seeds,.leeches { font-size:.95rem }
 .old,.alert,#warning { color:var(--alert); font-weight:600 }
@@ -94,7 +93,7 @@ td small { display:block; color:var(--muted); font-size:.7rem }
 }
 .copy { border-color:var(--gold); color:var(--gold); background:var(--paper); min-height:40px }
 .copy:hover { background:var(--card) }
-.expanded td { text-align:left; background:var(--card); padding:1rem 1.5rem; font: .92rem/1.6 Inter,system-ui,sans-serif }
+.model-page { text-align:left; background:var(--card); padding:1rem 1.5rem; font: .92rem/1.6 Inter,system-ui,sans-serif }
 .detail-note { margin:.1rem 0 .8rem; color:var(--muted); font-size:.85rem }
 .detail-heading { display:flex; align-items:center; justify-content:space-between; gap:.5rem 1rem; flex-wrap:wrap; font-size:.85rem }
 .detail-heading > span:last-child { display:flex; align-items:center; gap:.25rem; color:var(--muted) }
@@ -139,8 +138,7 @@ footer p,#sources p { max-width:80ch }
   .entry td { padding:0 }
   .mobile { display:block; font: .78rem/1.55 Inter,system-ui,sans-serif; color:var(--muted) }
   .report,#sourceList>div { grid-template-columns:1fr; gap:.25rem }
-  .expanded:not([hidden]) { display:block }
-  .expanded td { padding:.75rem; border-bottom:1px solid var(--line) }
+  .model-page { display:block; padding:.75rem; border-bottom:1px solid var(--line) }
   .disclose { min-height:40px }
   .meta { margin:0 }
   .brand { gap:.75rem }
@@ -222,7 +220,7 @@ html.home form { margin-top:.55rem }
   .fresh { margin-top:.7rem }
 }
 
-/* One compact model per row, with torrent actions inside the expanded details. */
+/* One compact model per row, linking to the model's own page. */
 @media(max-width:940px) {
   tr.entry { grid-template-columns:minmax(0,1fr) auto auto auto; gap:.35rem .65rem; align-items:start }
   .identity { grid-column:auto }

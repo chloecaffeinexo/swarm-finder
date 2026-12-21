@@ -1,5 +1,10 @@
 const el = id => document.getElementById(id);
-const view = location.pathname.slice(1) || 'browse';
+const modelMatch = location.pathname.match(/^\/model\/(.+)$/);
+// The model identifier is URL-encoded in the path, including its slash when the
+// repo carries one; the server page and this client agree on decodeURIComponent.
+let model = '';
+if (modelMatch) { try { model = decodeURIComponent(modelMatch[1]); } catch { model = modelMatch[1]; } }
+const view = modelMatch ? 'model' : (location.pathname.slice(1) || 'browse');
 const risk = view === 'at-risk';
 const popular = view === 'popular';
 const worth = view === 'worth-saving';
@@ -59,8 +64,14 @@ if (![...params.keys()].length) {
   }
 }
 el('q').value=params.get('q') || '';
-el('results').textContent=view==='browse'?'Results':titles[view];
-document.title=titles[view]+' | Swarm Finder';
+if (view==='model') {
+  // The server page already names the model in the heading and title; the
+  // catalogue controls do not apply to one model's page.
+  el('controls').hidden=true;
+} else {
+  el('results').textContent=view==='browse'?'Results':titles[view];
+  document.title=titles[view]+' | Swarm Finder';
+}
 document.querySelector('link[rel=canonical]').href='https://swarm.qcai.uk'+location.pathname;
 document.querySelector('nav a[href="'+location.pathname+'"]')?.setAttribute('aria-current','page');
 if (view!=='browse') {
@@ -308,18 +319,17 @@ function torrentAction(item) {
     item.request && target.site==='huggingface' ? '<button data-ask="'+esc(askUrl(repo))+'">Request listing</button>' :
     linkOrText(target.torrentUrl || target.url,target.torrentUrl?'.torrent':target.gated?'Licence':target.site==='libreagi'?'Members only':target.site==='huggingface'?'Files':'View source','btn');
 }
-function row(item,i) {
-  const {repo,hash,seeders,leechers,checked,stale}=item;
+function row(item) {
+  const {repo,seeders,leechers,checked,stale}=item;
   const text=seeders===0 ? 'No seeders' : seeders>0 && seeders<3 ? 'At risk' : '';
   return `<tr class="entry">
-    <td class="identity"><button class="disclose" aria-expanded="false" aria-controls="pack-${i}" data-i="${i}">${esc(repo)}<span class="sr"> ${esc(hash?.slice(0,9))} details</span></button>
+    <td class="identity"><a class="disclose" href="/model/${encodeURIComponent(repo)}">${esc(repo)}</a>
     ${item.packCount>1?'<span class="variant-count">'+count(item.packCount)+' torrents</span>':''}
     </td>
     <td><span class="mobile">Size</span>${esc(bytes(item.sizeBytes) || '–')}</td>
     <td class="seeds"><span class="mobile">Seeders</span><strong>${count(seeders)}</strong>${stale?'<small class="old" title="'+esc(checked?'Last checked '+exact(checked):'Check time unknown')+'">Stale</small>':text?'<small class="alert">'+text+'</small>':''}</td>
     <td class="leeches"><span class="mobile">Leechers</span>${count(leechers)}</td>
-    </tr>
-    <tr class="expanded" id="pack-${i}" hidden><td colspan="4"></td></tr>`;
+    </tr>`;
 }
 const narrow=matchMedia('(max-width:680px)');
 function sizeControls() {
@@ -344,7 +354,7 @@ function renderWorth() {
     linkOrText(pf+r.repo, r.gated ? 'Licence' : 'View on Pirate Face','btn');
   const cells=(r,cellsIn) => '<tr>'+cellsIn.map((cell,i) =>
     '<td'+(i===0?' class="identity"':'')+' data-col="'+esc(cell.col)+'">'+cell.html+'</td>').join('')+'</tr>';
-  const model=r => linkOrText(location.origin+'/?q='+encodeURIComponent(r.repo), r.name || r.repo);
+  const model=r => linkOrText('/model/'+encodeURIComponent(r.repo), r.name || r.repo);
   const tables=[
     {key:'historic',title:'Historic models',sr:'Pirate Face\'s historic shortlist',
       credit:'Shortlist by Pirate Face, read from their Worth rescuing page every cycle.',
@@ -416,7 +426,7 @@ function render() {
   // learns what is watched, so it cannot paginate by watchlist.
   const onlyWatched=!worth && el('watched').checked;
   // Keep original indices for the detail panel and view counter after filtering.
-  const shown=(items||[]).map((item,i)=>onlyWatched && !isWatched(item) ? '' : row(item,i)).filter(Boolean);
+  const shown=(items||[]).map(item=>onlyWatched && !isWatched(item) ? '' : row(item)).filter(Boolean);
   syncWatchButtons();
   el('status').textContent=worth ? 'Pirate Face\'s picks, mirrored'
     : onlyWatched ? count(shown.length)+' watched on this page · '+count(items.length)+' listed here'
@@ -622,9 +632,14 @@ async function load({automatic=false,focus}={}) {
 }
 function reading() {
   return document.hidden || el('sources').open || el('out').contains(document.activeElement) ||
-    document.querySelector('.expanded:not([hidden]),.pager :focus') || window.getSelection()?.toString();
+    document.querySelector('.pager :focus') || window.getSelection()?.toString();
 }
-el('f').onsubmit=e=>{e.preventDefault(); query=el('q').value.trim();page=1;load();};
+el('f').onsubmit=e=>{
+  e.preventDefault();
+  const term=el('q').value.trim();
+  if (view==='model') { location.assign('/?q='+encodeURIComponent(term)); return; }
+  query=term;page=1;load();
+};
 for (const id of CONTROLS) el(id).onchange=()=>{
   page=1;
   try { const all=savedControls(); all[view]=Object.fromEntries(CONTROLS.map(x=>[x,el(x).value]));
@@ -644,7 +659,7 @@ el('reset').onclick=()=>{
   el('watched').checked=false;
   query='';page=1;load();
 };
-el('refresh').onclick=()=>load();
+el('refresh').onclick=()=>view==='model'?loadModel():load();
 // A details panel opening is one view of that model; counted once per page load,
 // the server keeps it to one per person per model per day.
 const seenViews = new Set();
@@ -657,8 +672,11 @@ function trackView(repo) {
 document.addEventListener('click',async e=>{
   const btn=e.target.closest('button');
   if (!btn) return;
-  const {i,copy,ask,sort,step,rate,watch,watchPack,suggestion}=btn.dataset;
-  if (suggestion) {query=suggestion;el('q').value=suggestion;page=1;load({focus:'results'});return;}
+  const {copy,ask,sort,step,rate,watch,watchPack,suggestion}=btn.dataset;
+  if (suggestion) {
+    if (view==='model') { location.assign('/?q='+encodeURIComponent(suggestion)); return; }
+    query=suggestion;el('q').value=suggestion;page=1;load({focus:'results'});return;
+  }
   if (watchPack) {
     const hash=watchPack.toLowerCase();
     if (watchedPacks.has(hash)) watchedPacks.delete(hash); else watchedPacks.add(hash);
@@ -674,19 +692,6 @@ document.addEventListener('click',async e=>{
     saveWatches(); syncWatchButtons(watch);
     if (el('watched').checked) render();
     return;
-  }
-  if (i!=null) {
-    const panel=el('pack-'+i);
-    panel.hidden=!panel.hidden;
-    if (!panel.hidden && !panel.firstChild.hasChildNodes()) panel.firstChild.innerHTML=details(data.items[i]);
-    if (!panel.hidden) {
-      trackView(data.items[i].repo);
-      btn.setAttribute('aria-expanded',String(!panel.hidden));
-      btn.closest('tr').classList.toggle('selected',!panel.hidden);
-    } else {
-      btn.setAttribute('aria-expanded','false');
-      btn.closest('tr').classList.remove('selected');
-    }
   }
   if (ask) window.open(ask,'_blank','noopener');
   if (copy && btn.textContent!=='Copied') {
@@ -708,5 +713,32 @@ document.addEventListener('click',async e=>{
     page=1;load({focus:sort});
   }
 });
-setInterval(()=>{if (!reading() && !el('out').hasAttribute('aria-busy')) load({automatic:true});},300000);
-load();
+// A model page fetches the catalogue's search for that model and renders its
+// torrents; with no exact match it falls back to the matching search results.
+async function loadModel() {
+  el('status').textContent='Loading…';
+  el('out').setAttribute('aria-busy','true');
+  try {
+    const res=await fetch('/api/catalog?q='+encodeURIComponent(model));
+    const next=await res.json();
+    if (!res.ok) throw Error(next.error);
+    data=next;
+    const item=(next.items||[]).find(it=>it.repo && it.repo.toLowerCase()===model.toLowerCase());
+    if (item) {
+      el('out').innerHTML='<div class="model-page">'+details(item)+'</div>';
+      el('status').textContent='';
+      trackView(item.repo);
+    } else {
+      query=model; el('q').value=model;
+      el('status').textContent='No exact model match; showing search results.';
+      render();
+    }
+  } catch {
+    el('status').textContent='Refresh failed';
+    el('warning').textContent='The catalogue could not load. Select Refresh to retry.';
+  } finally { el('out').removeAttribute('aria-busy'); }
+}
+setInterval(()=>{
+  if (!reading() && !el('out').hasAttribute('aria-busy')) view==='model'?loadModel():load({automatic:true});
+},300000);
+view==='model'?loadModel():load();

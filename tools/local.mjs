@@ -9,7 +9,7 @@ import handler from '../endpoints/search.js';
 import vote from '../endpoints/vote.js';
 import view from '../endpoints/view.js';
 import dump from '../endpoints/dump.js';
-import {views, viewHtml} from './views.mjs';
+import {views, viewHtml, modelHtml} from '../lib/views.mjs';
 
 const here = fileURLToPath(new URL('..', import.meta.url));
 const PORT = Number(process.env.PORT || 8787);
@@ -24,6 +24,15 @@ const server = http.createServer(async (req, res) => {
   if (url.pathname === '/api/search') {
     await handler(req, res);
     return;
+  }
+  const model = url.pathname.match(/^\/model\/(.+)$/);
+  if (model) {
+    // The same shell and head injection the deployed /api/page function performs.
+    let name = model[1];
+    try { name = decodeURIComponent(name); } catch {}
+    const body = modelHtml(await readFile(path.join(here, 'public', 'index.html'), 'utf8'), name.trim());
+    res.setHeader('content-type', 'text/html; charset=utf-8');
+    return res.end(body);
   }
   const viewKey = url.pathname.replace(/\/+$/, '').slice(1);
   if (views[viewKey]) {
