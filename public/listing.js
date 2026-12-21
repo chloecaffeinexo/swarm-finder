@@ -433,7 +433,7 @@ function fillFacets(id,anyLabel,values) {
 }
 
 function render() {
-  const {total,items,sort,dir,sources,partial,lastFetch,mirror,degraded}=data;
+  const {total,items,sort,dir,sources,pings,partial,lastFetch,mirror,degraded}=data;
   page=data.page;
   if (data.licenses) fillFacets('license','Any licence',data.licenses);
   if (data.quants) fillFacets('quant','Any quant',data.quants);
@@ -451,7 +451,7 @@ function render() {
   el('toggleTools').textContent=onlyWatched?'Watched only · Export':'Watchlist & export';
   if (!worth) el('intro').textContent=popular ? 'Ranked by the busiest torrent of each model: seeders plus leechers from one recent report. Only complete reports from the last hour qualify.' :
     risk ? (el('availability').value==='low'?'A torrent reported one or two seeders':'No seeder reported for a torrent in the last six hours')+'. Other torrents of the same model may still be seeded.' :
-    sourcesView ? 'Every torrent site this catalogue reads, with live coverage and last-check times. The catalogue below is what they produce together.' : 'Size and counts belong to the leading torrent. Open a model to compare its torrents.';
+    sourcesView ? 'Every torrent site this catalogue reads, with live coverage, last-check times and whether each site answered the last ping. The catalogue below is what they produce together.' : 'Size and counts belong to the leading torrent. Open a model to compare its torrents.';
   const failures=sources.filter(s=>s.failed || s.failedScrapes || (s.site==='opentrackr' && s.partial) || (s.fetchedAt && Date.now()-s.fetchedAt>1800000));
   el('freshness').innerHTML=(Date.now()-lastFetch>1800000?'<strong class="alert">Overdue · </strong>':'')+
     'Last successful fetch <time datetime="'+new Date(lastFetch).toISOString()+'">'+minutesAgo(lastFetch)+'</time>'+(mirror?' · Backup mirror':'');
@@ -461,7 +461,18 @@ function render() {
     failures.length?'Delayed or incomplete checks for '+failures.map(s=>label(s.site)).join(', ')+'. See Sources.':'',
     !total && (popular || risk) && Date.now()-lastFetch>3600000?'No recent data available for this view.':''
   ].filter(Boolean).join(' ');
-  el('sourceList').innerHTML=sources.map(s=>'<div><strong>'+esc(label(s.site))+'</strong><span>'+count(s.count)+' listings · '+count(s.measured)+' with counts</span><span>'+
+  // Liveness from the refresh cycle's own pings: a dot plus the time since the
+  // site last answered, so an outage is visible while it lasts and afterwards.
+  const pingMap=new Map((pings||[]).map(p=>[p.name,p]));
+  const pingNote=s=>{
+    const p=pingMap.get(s.site);
+    if (!p) return '';
+    return (p.ok
+      ?'<span class="ping on" aria-hidden="true">●</span><span>Site answered '+minutesAgo(p.lastOk)+'</span>'
+      :'<span class="ping off" aria-hidden="true">●</span><span>'+(p.lastOk?'No answer: last answered '+minutesAgo(p.lastOk):'No answer: never answered a ping')+'</span>');
+  };
+  el('sourceList').innerHTML=sources.map(s=>'<div><strong>'+esc(label(s.site))+'</strong><span>'+pingNote(s)+
+    '</span><span>'+count(s.count)+' listings · '+count(s.measured)+' with counts</span><span>'+
     (s.site==='mistral'?'Curated links':('Last success '+minutesAgo(s.fetchedAt)))+
     (s.attemptedAt?' · Last attempt '+minutesAgo(s.attemptedAt):'')+
     (s.latestObservedAt?' · Newest reported observation '+minutesAgo(s.latestObservedAt):' · Observation time unknown')+

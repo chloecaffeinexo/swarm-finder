@@ -75,6 +75,11 @@ td small { display:block; color:var(--muted); font-size:.7rem }
 /* Icon buttons: square, 30px, label and tooltip carry the words. The bell
    fills when the torrent is watched. */
 .rowButtons .icon,.rowButtons .watch-pack { min-height:30px; width:30px; padding:0; align-items:center; justify-content:center }
+/* Liveness dot on the Sources page: gold when the site answered the cycle's
+   ping, alert red when it did not. The words carry the meaning; the dot is
+   decoration. */
+.ping { color:var(--gold); font-style:normal }
+.ping.off { color:var(--alert) }
 .rowButtons .icon svg,.rowButtons .watch-pack svg { width:14px; height:14px }
 .watch-pack { color:var(--muted) }
 .watch-pack.on { color:var(--fg) }

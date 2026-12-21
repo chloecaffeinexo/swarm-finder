@@ -2,6 +2,18 @@
 
 Keep only the ten most recent entries. Move older entries to Backups/CHANGELOG-archive.md.
 
+## 21 December 2026 · Online indicators on the Sources page (v0.8.4)
+
+Every source site now shows whether it answered the refresh cycle's ping and
+when it last did: a gold dot with the age of its last answer while it is up, a
+red one with the age of its last answer when it is not, and an honest note for
+a site that has never answered. Any HTTP response counts as answering,
+whatever status it carries, so an origin that is up but broken still shows as
+up; only a timeout or a network failure is a miss. The tracker is UDP, so no
+HTTP ping can ask it anything: its state comes from the cycle's own scrape.
+Each ping keeps its site's most recent answer and most recent miss, so an
+outage stays visible after the site recovers.
+
 ## 21 December 2026 · The refresh schedule restored (v0.8.3)
 
 The schedule guard added in v0.8.0 refused every real firing: it checked
@@ -104,17 +116,4 @@ hours ago is not yet at risk and a positive report in the window disqualifies th
 Worth saving, the Pirate Face mirror, is untouched. Changed `lib/catalog.mjs`, `public/listing.js`, `public/listing.css`,
 `public/index.html`, `public/sitemap.xml`, `tools/views.mjs`, `tools/build.mjs`,
 `public/og-sources-1200x630.png`, `README.md`, `test/catalog.test.mjs`.
-
-## 19 December 2026 · The catalogue as a daily torrent
-
-The full catalogue is now torrented once a day and offered from the footer:
-a dated `swarm-catalog.json.gz` plus a README, built on the project's seedbox
-from the public snapshot mirror, seeded by the seedbox and a second always-on
-box, announced on five open trackers, with 14 days of dumps kept. The footer
-carries the magnet and the torrent file; a new `/api/dump` endpoint proxies
-the seedbox's magnet file so the HTTPS site can serve it without a
-mixed-content block, and `listing.js` upgrades the fallback link to a
-clickable magnet when it answers. The README gains a Daily dump torrent
-section. Changed `endpoints/dump.js`, `tools/build.mjs`, `public/index.html`,
-`public/listing.js`, `README.md`.
 

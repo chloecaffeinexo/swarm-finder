@@ -36,7 +36,7 @@ export default async function handler(req,res) {
   try {
     const {feeds,mirror,degraded}=await snapshot();
     const worth=feeds.worthsaving || {rows:[]};
-    let rows=Object.entries(feeds).filter(([site])=>site!=='worthsaving'&&site!=='hfmeta')
+    let rows=Object.entries(feeds).filter(([site])=>!['worthsaving','hfmeta','pings'].includes(site))
       .flatMap(([,f])=>f.rows);
     const indexRows=rows;
     let partial=false;
@@ -87,6 +87,7 @@ export default async function handler(req,res) {
     const sources=sourceSummaries(feeds);
     res.setHeader('Cache-Control', partial || degraded ? 'no-store' :
       'public, max-age=0, s-maxage=60, stale-while-revalidate=30');
-    res.end(JSON.stringify({...result,suggestions:suggested,sources,partial,mirror,degraded,lastFetch:lastFetch(feeds),gaps:KNOWN_GAPS}));
+    res.end(JSON.stringify({...result,suggestions:suggested,sources,pings:(feeds.pings||{rows:[]}).rows,
+      partial,mirror,degraded,lastFetch:lastFetch(feeds),gaps:KNOWN_GAPS}));
   } catch {return fail(503,'Catalogue temporarily unavailable. Try again shortly.');}
 }
