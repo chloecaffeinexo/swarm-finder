@@ -1,6 +1,7 @@
 import { getCache } from '@vercel/functions';
 import { snapshot } from '../lib/store.mjs';
 import { recordView, viewStore } from '../lib/viewcounts.mjs';
+import { clientIp } from '../lib/client-ip.mjs';
 
 const MAX_BODY = 512;
 
@@ -10,7 +11,16 @@ function read(req) {
     const chunks = [];
     req.on('data', chunk => {
       size += chunk.length;
-      if (size > MAX_BODY) { reject(Error('too large')); req.destroy(); return; }
+      if (size > MAX_BODY) {
+        // Stop reading but do not destroy: the handler still has to write a
+        // response, and destroying first turned this into a 500 (fix 4,
+        // 21 December 2026).
+        req.removeAllListeners('data');
+        const err = Error('too large');
+        err.status = 413;
+        reject(err);
+        return;
+      }
       chunks.push(chunk);
     });
     req.on('end', () => resolve(Buffer.concat(chunks).toString('utf8')));
@@ -31,9 +41,13 @@ export default async function handler(req, res) {
   let body;
   try {
     body = JSON.parse(await read(req));
-  } catch {
-    res.statusCode = 400;
-    return res.end(JSON.stringify({ error: 'Invalid request body.' }));
+  } catch (error) {
+    res.statusCode = error && error.status === 413 ? 413 : 400;
+    return res.end(JSON.stringify({
+      error: res.statusCode === 413
+        ? `Body is too large; keep it under ${MAX_BODY} bytes.`
+        : 'Invalid request body.',
+    }));
   }
   if (!body || typeof body !== 'object' || Array.isArray(body)) {
     res.statusCode = 400;
@@ -46,8 +60,7 @@ export default async function handler(req, res) {
   } catch {
     known = null;
   }
-  const ip = String(req.headers['x-forwarded-for'] || '').split(',')[0].trim()
-    || String(req.socket?.remoteAddress || 'local');
+  const ip = clientIp(req);
   try {
     const result = await recordView({
       repo: body.repo, client: body.client, ip, known,

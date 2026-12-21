@@ -1,6 +1,6 @@
 {
   "name": "swarm-finder",
-  "version": "0.7.6",
+  "version": "0.8.0",
   "private": true,
   "type": "module",
   "description": "Cross-site torrent availability lookup for open-weight models, promoting the Canonical Packing Standard over any one site.",
@@ -15,5 +15,8 @@
   "dependencies": {
     "@vercel/functions": "4.0.4",
     "@vercel/schedules": "0.1.0"
+  },
+  "overrides": {
+    "zod": "^4.6.7"
   }
 }

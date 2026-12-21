@@ -14,6 +14,9 @@ test('one view per person per model per day', async () => {
   assert.deepEqual(first, { repo: 'org/model', views: 1, counted: true });
   const again = await recordView(viewer(1), s, 2000);
   assert.equal(again.counted, false);
+  // A fresh client id on the same address is the same person: identity is the
+  // IP against the UTC day, so a scripted uuid cannot manufacture viewers.
+  assert.equal((await recordView({ ...viewer(3), ip: '10.9.0.1' }, s, 3000)).counted, false);
   // A different person's view still counts.
   assert.equal((await recordView(viewer(2), s, 4000)).views, 2);
 });

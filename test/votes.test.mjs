@@ -23,6 +23,20 @@ test('one rating per model per person, no switch, no undo', async () => {
   // A different person may still rate the same model.
   assert.deepEqual(await castVote({ ...voter(2), vote: 'down' }, s, 2500),
     { repo: 'org/model', up: 1, down: 1 });
+  // A fresh client id on the same address is the same person: identity is the
+  // IP against the UTC day, so a scripted uuid cannot vote as many people.
+  await assert.rejects(castVote({ ...voter(3), ip: '10.0.0.1' }, s, 3000), (e) => {
+    assert.equal(e.status, 409); assert.equal(e.code, 'already rated'); assert.equal(e.rated, 'up');
+    return true;
+  });
+});
+
+test('the same address may rate again the next day', async () => {
+  const s = store();
+  const day = 86400000;
+  await castVote(voter(1), s, 1000);
+  // A new UTC day is a new identity, so one vote per model per day holds.
+  assert.deepEqual(await castVote(voter(1), s, day + 1000), { repo: 'org/model', up: 2, down: 0 });
 });
 
 test('ten second wait between rating different models', async () => {
@@ -38,17 +52,26 @@ test('ten second wait between rating different models', async () => {
 
 test('spam checks: burst, hourly cap and payload shapes', async () => {
   const s = store();
-  // Same IP, different people, inside the two-second burst window.
+  // One address is one identity now, so a second rating inside the ten-second
+  // cooldown is refused as a cooldown, whatever client id it presents.
   await castVote({ ...voter(1), repo: 'a/b' }, s, 1000);
   await assert.rejects(castVote({ ...voter(2), repo: 'c/d', ip: '10.0.0.1' }, s, 1500),
+    (e) => e.status === 429 && e.code === 'cooldown');
+  // The two-second burst still guards a day boundary: a new UTC day makes a
+  // new identity, but two votes inside two seconds from one address are refused.
+  const day = 86400000;
+  await castVote({ ...voter(1), repo: 'e/f', ip: '10.3.3.3' }, s, day - 1000);
+  await assert.rejects(castVote({ ...voter(2), repo: 'g/h', ip: '10.3.3.3' }, s, day + 100),
     (e) => e.status === 429 && e.code === 'too fast');
-  // Hourly cap of thirty votes per IP.
+  // Hourly cap of thirty votes per IP. One address is one identity now, so the
+  // ten-second wait between models applies across clients on purpose; the votes
+  // are spaced past the cooldown and stay inside the hour.
   const ip = '10.1.1.1';
   const base = 100000;
   for (let i = 0; i < 30; i++) {
-    await castVote({ ...voter(10 + i), repo: `o/m${i}`, ip }, s, base + i * 3000);
+    await castVote({ ...voter(10 + i), repo: `o/m${i}`, ip }, s, base + i * 11000);
   }
-  await assert.rejects(castVote({ ...voter(99), repo: 'o/overflow', ip }, s, base + 30 * 3000),
+  await assert.rejects(castVote({ ...voter(99), repo: 'o/overflow', ip }, s, base + 30 * 11000),
     (e) => e.status === 429 && e.code === 'rate limit');
   // Shapes.
   await assert.rejects(castVote({ ...voter(3), vote: 'sideways' }, s, 1), (e) => e.status === 400);

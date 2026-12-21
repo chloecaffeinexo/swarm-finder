@@ -43,7 +43,10 @@ const server = http.createServer(async (req, res) => {
   const rel = ['/', '/popular', '/at-risk'].includes(url.pathname) ? '/index.html' : url.pathname;
   // Static assets live in public/, which is also the directory Vercel serves.
   const file = path.join(here, 'public', path.normalize(rel).replace(/^(\.\.[/\\])+/, ''));
-  if (!file.startsWith(here)) { res.statusCode = 403; res.end('forbidden'); return; }
+  // The guard is anchored at public/, not the repo root: a future refactor of
+  // the line above must not be able to widen what this server will read
+  // (fix 11, 21 December 2026).
+  if (!file.startsWith(path.join(here, 'public'))) { res.statusCode = 403; res.end('forbidden'); return; }
   try {
     const body = await readFile(file);
     res.statusCode = 200;

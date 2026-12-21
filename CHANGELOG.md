@@ -2,6 +2,22 @@
 
 Keep only the ten most recent entries. Move older entries to Backups/CHANGELOG-archive.md.
 
+## 21 December 2026 · Security hardening (v0.8.0)
+
+A full security audit of the repo and the live site (21 December 2026) found ten
+fixable weaknesses; this release ships them all. A crafted model-page URL can no
+longer expand `$` patterns into the page head, which one 15-character URL turned
+into a 283 MB response. Votes and views are now identified by IP against the UTC
+day, so a script sending fresh client ids can no longer manufacture distinct
+people: one address is one person for a day, and a forged `x-forwarded-for` no
+longer buys extra votes. Oversize request bodies are answered with 413 instead of
+a 500, the Worth saving bundle parser cannot be hung by a changed or truncated
+bundle, and the refresh endpoint refuses anything that is not a real schedule
+invocation. One anonymous search now costs about half the Pirate Face requests it
+did (22 measured, was 45-48) and the API reports that cost honestly; the zod
+dependency override clears the remaining CVEs, and Dependabot security updates
+are on.
+
 ## 21 December 2026 · A page for every model (v0.7.6)
 
 Every model name now links to its own page, like /model/org/model, instead of an inline
@@ -116,20 +132,4 @@ Five candidate sources from a third-party review (LibreAI, Open Model Index, Mer
 Tensorseed, haulr) were measured live rather than taken on trust: none carries swarms the
 existing sources do not already cover, so each is recorded under Other sources with its
 measured reason instead of becoming a feed.
-
-## 18 December 2026 · Single status line, magnet buttons, per-page metadata (v0.4.1)
-
-All fetch and check information now sits in one line up the top: last successful fetch in
-minutes only, with no date, the Refresh button, and the delayed-check and degraded-data
-warnings, which moved up from below the results. The Pause updates button is gone; Refresh
-alone reloads the catalogue, and the five-minute automatic refresh continues whenever the
-page is visible and idle.
-
-Every torrent row gains an Open magnet link beside Copy magnet, handing the magnet to the
-browser's configured torrent app, and the expanded source panel gains the same link.
-Row expand targets are 40px on touch layouts.
-
-/popular and /at-risk now serve their own titles, descriptions, canonical URLs and social
-cards, generated at build time, so crawlers and share previews no longer show Browse's
-details for every route.
 
