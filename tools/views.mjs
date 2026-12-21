@@ -26,7 +26,7 @@ export const views = {
     description: 'No idea what to seed? A mirror of Pirate Face\'s Worth rescuing picks and the Artificial Analysis capability ranking, with live magnets, in Swarm Finder\'s own layout.',
     h1: 'Worth saving',
     imageAlt: 'Swarm Finder: a bright gold beacon node ringed by two circles beside the heading Worth saving',
-    intro: 'No idea what to seed? Start here. These picks come from Pirate Face\'s Worth rescuing page: the historic models they shortlist, Artificial Analysis\'s capability ranking, and the models people are downloading right now with no seeders. Without a preference of your own, a pack from this page is the most useful place to put bandwidth: each one is worth keeping, near the top of its class, or wanted by real downloaders with nobody serving it. The choices are theirs and follow their page; the layout, counts and magnets are ours.'
+    intro: 'No idea what to seed? Start here. These picks come from Pirate Face\'s Worth rescuing page: the historic models they shortlist, Artificial Analysis\'s capability ranking, and the models people are downloading right now with no seeders. Without a preference of your own, a torrent from this page is a useful place to put bandwidth: each one is worth keeping, near the top of its class, or wanted by real downloaders with nobody serving it. The choices are theirs and follow their page; the layout, counts and magnets are ours.'
   },
   sources: {
     path: '/sources',

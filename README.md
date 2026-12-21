@@ -29,22 +29,24 @@ by relevance and also check Pirate Face and resolve repository names through Hug
 On Popular and At risk, search narrows the current view.
 
 **Sort by** changes the order. Open **Filters** to narrow results by source, availability,
-licence, quantisation or size. Unknown matches packs with no label. The button shows
+licence, quantisation or size. Unknown matches torrents with no label. The button shows
 how many filters are active when the panel is closed. Your browser remembers filters
 and sorting per view. URL parameters take precedence. **Reset** clears the search,
 filters, saved order and Watched only for that view, keeping your stars.
 
-### Compare packs
+### Compare torrents
 
 Each row shows one model. The size, counts, check time and magnet belong to the
-leading pack. Browse leads with the best-seeded pack, Popular with the busiest,
-and At risk with the qualifying pack. Longer source lists appear as a count.
+leading torrent. Browse leads with the best-seeded torrent, Popular with the busiest,
+and At risk with the qualifying torrent. The row names sources across all of a model's torrents.
 
-Open a model to compare pack versions, sizes, short hashes, availability and check
-times. Each pack has its own actions. Expand a pack for individual source reports,
-file counts, licence, revision, full hashes, dates and tracker details where available.
-Identical hashes share a swarm. Even one extra file can change the hash, so seeders
-on one pack cannot supply pieces to another. Listings without a verified hash stay separate.
+Open a model to compare quantisations, revisions, formats, sizes, short hashes, availability
+and check times. Unknown means the source did not supply the detail. Each torrent has its
+own actions. Expand one for source reports, file counts, licence, full hashes and tracker
+details where available. Different hashes do not necessarily mean different model files,
+but peers sharing different torrents do not share pieces. Listings without a verified hash
+stay separate. Searches with no results can suggest nearby model names; hashes are never
+fuzzy matched.
 
 **Copy magnet** combines matching listings' trackers and webseeds. **Open magnet** hands the
 same link straight to the torrent app your browser is configured to use. **Copy client text**
@@ -66,15 +68,18 @@ shows as unknown rather than in kilobytes.
 
 ### Watchlist and downloads
 
-Star a model to save it in this browser on this domain. Open **Watchlist & export**
-and choose **Watched only** to show starred models on the current results page.
+Star a model, or open it and select **Watch torrent** to save a particular hash in this
+browser on this domain. Open **Watchlist & export** and choose **Watched only** to show
+models or torrents saved on the current results page.
 **Export list** and **Import list** move your watchlist between browsers or domains.
 
 **Download** exports catalogue results as JSON or spreadsheet-safe CSV, one row per
-pack. Choose this page or all matching pages. Both include unwatched models.
-Incomplete exports are marked partial.
+torrent. Choose this page or all matching results. All matching results come from one
+catalogue snapshot, and both scopes include unwatched models. Incomplete exports are
+marked partial. **Copy page magnets** copies one eligible magnet per displayed model,
+deduplicates links and reports unavailable or duplicate entries.
 
-**Help & FAQs** at the foot of the page explains counts, packs, tracker privacy and
+**Help & FAQs** at the foot of the page explains counts, torrents, tracker privacy and
 daily downloads. It also links to the public GitHub model request form and ways to
 report a problem.
 
@@ -237,6 +242,7 @@ The paginated catalogue. Parameters:
 | `minSize` / `maxSize` | Bytes. A model matches when any pack's size falls inside the range. |
 | `sort` | `repo`, `sizeBytes`, `seeders`, `leechers`, `trackerCount`, `checked`, `activity`, `views` |
 | `dir` | `asc` or `desc` |
+| `export` | `1` returns compact rows for all matching results from one snapshot, capped at 20,000 models. The response has `rows`, `partial` and `lastFetch`; it is not cached. |
 
 Each model item carries `repo`, `hash` (v1 infohash), `magnet`, `trackers`, `packs` (one entry
 per pack with its own hash and listings), `seeders`, `leechers`, `checked` (last observation
@@ -247,12 +253,12 @@ Every response also carries freshness fields: `lastFetch` (last successful sourc
 `partial` (a live lookup did not finish), `degraded` (serving saved reports because refresh
 is unavailable), `mirror` (the data came from the backup mirror), `sources`, one entry
 per site with its own `count`, `measured` (rows with counts), `failedScrapes`, `fetchedAt`,
-`attemptedAt` and any partial-batch fields, and the facet lists `licenses` and `quants`
+`attemptedAt`, `latestObservedAt` and any partial-batch fields, and the facet lists `licenses` and `quants`
 that the filter dropdowns are built from. These are the numbers the Sources page shows.
 
 Cache headers: `s-maxage=60, stale-while-revalidate=30` on healthy responses; `no-store`
 whenever `partial` or `degraded` is set. Errors: `400` over-length query, `405` other methods,
-`503` when no catalogue is available at all.
+`413` when an export exceeds the limit, and `503` when no catalogue is available at all.
 
 ### `GET /api/search?q=<name>`
 

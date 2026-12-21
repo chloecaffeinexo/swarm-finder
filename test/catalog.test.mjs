@@ -98,6 +98,9 @@ test('tracker and hash isolation, filtering, null-last sorting and pagination', 
   assert.equal(page.total,52);
   assert.equal(page.swarms,52);
   assert.deepEqual(page.items.map(i=>i.seeders),[51,null]);
+  const all=listing(rows,{all:true,sort:'seeders',dir:'asc'},now);
+  assert.equal(all.items.length,52);
+  assert.deepEqual(all.items.slice(50).map(i=>i.seeders),[51,null]);
   assert.equal(list(rows,'browse',{source:'other'}).length,0);
   const mismatch={...rows[0],magnet:rows[1].magnet};
   assert.equal(list([mismatch],'browse')[0].magnet,null);
@@ -142,8 +145,8 @@ test('source summaries count each site from its own rows', () => {
   const feeds = {
     openface: {
       rows: [
-        {site:'openface', seeders:2},
-        {site:'openface'},
+        {site:'openface', seeders:2,observedAt:now-5000},
+        {site:'openface',observedAt:now-3000},
         {site:'openface', seeders:0, scrapeFailed:true},
       ],
       fetchedAt: now - 1000, attemptedAt: now, partial: false,
@@ -154,6 +157,8 @@ test('source summaries count each site from its own rows', () => {
   assert.equal(openface.count, 3);
   assert.equal(openface.measured, 2);
   assert.equal(openface.failedScrapes, 1);
+  assert.equal(openface.latestObservedAt, now-3000);
+  assert.equal(pirateface.latestObservedAt, null);
   assert.equal(openface.attemptedAt, now);
   assert.equal(openface.partial, false);
   assert.equal(pirateface.count, 1);

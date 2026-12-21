@@ -24,7 +24,7 @@ function minutesAgo(ms) {
   return m<1 ? 'Just now' : m+' min ago';
 }
 const siteOptions = Object.entries(SITE_LABEL).filter(([key])=>key!=='huggingface');
-const columns = {repo:'Model / pack',sizeBytes:'Size',seeders:'Seeders',leechers:'Leechers',trackerCount:'Trackers',checked:'Checked'};
+const columns = {repo:'Model',sizeBytes:'Size',seeders:'Seeders',leechers:'Leechers',trackerCount:'Trackers',checked:'Checked'};
 const sortOptions = {
   '':view==='browse'?'Most viewed (24 h)':'Default order','repo.asc':'Name A–Z','repo.desc':'Name Z–A',
   'seeders.desc':'Most seeders','seeders.asc':'Fewest seeders',
@@ -79,7 +79,7 @@ let query=el('q').value.trim();
 let data,controller;
 function sourceLinks(sites) {
   const names=[...new Set(sites.map(s=>label(s.site)))];
-  return names.length>2 ? count(names.length)+' sources' : names.join(' + ');
+  return names.join(' + ');
 }
 function sourceDetails(s) {
   const info=[s.spec,s.quant,s.fileCount ? count(s.fileCount)+' files' : '',bytes(s.sizeBytes),s.license,s.format].filter(Boolean);
@@ -194,7 +194,11 @@ async function handleRate(btn) {
 let watches;
 try { watches=new Set(JSON.parse(localStorage.getItem('sf-watch')||'[]').filter(x=>typeof x==='string')); }
 catch { watches=new Set(); }
-const saveWatches=()=>{try {localStorage.setItem('sf-watch',JSON.stringify([...watches]));}catch {}};
+let watchedPacks;
+try { watchedPacks=new Set(JSON.parse(localStorage.getItem('sf-watch-packs')||'[]').filter(x=>typeof x==='string' && /^[a-f0-9]{40}$|^[a-f0-9]{64}$/i.test(x)).map(x=>x.toLowerCase())); }
+catch { watchedPacks=new Set(); }
+const saveWatches=()=>{try {localStorage.setItem('sf-watch',JSON.stringify([...watches]));localStorage.setItem('sf-watch-packs',JSON.stringify([...watchedPacks]));}catch {}};
+const isWatched=item=>watches.has(item.repo) || (item.packs||[]).some(p=>p.hash && watchedPacks.has(p.hash.toLowerCase()));
 function watchButton(repo) {
   const on=watches.has(repo);
   return '<button class="watch'+(on?' on':'')+'" data-watch="'+esc(repo)+'" aria-pressed="'+on+
@@ -210,13 +214,14 @@ function syncWatchButtons(repo) {
     b.title=on?'Unwatch':'Watch this model';
   }
   const box=el('watchCount');
-  if (box) box.textContent=watches.size ? watches.size+' watched' : '';
+  if (box) box.textContent=watches.size || watchedPacks.size ? watches.size+' models, '+watchedPacks.size+' torrents watched' : '';
 }
 function exportWatches() {
-  if (!watches.size) return noteRate('Nothing watched yet. Star a model first.');
-  const payload=JSON.stringify({version:1,exported:new Date().toISOString(),watches:[...watches].sort()});
-  navigator.clipboard?.writeText(payload).then(
-    ()=>noteRate('Watchlist copied ('+watches.size+' models).'),
+  if (!watches.size && !watchedPacks.size) return noteRate('Nothing watched yet. Star a model or torrent first.');
+  const payload=JSON.stringify({version:2,exported:new Date().toISOString(),watches:[...watches].sort(),packs:[...watchedPacks].sort()});
+  if (!navigator.clipboard?.writeText) return window.prompt('Copy your watchlist',payload);
+  navigator.clipboard.writeText(payload).then(
+    ()=>noteRate('Watchlist copied ('+watches.size+' models, '+watchedPacks.size+' torrents).'),
     ()=>window.prompt('Copy your watchlist',payload));
 }
 function importWatches() {
@@ -225,16 +230,18 @@ function importWatches() {
   try {
     const parsed=JSON.parse(text);
     const list=Array.isArray(parsed) ? parsed : parsed?.watches;
-    if (!Array.isArray(list) || !list.every(x=>typeof x==='string' && x)) throw 0;
-    const before=watches.size;
+    const packs=Array.isArray(parsed) ? [] : parsed?.packs || [];
+    if (!Array.isArray(list) || !list.every(x=>typeof x==='string' && x) || !Array.isArray(packs) || !packs.every(x=>typeof x==='string' && /^(?:[a-f0-9]{40}|[a-f0-9]{64})$/i.test(x))) throw 0;
+    const before=watches.size+watchedPacks.size;
     for (const repo of list) watches.add(repo);
+    for (const hash of packs) watchedPacks.add(hash.toLowerCase());
     saveWatches(); syncWatchButtons(); render();
-    noteRate('Imported. '+(watches.size-before)+' new of '+list.length+'.');
+    noteRate('Imported. '+(watches.size+watchedPacks.size-before)+' new entries.');
   } catch { noteRate('That is not a watchlist export.'); }
 }
 function clearWatches() {
-  if (!watches.size || !window.confirm('Clear the watchlist saved on this device?')) return;
-  watches.clear(); saveWatches(); syncWatchButtons(); render();
+  if ((!watches.size && !watchedPacks.size) || !window.confirm('Clear the watchlist saved on this device?')) return;
+  watches.clear(); watchedPacks.clear(); saveWatches(); syncWatchButtons(); render();
 }
 el('watchExport').onclick=exportWatches;
 el('watchImport').onclick=importWatches;
@@ -270,19 +277,26 @@ function packDetails(item) {
 function details(item) {
   const packs=item.packs.map((p,i)=>{
     const state=p.current===0 ? 'No seeders' : [1,2].includes(p.current) ? 'At risk' : '';
-    const info=[p.quant,p.spec,p.hash?.slice(0,9),bytes(p.sizeBytes) || 'Size unknown',p.license].filter(Boolean);
+    const unique=values=>[...new Set(values.filter(v=>typeof v==='string' && v.trim()))];
+    const quants=unique([p.quant,...p.sites.map(s=>s.quant)]);
+    const revisions=unique(p.sites.map(s=>s.revision));
+    const formats=unique(p.sites.map(s=>s.format));
+    const info=[quants.length?'Quantisation: '+quants.join(' / ')+(quants.length>1?' (source labels differ)':''):'Quantisation unknown',
+      revisions.length?'Revision: '+revisions.map(r=>r.length>12?r.slice(0,12)+'…':r).join(' / ')+(revisions.length>1?' (source labels differ)':''):'Revision unknown',
+      formats.length?'Format: '+formats.join(' / '):'Format unknown',bytes(p.sizeBytes) || 'Size unknown',
+      p.spec?'File layout standard: '+p.spec:'',p.hash?'Hash: '+p.hash.slice(0,9):'Hash unknown'];
     return `<div class="packblock">
       <details>
-        <summary><strong>Pack ${i+1}</strong> · ${esc(info.join(' · '))}
+        <summary><strong>${esc(info.join(' · '))}</strong>
           <span class="health">${count(p.seeders)} seeders · ${count(p.leechers)} leechers ·
           <span class="${p.stale?'old':''}">${p.stale?'Stale · ':''}${age(p.checked)}</span>
-          <span class="alert">${state}</span> · Sources &amp; hashes</span></summary>
+          <span class="alert">${state}</span> · ${esc(sourceLinks(p.sites))} · Details &amp; hashes</span></summary>
         ${packDetails(p)}
       </details>
-      <div class="rowButtons">${torrentAction(p)}</div>
+      <div class="rowButtons">${p.hash ? '<button type="button" data-watch-pack="'+esc(p.hash)+'" aria-pressed="'+watchedPacks.has(p.hash.toLowerCase())+'">'+(watchedPacks.has(p.hash.toLowerCase())?'Unwatch torrent':'Watch torrent')+'</button>' : ''}${torrentAction(p)}</div>
     </div>`;
   }).join('');
-  return packs+'<div class="rating">Rate this model '+voteCell(item.repo,item.votes)+'</div>';
+  return '<p>A torrent is a specific set of files packaged for sharing. Torrents of the same model can differ in files, size, quantisation or packaging. Different hashes do not always mean different model files. Peers share pieces only within the same torrent.</p>'+packs+'<div class="rating">Rate this model '+voteCell(item.repo,item.votes)+'</div>';
 }
 function torrentAction(item) {
   const {repo,hash,sites,magnet}=item;
@@ -294,11 +308,12 @@ function torrentAction(item) {
 }
 function row(item,i) {
   const {repo,hash,seeders,leechers,sites,source,checked,stale}=item;
-  const info=[item.quant,item.spec,item.license].filter(Boolean);
+  const quants=[...new Set(item.packs.flatMap(p=>[p.quant,...p.sites.map(s=>s.quant)]).filter(Boolean))];
+  const info=[quants.length?'Quantisations: '+quants.join(', '):'Quantisation unknown'];
   const text=seeders===0 ? 'No seeders' : seeders>0 && seeders<3 ? 'At risk' : '';
   return `<tr class="entry">
     <td class="identity"><button class="disclose" aria-expanded="false" aria-controls="pack-${i}" data-i="${i}">${esc(repo)}<span class="sr"> ${esc(hash?.slice(0,9))} details</span></button>
-    <div class="meta">${esc(info.join(' · '))}${info.length?' · ':''}${esc(sourceLinks(sites))}${item.packCount>1?' · <span class="packs">'+count(item.packCount)+' packs</span>':''}</div>
+    <div class="meta">${esc(info.join(' · '))}${info.length?' · ':''}${item.packCount>1?'Sources across torrents: ':''}${esc(sourceLinks(item.packs.flatMap(p=>p.sites)))}${item.packCount>1?' · <span class="packs">'+count(item.packCount)+' torrents</span>':''}</div>
     </td>
     <td><span class="mobile">Size</span>${esc(bytes(item.sizeBytes) || '–')}</td>
     <td class="seeds"><span class="mobile">Seeders</span><strong>${count(seeders)}</strong>${text&&!stale?'<small class="alert">'+text+'</small>':''}</td>
@@ -332,7 +347,7 @@ function renderWorth() {
     linkOrText(pf+r.repo, r.gated ? 'Licence' : 'View on Pirate Face','btn');
   const cells=(r,cellsIn) => '<tr>'+cellsIn.map((cell,i) =>
     '<td'+(i===0?' class="identity"':'')+' data-col="'+esc(cell.col)+'">'+cell.html+'</td>').join('')+'</tr>';
-  const model=r => linkOrText('/?q='+encodeURIComponent(r.repo), r.name || r.repo);
+  const model=r => linkOrText(location.origin+'/?q='+encodeURIComponent(r.repo), r.name || r.repo);
   const tables=[
     {key:'historic',title:'Historic models',sr:'Pirate Face\'s historic shortlist',
       credit:'Shortlist by Pirate Face, read from their Worth rescuing page every cycle.',
@@ -404,7 +419,7 @@ function render() {
   // learns what is watched, so it cannot paginate by watchlist.
   const onlyWatched=!worth && el('watched').checked;
   // Keep original indices for the detail panel and view counter after filtering.
-  const shown=items.map((item,i)=>onlyWatched && !watches.has(item.repo) ? '' : row(item,i)).filter(Boolean);
+  const shown=(items||[]).map((item,i)=>onlyWatched && !isWatched(item) ? '' : row(item,i)).filter(Boolean);
   syncWatchButtons();
   el('status').textContent=worth ? 'Pirate Face\'s picks, mirrored'
     : onlyWatched ? count(shown.length)+' watched on this page · '+count(items.length)+' listed here'
@@ -412,8 +427,8 @@ function render() {
   const active=CONTROLS.filter(id=>id!=='sort' && el(id).value).length;
   el('toggleFilters').textContent='Filters'+(active?' ('+active+')' : '');
   el('toggleTools').textContent=onlyWatched?'Watched only · Export':'Watchlist & export';
-  if (!worth) el('intro').textContent=popular ? 'Ranked by the busiest pack of each model: seeders plus leechers from one recent report per pack. Only complete reports from the last hour qualify.' :
-    risk ? (el('availability').value==='low'?'A pack held at one or two seeders':'No seeder reported on a pack for six hours')+'. Other packs of the same model may still be seeded.' :
+  if (!worth) el('intro').textContent=popular ? 'Ranked by the busiest torrent of each model: seeders plus leechers from one recent report. Only complete reports from the last hour qualify.' :
+    risk ? (el('availability').value==='low'?'A torrent reported one or two seeders':'No seeder reported for a torrent in the last six hours')+'. Other torrents of the same model may still be seeded.' :
     sourcesView ? 'Every torrent site this catalogue reads, with live coverage and last-check times. The catalogue below is what they produce together.' : '';
   const failures=sources.filter(s=>s.failed || s.failedScrapes || (s.site==='opentrackr' && s.partial) || (s.fetchedAt && Date.now()-s.fetchedAt>1800000));
   el('freshness').innerHTML=(Date.now()-lastFetch>1800000?'<strong class="alert">Overdue · </strong>':'')+
@@ -427,9 +442,11 @@ function render() {
   el('sourceList').innerHTML=sources.map(s=>'<div><strong>'+esc(label(s.site))+'</strong><span>'+count(s.count)+' listings · '+count(s.measured)+' with counts</span><span>'+
     (s.site==='mistral'?'Curated links':('Last success '+minutesAgo(s.fetchedAt)))+
     (s.attemptedAt?' · Last attempt '+minutesAgo(s.attemptedAt):'')+
+    (s.latestObservedAt?' · Newest reported observation '+minutesAgo(s.latestObservedAt):' · Observation time unknown')+
     (s.site==='opentrackr'?' · '+count(s.checked)+' of '+count(s.eligible)+' public hashes checked':
       s.partial?' · Partial, '+count(s.checked)+' repos checked this batch':'')+
-    (s.failed || s.failedScrapes?' · Incomplete':'')+'</span></div>').join('');
+    (s.failed || s.failedScrapes?' · Incomplete':'')+
+    (s.fetchedAt && Date.now()-s.fetchedAt>1800000?' · Last success delayed':'')+'</span></div>').join('');
   el('gaps').innerHTML='<details><summary>Other sources</summary>'+data.gaps.map(g=>'<p><strong>'+esc(g.site)+'</strong> '+esc(g.reason)+'</p>').join('')+'</details>';
   if (worth) {renderWorth();return;}
   const head=Object.entries(columns).map(([key,name])=>{
@@ -442,6 +459,10 @@ function render() {
     shown.join('')+'</tbody></table>' : '<p class="empty">'+(onlyWatched ?
     'No watched models on this page. Star a model to watch it.' :
     'No models match. Try a shorter name or reset the filters.')+'</p>';
+  if (!total && !onlyWatched && data.suggestions?.length) {
+    const links=data.suggestions.map(name=>'<button type="button" data-suggestion="'+esc(name)+'">'+esc(name)+'</button>').join(' ');
+    el('out').insertAdjacentHTML('beforeend','<p>Did you mean: '+links+'</p>');
+  }
   for (const p of document.querySelectorAll('.pager')) {
     p.innerHTML=total>50 ? '<button data-step="-1" '+(page===1?'disabled':'')+'>Previous</button><span>'+page+' / '+Math.ceil(total/50)+'</span><button data-step="1" '+(50*page>=total?'disabled':'')+'>Next</button>':'';
   }
@@ -532,19 +553,17 @@ async function downloadExport() {
   const format=el('exportFormat').value;
   const scope=el('exportScope').value;
   noteRate('Preparing export…');
-  let allItems=data?.items||[], partialExport=false, total=data?.total||0;
-  if (scope==='all' && total>50) {
-    const pages=Math.min(400,Math.ceil(total/50));
-    for (let p=2;p<=pages;p++) {
-      try {
-        const res=await fetch('/api/catalog?'+apiParams(p),{signal:AbortSignal.timeout(20000)});
-        if (!res.ok) throw 0;
-        const next=await res.json();
-        allItems=allItems.concat(next.items||[]);
-      } catch {partialExport=true;break;}
-    }
+  let rows=exportRows(data?.items||[]), partialExport=!!data?.partial || !!data?.degraded;
+  if (scope==='all') {
+    try {
+      const params=apiParams(1);params.set('export','1');
+      const res=await fetch('/api/catalog?'+params,{signal:AbortSignal.timeout(20000)});
+      if (!res.ok) throw Error('Export unavailable');
+      const next=await res.json();
+      if (!Array.isArray(next.rows)) throw Error('Invalid export');
+      rows=next.rows;partialExport=!!next.partial;
+    } catch {return noteRate('Export failed. Try again or export this page.');}
   }
-  const rows=exportRows(allItems);
   const stamp=new Date().toISOString().slice(0,16).replace(/[:T]/g,'');
   const suffix=(scope==='all'?'-all':'')+(partialExport?'-partial':'');
   if (format==='csv') {
@@ -558,10 +577,24 @@ async function downloadExport() {
       rowsExported:rows.length, partial:partialExport, rows,
     },null,1));
   }
-  noteRate(partialExport ? 'Export downloaded, marked partial: some pages did not load.'
-    : 'Export downloaded. '+rows.length+' packs.');
+  noteRate(partialExport ? 'Export downloaded, marked partial: some catalogue data was unavailable.'
+    : 'Export downloaded. '+rows.length+' torrents.');
 }
 el('exportDownload').onclick=downloadExport;
+el('copyPageMagnets').onclick=async()=>{
+  const items=(data?.items || []).filter(item=>!el('watched').checked || isWatched(item));
+  const magnets=[...new Set(items.map(item=>item.magnet).filter(m=>typeof m==='string' && m.startsWith('magnet:?')))];
+  const skipped=items.length-magnets.length;
+  if (!magnets.length) return noteRate('No magnets available on this page.');
+  const text=magnets.join('\n');
+  try {
+    if (!navigator.clipboard?.writeText) throw Error('Clipboard unavailable');
+    await navigator.clipboard.writeText(text);
+    noteRate('Copied '+magnets.length+' '+(magnets.length===1?'magnet':'magnets')+'; '+skipped+' unavailable or duplicate.');
+  } catch {
+    window.prompt('Copy '+magnets.length+' '+(magnets.length===1?'magnet':'magnets')+' ('+skipped+' unavailable or duplicate)',text);
+  }
+};
 
 async function load({automatic=false,focus}={}) {
   controller?.abort();
@@ -627,7 +660,17 @@ function trackView(repo) {
 document.addEventListener('click',async e=>{
   const btn=e.target.closest('button');
   if (!btn) return;
-  const {i,copy,ask,sort,step,rate,watch}=btn.dataset;
+  const {i,copy,ask,sort,step,rate,watch,watchPack,suggestion}=btn.dataset;
+  if (suggestion) {query=suggestion;el('q').value=suggestion;page=1;load({focus:'results'});return;}
+  if (watchPack) {
+    const hash=watchPack.toLowerCase();
+    if (watchedPacks.has(hash)) watchedPacks.delete(hash); else watchedPacks.add(hash);
+    saveWatches(); syncWatchButtons();
+    btn.setAttribute('aria-pressed',String(watchedPacks.has(hash)));
+    btn.textContent=watchedPacks.has(hash)?'Unwatch torrent':'Watch torrent';
+    if (el('watched').checked) render();
+    return;
+  }
   if (rate) {handleRate(btn);return;}
   if (watch!=null) {
     if (watches.has(watch)) watches.delete(watch); else watches.add(watch);

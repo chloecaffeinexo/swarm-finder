@@ -4,6 +4,7 @@ import { listing, sourceSummaries } from '../lib/catalog.mjs';
 import { matches, huggingFaceCandidates, pirateFaceSearch, pfConfirm, KNOWN_GAPS } from '../lib/sources.mjs';
 import { tally, voteStore } from '../lib/votes.mjs';
 import { counts24, viewStore } from '../lib/viewcounts.mjs';
+import { suggestions } from '../lib/suggestions.mjs';
 
 async function resolve(rows,q) {
   const candidates = rows.filter(r=>matches(r.repo,q) || matches(r.title,q)).map(r=>r.repo).filter(Boolean);
@@ -37,6 +38,7 @@ export default async function handler(req,res) {
     const worth=feeds.worthsaving || {rows:[]};
     let rows=Object.entries(feeds).filter(([site])=>site!=='worthsaving')
       .flatMap(([,f])=>f.rows);
+    const indexRows=rows;
     let partial=false;
     const votes=await tally(voteStore(process.env.VERCEL ? getCache() : null)).catch(()=>({}));
     const views=await counts24(viewStore(process.env.VERCEL ? getCache() : null)).catch(()=>({}));
@@ -67,11 +69,24 @@ export default async function handler(req,res) {
         })]);
       } catch { partial=true; } finally {clearTimeout(timer);}
     }
-    const result=listing(rows,{...opts,views});
+    const exporting=opts.export==='1';
+    const result=listing(rows,{...opts,views,all:exporting});
+    if (exporting) {
+      if (result.total>20000) return fail(413,'Export is too large. Narrow the filters.');
+      const exported=result.items.flatMap(item=>item.packs.map(p=>({
+        model:item.repo,hash:p.hash||'',quant:p.quant||'',spec:p.spec||'',license:p.license||'',
+        sizeBytes:p.sizeBytes??null,seeders:p.seeders??null,leechers:p.leechers??null,
+        checked:p.checked ? new Date(p.checked).toISOString() : '',stale:!!p.stale,
+        sources:(p.sites||[]).map(s=>s.site).join('|'),
+      })));
+      res.setHeader('Cache-Control','no-store');
+      return res.end(JSON.stringify({rows:exported,partial:partial||!!degraded,lastFetch:lastFetch(feeds)}));
+    }
+    const suggested=q && !result.total ? suggestions(indexRows,q) : [];
     for (const item of result.items) item.votes=votes[item.repo] || null;
     const sources=sourceSummaries(feeds);
     res.setHeader('Cache-Control', partial || degraded ? 'no-store' :
       'public, max-age=0, s-maxage=60, stale-while-revalidate=30');
-    res.end(JSON.stringify({...result,sources,partial,mirror,degraded,lastFetch:lastFetch(feeds),gaps:KNOWN_GAPS}));
+    res.end(JSON.stringify({...result,suggestions:suggested,sources,partial,mirror,degraded,lastFetch:lastFetch(feeds),gaps:KNOWN_GAPS}));
   } catch {return fail(503,'Catalogue temporarily unavailable. Try again shortly.');}
 }
