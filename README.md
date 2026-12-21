@@ -36,9 +36,10 @@ filters, saved order and Watched only for that view, keeping your stars.
 
 ### Compare torrents
 
-Each row shows one model. The size, counts, check time and magnet belong to the
-leading torrent. Browse leads with the best-seeded torrent, Popular with the busiest,
-and At risk with the qualifying torrent. The row names sources across all of a model's torrents.
+Each row shows one model with the leading torrent's size and seeder and leecher counts.
+Browse leads with the best-seeded torrent, Popular with the busiest, and At risk with
+the qualifying torrent. Stale counts are marked. Open the model to see its sources and
+the individual torrents.
 
 Open a model to compare quantisations, revisions, formats, sizes, short hashes, availability
 and check times. Unknown means the source did not supply the detail. Each torrent has its
@@ -68,7 +69,7 @@ shows as unknown rather than in kilobytes.
 
 ### Watchlist and downloads
 
-Star a model, or open it and select **Watch torrent** to save a particular hash in this
+Open a model and select its star, or select **Watch torrent** to save a particular hash in this
 browser on this domain. Open **Watchlist & export** and choose **Watched only** to show
 models or torrents saved on the current results page.
 **Export list** and **Import list** move your watchlist between browsers or domains.

@@ -24,7 +24,7 @@ function minutesAgo(ms) {
   return m<1 ? 'Just now' : m+' min ago';
 }
 const siteOptions = Object.entries(SITE_LABEL).filter(([key])=>key!=='huggingface');
-const columns = {repo:'Model',sizeBytes:'Size',seeders:'Seeders',leechers:'Leechers',trackerCount:'Trackers',checked:'Checked'};
+const columns = {repo:'Model',sizeBytes:'Size',seeders:'Seeders',leechers:'Leechers'};
 const sortOptions = {
   '':view==='browse'?'Most viewed (24 h)':'Default order','repo.asc':'Name A–Z','repo.desc':'Name Z–A',
   'seeders.desc':'Most seeders','seeders.asc':'Fewest seeders',
@@ -281,10 +281,10 @@ function details(item) {
     const quants=unique([p.quant,...p.sites.map(s=>s.quant)]);
     const revisions=unique(p.sites.map(s=>s.revision));
     const formats=unique(p.sites.map(s=>s.format));
-    const info=[quants.length?'Quantisation: '+quants.join(' / ')+(quants.length>1?' (source labels differ)':''):'Quantisation unknown',
-      revisions.length?'Revision: '+revisions.map(r=>r.length>12?r.slice(0,12)+'…':r).join(' / ')+(revisions.length>1?' (source labels differ)':''):'Revision unknown',
-      formats.length?'Format: '+formats.join(' / '):'Format unknown',bytes(p.sizeBytes) || 'Size unknown',
-      p.spec?'File layout standard: '+p.spec:'',p.hash?'Hash: '+p.hash.slice(0,9):'Hash unknown'];
+    const info=[quants.length?quants.join(' / ')+(quants.length>1?' (source labels differ)':''):'Quantisation unknown',
+      formats.join(' / '),bytes(p.sizeBytes) || 'Size unknown',
+      revisions.length?'Revision '+revisions.map(r=>r.length>12?r.slice(0,12)+'…':r).join(' / ')+(revisions.length>1?' (source labels differ)':''):'',
+      p.hash?'Hash '+p.hash.slice(0,9):''].filter(Boolean);
     return `<div class="packblock">
       <details>
         <summary><strong>${esc(info.join(' · '))}</strong>
@@ -296,7 +296,9 @@ function details(item) {
       <div class="rowButtons">${p.hash ? '<button type="button" data-watch-pack="'+esc(p.hash)+'" aria-pressed="'+watchedPacks.has(p.hash.toLowerCase())+'">'+(watchedPacks.has(p.hash.toLowerCase())?'Unwatch torrent':'Watch torrent')+'</button>' : ''}${torrentAction(p)}</div>
     </div>`;
   }).join('');
-  return '<p>A torrent is a specific set of files packaged for sharing. Torrents of the same model can differ in files, size, quantisation or packaging. Different hashes do not always mean different model files. Peers share pieces only within the same torrent.</p>'+packs+'<div class="rating">Rate this model '+voteCell(item.repo,item.votes)+'</div>';
+  const sources=sourceLinks(item.packs.flatMap(p=>p.sites));
+  return '<div class="detail-heading"><span>Sources: '+esc(sources || 'Unknown')+'</span><span>'+watchButton(item.repo)+' Watch model</span></div>'+
+    '<p class="detail-note">Choose a torrent below to compare sources and file details. Different hashes may contain the same model files.</p>'+packs+'<div class="rating">Rate this model '+voteCell(item.repo,item.votes)+'</div>';
 }
 function torrentAction(item) {
   const {repo,hash,sites,magnet}=item;
@@ -307,22 +309,17 @@ function torrentAction(item) {
     linkOrText(target.torrentUrl || target.url,target.torrentUrl?'.torrent':target.gated?'Licence':target.site==='libreagi'?'Members only':target.site==='huggingface'?'Files':'View source','btn');
 }
 function row(item,i) {
-  const {repo,hash,seeders,leechers,sites,source,checked,stale}=item;
-  const quants=[...new Set(item.packs.flatMap(p=>[p.quant,...p.sites.map(s=>s.quant)]).filter(Boolean))];
-  const info=[quants.length?'Quantisations: '+quants.join(', '):'Quantisation unknown'];
+  const {repo,hash,seeders,leechers,checked,stale}=item;
   const text=seeders===0 ? 'No seeders' : seeders>0 && seeders<3 ? 'At risk' : '';
   return `<tr class="entry">
     <td class="identity"><button class="disclose" aria-expanded="false" aria-controls="pack-${i}" data-i="${i}">${esc(repo)}<span class="sr"> ${esc(hash?.slice(0,9))} details</span></button>
-    <div class="meta">${esc(info.join(' · '))}${info.length?' · ':''}${item.packCount>1?'Sources across torrents: ':''}${esc(sourceLinks(item.packs.flatMap(p=>p.sites)))}${item.packCount>1?' · <span class="packs">'+count(item.packCount)+' torrents</span>':''}</div>
+    ${item.packCount>1?'<span class="variant-count">'+count(item.packCount)+' torrents</span>':''}
     </td>
     <td><span class="mobile">Size</span>${esc(bytes(item.sizeBytes) || '–')}</td>
-    <td class="seeds"><span class="mobile">Seeders</span><strong>${count(seeders)}</strong>${text&&!stale?'<small class="alert">'+text+'</small>':''}</td>
+    <td class="seeds"><span class="mobile">Seeders</span><strong>${count(seeders)}</strong>${stale?'<small class="old" title="'+esc(checked?'Last checked '+exact(checked):'Check time unknown')+'">Stale</small>':text?'<small class="alert">'+text+'</small>':''}</td>
     <td class="leeches"><span class="mobile">Leechers</span>${count(leechers)}</td>
-    <td><span class="mobile">Trackers</span>${count(item.trackerCount)}</td>
-    <td class="checked"><span class="mobile">Checked</span><span class="${stale?'old':''}">${stale && checked?'Stale · ':''}${age(checked)}</span>
-      <small>${esc(label(source))}</small></td>
-    <td class="action"><div class="rowButtons">${watchButton(repo)}${torrentAction(item)}</div></td></tr>
-    <tr class="expanded" id="pack-${i}" hidden><td colspan="7"></td></tr>`;
+    </tr>
+    <tr class="expanded" id="pack-${i}" hidden><td colspan="4"></td></tr>`;
 }
 const narrow=matchMedia('(max-width:680px)');
 function sizeControls() {
@@ -429,7 +426,7 @@ function render() {
   el('toggleTools').textContent=onlyWatched?'Watched only · Export':'Watchlist & export';
   if (!worth) el('intro').textContent=popular ? 'Ranked by the busiest torrent of each model: seeders plus leechers from one recent report. Only complete reports from the last hour qualify.' :
     risk ? (el('availability').value==='low'?'A torrent reported one or two seeders':'No seeder reported for a torrent in the last six hours')+'. Other torrents of the same model may still be seeded.' :
-    sourcesView ? 'Every torrent site this catalogue reads, with live coverage and last-check times. The catalogue below is what they produce together.' : '';
+    sourcesView ? 'Every torrent site this catalogue reads, with live coverage and last-check times. The catalogue below is what they produce together.' : 'Size and counts belong to the leading torrent. Open a model to compare its torrents.';
   const failures=sources.filter(s=>s.failed || s.failedScrapes || (s.site==='opentrackr' && s.partial) || (s.fetchedAt && Date.now()-s.fetchedAt>1800000));
   el('freshness').innerHTML=(Date.now()-lastFetch>1800000?'<strong class="alert">Overdue · </strong>':'')+
     'Last successful fetch <time datetime="'+new Date(lastFetch).toISOString()+'">'+minutesAgo(lastFetch)+'</time>'+(mirror?' · Backup mirror':'');
@@ -455,7 +452,7 @@ function render() {
     return '<th scope="col"'+(selected?' aria-sort="'+direction+'"':'')+'><button data-sort="'+key+'">'+name+
       '<span aria-hidden="true">'+(selected?(dir==='asc'?' ↑':' ↓'):' ↕')+'</span></button></th>';
   }).join('');
-  el('out').innerHTML=total && shown.length ? '<table><caption class="sr">Model torrents. Choose a heading to sort. A dash means unknown.</caption><thead><tr>'+head+'<th scope="col">Get torrent</th></tr></thead><tbody>'+
+  el('out').innerHTML=total && shown.length ? '<table><caption class="sr">Models. Choose a model to see its torrents. Size and counts belong to the leading torrent. A dash means unknown.</caption><thead><tr>'+head+'</tr></thead><tbody>'+
     shown.join('')+'</tbody></table>' : '<p class="empty">'+(onlyWatched ?
     'No watched models on this page. Star a model to watch it.' :
     'No models match. Try a shorter name or reset the filters.')+'</p>';

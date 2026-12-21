@@ -2,6 +2,13 @@
 
 Keep only the ten most recent entries. Move older entries to Backups/CHANGELOG-archive.md.
 
+## 21 December 2026 · A simpler model list (v0.7.5)
+
+Show one compact row per model with its leading torrent's size and seeder and
+leecher counts. Open a model to compare available quantisations and torrents,
+see their sources and access magnets and watch controls. Preserve stale markers,
+filters and source details while moving secondary information out of the list.
+
 ## 21 December 2026 · Clearer sources and torrent details (v0.7.4)
 
 Model rows name sources across all torrents, including Pirate Face when its listing is
@@ -131,28 +138,4 @@ Added a 15-minute Vercel Schedule, compressed catalogue cache and hourly GitHub 
 The site shows successful fetches, delayed checks and stale observations. Unknown counts
 stay separate from zero. Added phone layouts, keyboard controls, pausable updates and
 catalogue regression tests. Updated the README and sitemap.
-
-## 2026-12-18 — Honest numbers, both Pirate Face packs, and hardening (v0.3.1)
-
-Seeder reports are no longer added together. The NemoChonk card had shown 180 + 221 + 223 = 624
-for one shared swarm, counting the same peers three times; every report now stays labelled with
-its source, and a swarm's figure is the highest single-source report, so a duplicate mirror can
-no longer beat a genuinely stronger swarm. Pirate Face's hidden v1.1 packs surface as their own
-rows: the API serves the legacy v1.0 torrent by default while holding the v1.1 pack, so a repo now
-shows both (Qwen3-0.6B: v1.0 with 13 seeders, v1.1 with 1, separate swarms). NostrFace keeps
-every distinct pack instead of one row per model, which restores the cross-site matches the old
-collapse discarded (Inkling-2-Mini shows all three packs again), and the 26 rows whose infohash
-field held a git revision are dropped instead of rendering as dead zero-seeder swarms. Matching
-respects generations and whole quant tokens: "qwen 3" no longer returns Qwen4, and "Q4_K_M" no
-longer matches Q4_K_S.
-
-Hardening: bdecode bounds both loops and caps depth at 32, so a malformed or hostile .torrent
-cannot hang the function; Pirate Face requests are spaced, counted and capped (19 outbounds for a
-full search against 85 before), and the confirmation fan-out stops at 16 repos ranked by
-relevance, with the request-to-list button shown only after a definitive Pirate Face answer,
-never on a timeout. The public search path no longer accepts licence terms or sends any keyed
-request, so the PIRATEFACE_API_KEY variable is simply unused. Metainfo and scrape fan-outs run
-with bounded concurrency, and every catalogue-sourced URL passes an http/https scheme check
-before it can become a link. The API response now carries meta.piratefaceRequests, the counted
-outbound cost of the query.
 

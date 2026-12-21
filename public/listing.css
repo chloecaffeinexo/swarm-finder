@@ -55,7 +55,7 @@ th[aria-sort],.seeds strong,.highlight { color:var(--gold) }
 th:first-child,td:first-child { text-align:left }
 .pick th:first-child { width:49% }
 .action { width:1% }
-.entry td { padding-block:.5rem }
+.entry td { padding-block:.42rem }
 td { border-bottom:1px solid var(--line); white-space:nowrap }
 tr.entry:hover,tr.entry:focus-within,.selected { background:var(--dither) }
 td:first-child,.expanded td { white-space:normal; overflow-wrap:anywhere }
@@ -95,6 +95,10 @@ td small { display:block; color:var(--muted); font-size:.7rem }
 .copy { border-color:var(--gold); color:var(--gold); background:var(--paper); min-height:40px }
 .copy:hover { background:var(--card) }
 .expanded td { text-align:left; background:var(--card); padding:1rem 1.5rem; font: .92rem/1.6 Inter,system-ui,sans-serif }
+.detail-note { margin:.1rem 0 .8rem; color:var(--muted); font-size:.85rem }
+.detail-heading { display:flex; align-items:center; justify-content:space-between; gap:.5rem 1rem; flex-wrap:wrap; font-size:.85rem }
+.detail-heading > span:last-child { display:flex; align-items:center; gap:.25rem; color:var(--muted) }
+.variant-count { display:inline-block; margin-left:.6rem; color:var(--muted); font: .72rem var(--mono); white-space:nowrap }
 .packblock { position:relative; border-bottom:1px solid var(--line) }
 .packblock details { border:0; padding:0 }
 .packblock > details > summary { padding-right:15rem }
@@ -216,4 +220,18 @@ html.home form { margin-top:.55rem }
   .entry td { align-self:start; font-size:.85rem }
   .entry .seeds,.entry .leeches { font-size:1rem }
   .fresh { margin-top:.7rem }
+}
+
+/* One compact model per row, with torrent actions inside the expanded details. */
+@media(max-width:940px) {
+  tr.entry { grid-template-columns:minmax(0,1fr) auto auto auto; gap:.35rem .65rem; align-items:start }
+  .identity { grid-column:auto }
+  .entry .mobile { font-size:.65rem; line-height:1.2 }
+  .entry td small { white-space:nowrap }
+  .variant-count { margin-left:1.25rem }
+}
+@media(max-width:680px) {
+  tr.entry { grid-template-columns:minmax(0,1fr) auto auto auto; gap:.3rem .4rem }
+  .entry td { font-size:.78rem }
+  .disclose { font-size:.85rem }
 }
