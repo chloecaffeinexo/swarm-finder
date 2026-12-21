@@ -36,7 +36,7 @@ export default async function handler(req,res) {
   try {
     const {feeds,mirror,degraded}=await snapshot();
     const worth=feeds.worthsaving || {rows:[]};
-    let rows=Object.entries(feeds).filter(([site])=>site!=='worthsaving')
+    let rows=Object.entries(feeds).filter(([site])=>site!=='worthsaving'&&site!=='hfmeta')
       .flatMap(([,f])=>f.rows);
     const indexRows=rows;
     let partial=false;

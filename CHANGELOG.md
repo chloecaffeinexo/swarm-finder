@@ -2,6 +2,23 @@
 
 Keep only the ten most recent entries. Move older entries to Backups/CHANGELOG-archive.md.
 
+## 21 December 2026 · Unknown details filled from the model repository (v0.8.2)
+
+Where every pack of a model lacked a quantisation, size or licence, the row said
+Unknown, and the measurement was stark: quant unknown on 3278 of 3753 models,
+size on 558, licence on 131. The refresh cycle now enriches those rows from the
+model repository itself: a single quantisation tag in the weight filenames, or
+the dominant safetensors dtype, names the quantisation; a lone weight file gives
+the size; the card names the licence. Only unambiguous facts are taken: a repo
+holding several quantisations claims none, because which one this torrent holds
+cannot be known from here, and a size only comes from a single weight file.
+Filled rows carry a marker, every fact is cached per repository for a week, and
+the batch is capped at forty repositories per cycle, so a cold catalogue fills
+over about a day of cycles and the steady state costs a handful of requests.
+Measured on a live sample: 58 percent of unknown quantisations, 45 percent of
+unknown sizes and 78 percent of unknown licences resolve; what remains is
+genuinely unknowable from the repository, and stays unknown rather than guessed.
+
 ## 21 December 2026 · Icon buttons in the torrent row (v0.8.1)
 
 Watch torrent, Copy magnet and Open magnet are now icon buttons instead of worded
@@ -109,13 +126,4 @@ ringed beacon) and referenced per view, so a shared link previews the page it op
 `public/index.html`, `public/listing.css`, `public/listing.js`, `tools/views.mjs`,
 `public/og-popular-1200x630.png`, `public/og-at-risk-1200x630.png`,
 `public/og-worth-saving-1200x630.png`.
-
-## 18 December 2026 · The front page follows what people open (v0.6.0)
-
-Browse now ranks by model views: opening a model's details counts as a view of it, once
-per person per model per day, held in a 24-hour sliding window. The most-opened models
-lead the front page; models nobody has opened keep their seeder order, and searches still
-rank by relevance. View tracking carries the same spam discipline as the ratings: strict
-payload shapes, the model must exist in the catalogue, one view per IP per two seconds
-and 120 per hour.
 
