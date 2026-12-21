@@ -17,6 +17,12 @@ Also live at <a href="https://swarm-finder.vercel.app">swarm-finder.vercel.app</
 
 [Browse torrents](https://swarm.qcai.uk/) · [Popular models](https://swarm.qcai.uk/popular) · [At risk](https://swarm.qcai.uk/at-risk) · [Worth saving](https://swarm.qcai.uk/worth-saving) · [Sources](https://swarm.qcai.uk/sources) · [Daily dump torrent](#daily-dump-torrent)
 
+## Free to use
+
+Swarm Finder is free and always will be, with no login, paywall or premium tier.
+There are no paid features. Voluntary donations are the only funding option. Monero (XMR)
+donations can be sent to `4AEbY2KQJKgb4WftVhDSMi8wzpX5c1vSjfpdGBsqqbzpZEwL8bJW3bnBXrc2SVLBMABjJ5ut3UAs3HnLdFeDLcuoHqoFhXX`.
+
 ## Find a torrent
 
 Search by model name, repository (for example `Qwen/Qwen3-0.6B`), quantisation in

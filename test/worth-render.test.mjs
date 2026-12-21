@@ -14,3 +14,21 @@ test('Worth saving renders when its response has sections instead of items',()=>
   vm.createContext(ctx);vm.runInContext(render+';render();',ctx);
   assert.equal(ctx.rendered,true);
 });
+
+test('Worth saving links every model to its page and marks the model cell in every table',()=>{
+  const js=readFileSync(new URL('../public/listing.js',import.meta.url),'utf8');
+  const start=js.indexOf('function renderWorth()');
+  const render=js.slice(start,js.indexOf('// Licence and quant options',start));
+  const out={innerHTML:''};
+  const row={repo:'owner/model',name:'Model <test>',rank:1,magnet:'magnet:?xt=example'};
+  const ctx={
+    data:{sections:{historic:[row],ranking:[row],needs:[row]},meta:{fetchedAt:1}},
+    el:()=>out,esc:s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;'),
+    count:()=> '1',bytes:()=>null,minutesAgo:()=> 'Just now',
+    copyButton:()=>'<button>Copy</button>',openButton:()=>'<a>Open</a>',voteCell:()=>'',linkOrText:()=> ''
+  };
+  vm.runInNewContext(render+';renderWorth();',ctx);
+  assert.equal((out.innerHTML.match(/class="identity" data-col="Model"/g)||[]).length,3);
+  assert.equal((out.innerHTML.match(/href="\/model\/owner%2Fmodel"/g)||[]).length,3);
+  assert.equal((out.innerHTML.match(/Model &lt;test&gt;/g)||[]).length,3);
+});

@@ -127,17 +127,17 @@ try { if (location.pathname.replace(/\/+$/, '') === '') document.documentElement
     <span id="warning" role="alert"></span>
     <button id="refresh">Refresh</button>
   </div>
+  <div class="heading">
+    <h2 id="results" tabindex="-1">Results</h2>
+    <span id="status" role="status"></span>
+  </div>
+  <p id="intro"></p>
   <details id="sources">
     <summary>Source coverage and last checks</summary>
     <div id="sourceList"></div>
     <p>Checks target every 15 minutes. Each site updates at its own pace. A fetch can return an older tracker report. Pirate Face is sampled in batches and checked directly on Browse searches. The opentrackr filter requires a recent response for an independently listed public hash. Pirate Face + opentrackr requires both for that exact hash. A tracker report confirms activity, not file authenticity. Official magnets are curated. LibreAGI only publishes metadata here.</p>
     <div id="gaps"></div>
   </details>
-  <div class="heading">
-    <h2 id="results" tabindex="-1">Results</h2>
-    <span id="status" role="status"></span>
-  </div>
-  <p id="intro"></p>
   <div class="controls" id="controls">
     <label class="sort">Sort by<select id="sort"></select></label>
     <button id="toggleFilters" aria-controls="filters" aria-expanded="false">Filters</button>
@@ -172,6 +172,14 @@ try { if (location.pathname.replace(/\/+$/, '') === '') document.documentElement
   <div id="out"></div>
   <div class="pager bottom"></div>
   <footer>
+    <section class="support" aria-labelledby="supportTitle">
+      <h2 id="supportTitle">Free to use</h2>
+      <p>Swarm Finder is free and always will be. No login, no paywall, no paid features and no premium tier. Donations are the only way we accept money. You can optionally donate Monero (XMR).</p>
+      <div class="donation">
+        <code>4AEbY2KQJKgb4WftVhDSMi8wzpX5c1vSjfpdGBsqqbzpZEwL8bJW3bnBXrc2SVLBMABjJ5ut3UAs3HnLdFeDLcuoHqoFhXX</code>
+        <button type="button" class="copy" data-copy="4AEbY2KQJKgb4WftVhDSMi8wzpX5c1vSjfpdGBsqqbzpZEwL8bJW3bnBXrc2SVLBMABjJ5ut3UAs3HnLdFeDLcuoHqoFhXX">Copy Monero address</button>
+      </div>
+    </section>
     <h2>Help &amp; FAQs</h2>
     <div class="faq">
       <details>
@@ -231,7 +239,7 @@ try { if (location.pathname.replace(/\/+$/, '') === '') document.documentElement
       </details>
     </div>
     <p class="credit">
-      <a href="https://github.com/chloecaffeinexo/swarm-finder/releases/tag/v0.8.5">What changed in v0.8.5</a> &middot;
+      <a href="https://github.com/chloecaffeinexo/swarm-finder/releases/tag/v0.8.6">What changed in v0.8.6</a> &middot;
       Built by Chloe. &middot; <a href="https://dev.qcai.uk" rel="noopener">dev.qcai.uk</a>
       &middot; <a href="https://github.com/chloecaffeinexo/swarm-finder" rel="noopener">Source on GitHub</a>
       <span class="titles">Developer &middot; Accessibility Advocate &middot; Sovereign Apostle</span>

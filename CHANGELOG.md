@@ -2,6 +2,12 @@
 
 Keep only the ten most recent entries. Move older entries to Backups/CHANGELOG-archive.md.
 
+## 21 December 2026 · Consistent page layouts and optional donations (v0.8.6)
+
+Align page headings and responsive Worth saving tables with the catalogue.
+Restore model links and size torrent icons consistently. Add a site-wide notice
+that Swarm Finder will always be free, with voluntary Monero donations only.
+
 ## 21 December 2026 · README caught up with the releases (v0.8.5)
 
 No behaviour changes. The README now describes the icon buttons and their
@@ -96,12 +102,4 @@ on a different torrent. Expanded details show quantisation, revision, format and
 where known instead of numbered packs. Add typo suggestions, torrent-specific watches,
 page magnet copying, clearer source observation times and consistent all-results exports.
 Fix Worth saving rendering and its model links. Atom feeds remain in development.
-
-## 20 December 2026 · Publish the daily catalogue over HTTPS (v0.7.3)
-
-The daily dump uses an HTTPS data origin. The site verifies a signed release
-manifest, displays the actual dump date and links to its matching torrent.
-The last published dump keeps its date when a new build is delayed.
-`/api/dump` keeps its plain-text response and adds headers for the date and
-matching torrent.
 

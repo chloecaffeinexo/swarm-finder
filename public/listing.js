@@ -68,6 +68,7 @@ if (view==='model') {
   // The server page already names the model in the heading and title; the
   // catalogue controls do not apply to one model's page.
   el('controls').hidden=true;
+  el('f').hidden=true;
 } else {
   el('results').textContent=view==='browse'?'Results':titles[view];
   document.title=titles[view]+' | Swarm Finder';
@@ -367,9 +368,11 @@ function renderWorth() {
   const pf='https://pirateface.co/';
   const getTorrent=r => r.magnet ? copyButton(r.magnet,'Copy magnet',r.repo,true)+openButton(r.magnet,r.repo,true) :
     linkOrText(pf+r.repo, r.gated ? 'Licence' : 'View on Pirate Face','btn');
-  const cells=(r,cellsIn) => '<tr>'+cellsIn.map((cell,i) =>
-    '<td'+(i===0?' class="identity"':'')+' data-col="'+esc(cell.col)+'">'+cell.html+'</td>').join('')+'</tr>';
-  const model=r => linkOrText('/model/'+encodeURIComponent(r.repo), r.name || r.repo);
+  const cells=(r,cellsIn) => '<tr>'+cellsIn.map(cell =>
+    '<td'+(cell.col==='Model'?' class="identity"':'')+' data-col="'+esc(cell.col)+'">'+cell.html+'</td>').join('')+'</tr>';
+  // These links are built locally from an encoded repository name. Remote URLs
+  // still go through safeHref.
+  const model=r => '<a class="disclose" href="/model/'+encodeURIComponent(r.repo)+'">'+esc(r.name || r.repo)+'</a>';
   const tables=[
     {key:'historic',title:'Historic models',sr:'Pirate Face\'s historic shortlist',
       credit:'Shortlist by Pirate Face, read from their Worth rescuing page every cycle.',
@@ -408,7 +411,7 @@ function renderWorth() {
     return '<section class="pick"><h2>'+esc(t.title)+'</h2><p class="credit">'+esc(t.credit)+
       ' Mirrored '+minutesAgo(meta.fetchedAt)+'.</p>'+
       (rows.length ? '<table><caption class="sr">'+esc(t.sr)+'. A dash means unknown.</caption><thead><tr>'+
-        t.head.map((h,i)=>'<th scope="col"'+(i===0?' class="left"':'')+'>'+esc(h)+'</th>').join('')+
+        t.head.map(h=>'<th scope="col" data-col="'+esc(h)+'">'+esc(h)+'</th>').join('')+
         '</tr></thead><tbody>'+rows.map(t.row).join('')+'</tbody></table>'
         : '<p class="empty">Nothing in this section right now.</p>')+'</section>';
   }).join('')+
@@ -733,9 +736,14 @@ document.addEventListener('click',async e=>{
       if (!ok) {window.prompt('Copy this text',copy);return;}
     }
     const old=btn.textContent;
-    btn.textContent='Copied';
-    el('copyStatus').textContent=old.replace(/^Copy /,'')+' copied';
-    setTimeout(()=>{btn.textContent=old;el('copyStatus').textContent='';},1600);
+    const icon=btn.classList.contains('icon');
+    if (icon) btn.classList.add('copied');
+    else btn.textContent='Copied';
+    el('copyStatus').textContent=icon ? 'Magnet copied.' : old.replace(/^Copy /,'')+' copied';
+    setTimeout(()=>{
+      if (icon) btn.classList.remove('copied'); else btn.textContent=old;
+      el('copyStatus').textContent='';
+    },1600);
   }
   if (step) {page+=Number(step); load({focus:'results'});}
   if (sort) {
