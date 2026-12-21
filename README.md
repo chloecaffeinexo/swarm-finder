@@ -42,36 +42,42 @@ the qualifying torrent. Stale counts are marked. Every model name links to its o
 like `swarm.qcai.uk/model/org/model`, which shows its sources and the individual torrents.
 
 A model page compares quantisations, revisions, formats, sizes, short hashes, availability
-and check times. Unknown means the source did not supply the detail. Each torrent has its
-own actions. Expand one for source reports, file counts, licence, full hashes and tracker
-details where available. Different hashes do not necessarily mean different model files,
-but peers sharing different torrents do not share pieces. Listings without a verified hash
-stay separate. Searches with no results can suggest nearby model names; hashes are never
-fuzzy matched.
+and check times. Unknown means neither the site's sources nor the model repository supplied
+the detail: where a model's every pack lacks a quantisation, size or licence and the
+repository states it unambiguously, the refresh cycle fills it from the repository itself,
+and the row keeps an enrichment marker. A repository holding several quantisations claims
+none, because which one a given torrent holds cannot be known from here. Each torrent has
+its own actions. Expand one for source reports, file counts, licence, full hashes and
+tracker details where available. Different hashes do not necessarily mean different model
+files, but peers sharing different torrents do not share pieces. Listings without a
+verified hash stay separate. Searches with no results can suggest nearby model names;
+hashes are never fuzzy matched.
 
-**Copy magnet** combines matching listings' trackers and webseeds. **Open magnet** hands the
-same link straight to the torrent app your browser is configured to use. **Copy client text**
-includes the magnet and tracker list. Private and licence-gated listings link to the source.
-The app never accepts terms for you. A request button opens a draft on X when Pirate Face
-has confirmed that the repository has no listing.
+Each torrent row carries three icon buttons with labels for screen readers and tooltips on
+hover: a bell that watches the torrent and fills when watched, twin squares that
+**copy the magnet** (combining matching listings' trackers and webseeds), and an arrow
+leaving a box that hands the **open magnet** straight to the torrent app your browser is
+configured to use. **Copy client text** includes the magnet and tracker list. Private and
+licence-gated listings link to the source. The app never accepts terms for you. A request
+button opens a draft on X when Pirate Face has confirmed that the repository has no listing.
 
 Each source named on a model page links to that listing on the source's own site where
 the site has one: Pirate Face and Hugging Face by repository, NostrFace by infohash,
 AI Seedbank and Atomic Chat by listing, drforbin.ai through its browse search. OpenFace,
 Model Registry and LibreAGI publish no per-listing page, so those names link to the site.
 
-Open a model's page to vote under **Rate this model**. Worth saving shows votes inline. One rating per model per
-person, a ten-second wait between rating different models, and server-side rate and spam
-checks; the counts are anonymous and no account is needed.
+Open a model's page to vote under **Rate this model**. Worth saving shows votes inline. One
+rating per model per address per day, a ten-second wait between rating different models, and
+server-side rate and spam checks; the counts are anonymous and no account is needed.
 
 A pack reported smaller than 1 MiB is a stub or junk listing, not a model size, so it
 shows as unknown rather than in kilobytes.
 
 ### Watchlist and downloads
 
-Open a model's page and select its star, or select **Watch torrent** to save a particular hash in this
-browser on this domain. Open **Watchlist & export** and choose **Watched only** to show
-models or torrents saved on the current results page.
+Open a model's page and select its star, or select the bell button to watch a particular
+hash in this browser on this domain. Open **Watchlist & export** and choose **Watched only**
+to show models or torrents saved on the current results page.
 **Export list** and **Import list** move your watchlist between browsers or domains.
 
 **Download** exports catalogue results as JSON or spreadsheet-safe CSV, one row per
@@ -98,7 +104,11 @@ Every torrent site Swarm Finder reads has its own page: [Sources](https://swarm.
 opens with each site's listing count, how many listings carry live counts, when the site was
 last read successfully and when it was last attempted, plus the notes on how each feed is
 treated — the same coverage panel every page carries, already open, with its own search
-listing and social card.
+listing and social card. Each site also shows whether it answered the refresh cycle's ping
+and when it last did: a gold dot with the age of its last answer while it is up, a red one
+with that age while it is down. Any HTTP response counts as answering, whatever status it
+carries; only a timeout or a network failure is a miss. The UDP tracker has no HTTP ping,
+so its state comes from the cycle's own scrape.
 
 ## Own tracker
 
@@ -156,7 +166,7 @@ for example on Pirate Face and Model Registry, the original fetch time is used.
 | [OpenFace](https://openface.co/) | Model entries in the compact snapshot, packing details, counts and tracker check times |
 | [NostrFace](https://nostrface.co/) | Model archives, including distinct packs, tracker time, quantisation and completions where supplied |
 | [AI Seedbank](https://aiseedbank.org/models) | Public listings joined by hash to published counts and per-tracker results |
-| [Pirate Face](https://pirateface.co/) | Rotating anonymous sample of up to 16 repositories a run, plus bounded Browse lookups. Both advertised packs appear when their hashes can be resolved |
+| [Pirate Face](https://pirateface.co/) | Rotating anonymous sample of up to 8 repositories a run, plus bounded Browse lookups. Both advertised packs appear when their hashes can be resolved |
 | [drforbin.ai](https://drforbin.ai/) | Listed magnets and an opentrackr scrape for each hash. Only that tracker's view |
 | [Model Registry](https://modelregistry.io/) | Published seeds and peers, plus a bounded batch of torrent files for hash verification. Peers are not assumed to be leechers |
 | [LibreAGI](https://libreagi.com/) | Metadata for members-only torrents. No private tracker checks |
@@ -184,7 +194,10 @@ The private Vercel Schedule emitted by `tools/build.mjs` targets every 15 minute
 2,976 runs before manual invocations, out of 5,000 shared team runs. This uses Schedules beta.
 A conventional Hobby cron job cannot run that frequently.
 
-`endpoints/refresh.js` runs the source adapters in `lib/import.mjs`. A failed, empty or sharply
+`endpoints/refresh.js` runs the source adapters in `lib/import.mjs`. Each cycle also
+enriches unknown quantisation, size and licence details from the model repository, capped
+at forty repositories per cycle and cached per repository for a week, and pings each
+source site once for the Sources page indicators. A failed, empty or sharply
 truncated import retains its last good rows. Compressed torrent details are split into
 content-addressed chunks. The changing reports reference those chunks in a manifest written
 last. The estimated write budget is capped at 4,800 units per UTC day. [Runtime Cache
@@ -254,8 +267,11 @@ Every response also carries freshness fields: `lastFetch` (last successful sourc
 `partial` (a live lookup did not finish), `degraded` (serving saved reports because refresh
 is unavailable), `mirror` (the data came from the backup mirror), `sources`, one entry
 per site with its own `count`, `measured` (rows with counts), `failedScrapes`, `fetchedAt`,
-`attemptedAt`, `latestObservedAt` and any partial-batch fields, and the facet lists `licenses` and `quants`
-that the filter dropdowns are built from. These are the numbers the Sources page shows.
+`attemptedAt`, `latestObservedAt` and any partial-batch fields, `pings`, one entry per
+source site with its current answer (`ok`), the time of the cycle's ping (`at`), the most
+recent answer (`lastOk`), the most recent miss (`lastFail`) and the consecutive miss count,
+and the facet lists `licenses` and `quants` that the filter dropdowns are built from. These
+are the numbers the Sources page shows.
 
 Cache headers: `s-maxage=60, stale-while-revalidate=30` on healthy responses; `no-store`
 whenever `partial` or `degraded` is set. Errors: `400` over-length query, `405` other methods,

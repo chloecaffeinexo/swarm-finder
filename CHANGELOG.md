@@ -2,6 +2,15 @@
 
 Keep only the ten most recent entries. Move older entries to Backups/CHANGELOG-archive.md.
 
+## 21 December 2026 · README caught up with the releases (v0.8.5)
+
+No behaviour changes. The README now describes the icon buttons and their
+labels, the repository enrichment behind filled quantisation, size and licence
+details, one rating per address per day, the Sources page ping indicators and
+their meaning, the eight-repository Pirate Face sample, the enrichment and
+pings in each refresh cycle, and the pings field in the public API. The
+Sources page copy and its server-rendered intro match the indicators.
+
 ## 21 December 2026 · Online indicators on the Sources page (v0.8.4)
 
 Every source site now shows whether it answered the refresh cycle's ping and
@@ -95,25 +104,4 @@ manifest, displays the actual dump date and links to its matching torrent.
 The last published dump keeps its date when a new build is delayed.
 `/api/dump` keeps its plain-text response and adds headers for the date and
 matching torrent.
-
-## 19 December 2026 · One row per model, and a Sources page (v0.7.1)
-
-The catalogue no longer shows the same model twice: every pack of a repository
-folds into a single row led by its best-seeded pack, whose magnet, counts and
-check time stand for the model, with a pack count in the row's meta line.
-Opening the row lists every pack with its own health line, magnet and full
-source comparison, so different hashes of the same model stay visible without
-doubling up the page. On At risk the dying pack leads its model's row; on
-Popular the busiest pack does; availability filters now read at the model
-level, and the hero line counts models and swarms. Sources is also a page of
-its own now (`/sources`): the coverage panel opens there with its own title,
-description, canonical, social card and sitemap entry, and the nav's Sources
-link points at it and carries the same weight as the other links. This
-release also carries the daily catalogue torrent already recorded above. At risk now
-reads a six hour window: a pack qualifies when every report in the last six hours shows
-zero seeders (or a peak of one or two under the 1–2 seeders filter), so a pack seeded two
-hours ago is not yet at risk and a positive report in the window disqualifies the pack;
-Worth saving, the Pirate Face mirror, is untouched. Changed `lib/catalog.mjs`, `public/listing.js`, `public/listing.css`,
-`public/index.html`, `public/sitemap.xml`, `tools/views.mjs`, `tools/build.mjs`,
-`public/og-sources-1200x630.png`, `README.md`, `test/catalog.test.mjs`.
 
