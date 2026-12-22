@@ -38,11 +38,16 @@ for (const name of ['catalog','refresh','search','vote','view','dump','page','fe
   // The page function serves the same shell as the home page, with the model's head injected.
   if (name==='page') cpSync('public/index.html',dir+'/page.html');
   cpSync('package.json',dir+'/package.json');
-  if (name!=='search' && name!=='dump' && name!=='page') cpSync('node_modules',dir+'/node_modules',{recursive:true,
+  // Every function bundles node_modules: the read limits made search and dump
+  // import @vercel/functions, and a function without the package crashes at
+  // module load (the v0.8.8 deploy served 500s from search and dump for this
+  // exact reason). page keeps no runtime deps of its own but bundles them for
+  // uniformity; the cost is a few MB per function.
+  cpSync('node_modules',dir+'/node_modules',{recursive:true,
     filter:path=>!path.includes('/.bin') && !path.includes('/.cache')});
   json(dir+'/.vc-config.json',{
     runtime:'nodejs22.x',handler:'api/'+name+'.js',launcherType:'Nodejs',
-    maxDuration:name==='refresh'?180:30,
+    maxDuration:name==='refresh'?300:30,
     ...(name==='refresh'?{experimentalTriggers:[{type:'schedule/v1beta'}]}:{})
   });
 }
