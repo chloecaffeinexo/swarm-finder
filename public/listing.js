@@ -90,6 +90,7 @@ if (sourcesView) el('sources').open=true;
 let page=Math.max(1,Number(params.get('page'))||1);
 let query=el('q').value.trim();
 let data,controller;
+let announceTimer;
 function sourceLinks(sites) {
   const names=[...new Set(sites.map(s=>label(s.site)))];
   return names.join(' + ');
@@ -382,6 +383,26 @@ function packDetails(item) {
       magnet?'<p>No trackers listed. This magnet uses DHT.</p>':'');
 }
 // Keep the magnet beside its pack even when the source reports are closed.
+// The model page's own explanation of its numbers, collapsed by default so it
+// never adds height to the page but is one keyboard focus away.
+function legendBlock() {
+  return '<details class="legend"><summary>Reading this page</summary><div>'+
+    '<p><strong>Seeders and leechers</strong> come from tracker scrapes: seeders have the whole '+
+    'torrent, leechers are downloading it. A dash means unknown. A check older than an hour is '+
+    'marked <strong>Stale</strong>.</p>'+
+    '<p><strong>DHT estimate</strong> counts the distinct peers that answered holding this '+
+    'swarm in the DHT. It is measured about once a day, separate from the tracker counts and '+
+    'never added to them, and it disappears after 48 hours without a fresh measurement.</p>'+
+    '<p><strong>The trend</strong> is this site\'s own observation: the best known seeder count '+
+    'per UTC day, drawn over the last seven days and kept for thirty. Direction needs two days '+
+    'of observation before it says anything.</p>'+
+    '<p><strong>Files vs Hugging Face</strong> compares the pack\'s file list with the model\'s '+
+    'repository: a full match, a healthy subset, or files that are not in the repo. No line '+
+    'means there is no file list to compare.</p>'+
+    '<p><strong>At risk</strong> means every seeder report in the last six hours showed zero '+
+    'seeders, or only one or two where the low filter is on.</p>'+
+    '</div></details>';
+}
 function details(item) {
   const packs=item.packs.map((p,i)=>{
     const state=p.current===0 ? 'No seeders' : [1,2].includes(p.current) ? 'At risk' : '';
@@ -426,7 +447,7 @@ function details(item) {
     return rows?'<section class="family"><h2>Family</h2>'+rows+'<p class="detail-note">Variants quantised, finetuned or modified from this model, from Pirate Face\'s lineage.</p></section>':'';
   })():'';
   return '<div class="detail-heading"><span>Sources: '+esc(sources || 'Unknown')+'</span><span>'+watchButton(item.repo)+' Watch model</span></div>'+
-    '<p class="detail-note">Choose a torrent below to compare sources and file details. Different hashes may contain the same model files.</p>'+packs+familyBlock+'<div class="rating">Rate this model '+voteCell(item.repo,item.votes)+'</div>';
+    '<p class="detail-note">Choose a torrent below to compare sources and file details. Different hashes may contain the same model files.</p>'+packs+familyBlock+legendBlock()+'<div class="rating">Rate this model '+voteCell(item.repo,item.votes)+'</div>';
 }
 function torrentAction(item) {
   const {repo,hash,sites,magnet}=item;
@@ -449,6 +470,10 @@ function row(item) {
       'by '+count(Math.abs(item.trend.delta))+' over the last 7 days' : 'No seeder change over the last 7 days';
     trendText='<small class="trend '+dir+'" title="'+esc(note)+'">'+label+'</small>';
   }
+  // Consecutive days at two seeders or fewer: the difference between a fresh
+  // drop and a week-long decline. Words, never colour alone.
+  if (item.streak) trendText+='<small class="trend" title="Consecutive days at two seeders or fewer"> · '+
+    count(item.streak)+(item.streak===1?' day':' days')+' at risk</small>';
   return `<tr class="entry">
     <td class="identity"><a class="disclose" href="/model/${encodeURIComponent(repo)}">${esc(repo)}</a>
     ${item.packCount>1?'<span class="variant-count">'+count(item.packCount)+' torrents</span>':''}
@@ -593,7 +618,20 @@ function render() {
     (s.site==='opentrackr'?' · '+count(s.checked)+' of '+count(s.eligible)+' public hashes checked':
       s.partial?' · Partial, '+count(s.checked)+' repos checked this batch':'')+
     (s.failed || s.failedScrapes?' · Incomplete':'')+
-    (s.fetchedAt && Date.now()-s.fetchedAt>1800000?' · Last success delayed':'')+'</span></div>').join('');
+    (s.fetchedAt && Date.now()-s.fetchedAt>1800000?' · Last success delayed':'')+'</span></div>').join('')+
+    // DHT estimator health sits beside the source pings because it is the same
+    // kind of fact: is this feed of numbers alive, and how fresh is it. A
+    // stopped estimator must read "no data", never "no peers".
+    (data.dht ? '<div><strong>DHT estimates</strong><span>'+
+      (data.dht.published && !data.dht.stale
+        ?'<span class="ping on" aria-hidden="true">●</span><span>Published '+
+          (data.dht.ageHours!=null ? count(data.dht.ageHours)+(data.dht.ageHours===1?' hour':' hours')+' ago' : 'recently')+'</span>'
+        :'<span class="ping off" aria-hidden="true">●</span><span>'+
+          (data.dht.published ? 'No fresh publication: last measured '+minutesAgo(data.dht.measuredAt)
+            : 'No publication yet')+'</span>')+
+      '</span><span>'+count(data.dht.hashes)+' hashes measured'+
+      (data.dht.coverage!=null?' · covering '+count(Math.round(data.dht.coverage*100))+'% of listed swarms':'')+
+      ' · a daily sample, separate from the tracker counts</span></div>' : '');
   el('gaps').innerHTML='<details><summary>Other sources</summary>'+data.gaps.map(g=>'<p><strong>'+esc(g.site)+'</strong> '+esc(g.reason)+'</p>').join('')+'</details>';
   if (worth) {renderWorth();return;}
   const head=Object.entries(columns).map(([key,name])=>{
@@ -643,7 +681,7 @@ function fillHero(models,swarms,sites){
       torrent!==`https://data.qcai.uk/swarmfinder-catalog-${date}.torrent`)return;
     link.href=magnet[1];
     document.getElementById('dumpTorrent').href=torrent;
-    document.getElementById('dumpDate').textContent=`Dump dated ${date} UTC.`;
+    document.getElementById('dumpDate').textContent=` Dump dated ${date} UTC`;
   }catch{ /* the fallback link in the markup is good enough */ }
 })();
 
@@ -760,6 +798,13 @@ async function load({automatic=false,focus}={}) {
     data=next;
     render();
     if (view==='browse' && !query && page===1) fillHero(next.total,next.swarms,next.sources.filter(s=>s.site!=='worthsaving').length);
+    // A quiet announcement for screen readers when the page refreshes itself:
+    // the polite status region, cleared again so it never stacks up.
+    if (automatic) {
+      el('status').textContent='Catalogue refreshed.';
+      clearTimeout(announceTimer);
+      announceTimer=setTimeout(()=>{ if (el('status').textContent==='Catalogue refreshed.') el('status').textContent=''; },10000);
+    }
     if (focus==='results') {el('results').focus();el('results').scrollIntoView();}
     else if (focus) document.querySelector('[data-sort="'+focus+'"]')?.focus();
   } catch {

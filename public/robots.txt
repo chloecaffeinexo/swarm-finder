@@ -2,3 +2,4 @@ User-agent: *
 Allow: /
 
 Sitemap: https://swarm.qcai.uk/sitemap.xml
+Sitemap: https://swarm.qcai.uk/sitemap-models.xml

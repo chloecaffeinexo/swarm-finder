@@ -11,7 +11,9 @@ import view from '../endpoints/view.js';
 import dump from '../endpoints/dump.js';
 import history from '../endpoints/history.js';
 import feed from '../endpoints/feed.js';
+import sitemap from '../endpoints/sitemap.js';
 import {views, viewHtml, modelHtml} from '../lib/views.mjs';
+import {modelSnapshotItem} from '../lib/model-data.mjs';
 
 const here = fileURLToPath(new URL('..', import.meta.url));
 const PORT = Number(process.env.PORT || 8787);
@@ -24,23 +26,34 @@ const server = http.createServer(async (req, res) => {
   if (url.pathname === '/api/view') return view(req,res);
   if (url.pathname === '/api/dump') return dump(req,res);
   if (url.pathname === '/api/history') return history(req,res);
-  const feedMatch = url.pathname.match(/^\/feeds\/(popular|at-risk|worth-saving)\.atom$/);
+  const feedMatch = url.pathname.match(/^\/feeds\/(popular|at-risk|worth-saving)\.(atom|json)$/);
   if (feedMatch) {
     url.searchParams.set('view', feedMatch[1]);
-    req.url = url.pathname + url.search;
+    if (feedMatch[2] === 'json') url.searchParams.set('format', 'json');
+    req.url = '/api/feed' + url.search;
     return feed(req,res);
   }
   if (url.pathname === '/api/feed') return feed(req,res);
+  if (url.pathname === '/sitemap-models.xml') return sitemap(req,res);
+  if (url.pathname === '/docs' || url.pathname === '/docs/') {
+    const body = await readFile(path.join(here, 'public', 'docs.html'));
+    res.setHeader('content-type', 'text/html; charset=utf-8');
+    return res.end(body);
+  }
   if (url.pathname === '/api/search') {
     await handler(req, res);
     return;
   }
   const model = url.pathname.match(/^\/model\/(.+)$/);
   if (model) {
-    // The same shell and head injection the deployed /api/page function performs.
+    // The same shell, head injection and structured data the deployed /api/page
+    // function performs; the local server has no Runtime Cache, so the snapshot
+    // reads SWARM_SNAPSHOT or the mirror and DHT estimates are skipped.
     let name = model[1];
     try { name = decodeURIComponent(name); } catch {}
-    const body = modelHtml(await readFile(path.join(here, 'public', 'index.html'), 'utf8'), name.trim());
+    name = name.trim();
+    const body = modelHtml(await readFile(path.join(here, 'public', 'index.html'), 'utf8'), name,
+      await modelSnapshotItem(name, null));
     res.setHeader('content-type', 'text/html; charset=utf-8');
     return res.end(body);
   }

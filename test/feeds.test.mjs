@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { atomFeed, updateFeedState } from '../lib/atom.mjs';
+import { atomFeed, jsonFeed, updateFeedState } from '../lib/atom.mjs';
 import { feedSnapshot, readPublishedFeeds, publishFeeds } from '../lib/feed-snapshot.mjs';
 
 const now = Date.UTC(2026, 11, 22, 4);
@@ -58,4 +58,30 @@ test('published feeds round-trip through a cache item and no-op without a cache'
   assert.match(back.xml.popular,/org\/active/);
   assert.equal(await publishFeeds(null,{}),false);
   assert.equal(await readPublishedFeeds(null),null);
+});
+
+test('the JSON feed mirrors the Atom entries with model page URLs', () => {
+  const items=[{key:'org/active',repo:'org/active',magnet:'magnet:?xt=urn:btih:'+'a'.repeat(40)},
+    {key:'org/quiet',repo:'org/quiet'}];
+  const state=updateFeedState(null,items,now);
+  const json=jsonFeed({view:'popular',title:'Popular models',items,state,updated:now});
+  assert.equal(json.view,'popular');
+  assert.equal(json.self,'https://swarm.qcai.uk/feeds/popular.json');
+  assert.equal(json.alternate,'https://swarm.qcai.uk/feeds/popular.atom');
+  assert.equal(json.entries.length,2);
+  assert.equal(json.entries[0].repo,'org/active');
+  assert.equal(json.entries[0].url,'https://swarm.qcai.uk/model/org%2Factive');
+  assert.match(json.entries[0].magnet,/^magnet:\?xt=urn:btih:/);
+  assert.equal(json.entries[1].magnet,undefined);
+  assert.throws(()=>jsonFeed({view:'browse',items,state,updated:now}));
+});
+
+test('feedSnapshot publishes JSON beside the Atom and Atom advertises it', () => {
+  const result=feedSnapshot(feeds(),{},now);
+  assert.ok(result.json.popular);
+  assert.equal(result.json.popular.view,'popular');
+  assert.match(result.xml.popular,/rel="alternate" type="application\/json" href="https:\/\/swarm.qcai.uk\/feeds\/popular\.json"/);
+  // The same entries, the same order.
+  assert.equal(result.json['at-risk'].entries[0].repo,'org/risk');
+  assert.equal(result.json['worth-saving'].entries[0].repo,'org/choice');
 });

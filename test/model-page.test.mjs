@@ -1,6 +1,7 @@
 import {test} from 'node:test';
 import {strict as assert} from 'node:assert';
-import {modelHtml, modelView, escapeHtml} from '../lib/views.mjs';
+import {gzipSync} from 'node:zlib';
+import {modelHtml, modelView, modelJsonLd, escapeHtml} from '../lib/views.mjs';
 import handler from '../endpoints/page.js';
 
 // The app shell, trimmed to the tags a model page replaces.
@@ -75,6 +76,91 @@ test('the page handler serves the bundled shell with the model head',async()=>{
     assert.match(res.body,/<title>org\/model torrents \| Swarm Finder<\/title>/);
     assert.match(res.body,/og-model-1200x630\.png/);
     assert.ok(res.some(x=>x.startsWith('cache-control:')));
+  } finally {
+    rmSync('page.html');
+    process.chdir(cwd);
+  }
+});
+
+// ---- structured data: JSON-LD on model pages ----
+
+// A tiny snapshot fixture so the handler tests resolve data hermetically, never
+// over the network. One site feed, one pack, one model: org/model.
+const INFO='aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa';
+const observed=Date.now()-60000;
+const feedRow={site:'nostrface',repo:'org/model',title:'org/model',infohash:INFO,
+  magnet:'magnet:?xt=urn:btih:'+INFO+'&tr='+encodeURIComponent('udp://tracker.example:6969/announce'),
+  seeders:5,leechers:2,sizeBytes:5242880,quant:'Q4_K_M',license:'mit',
+  observedAt:observed,fetchedAt:observed};
+{
+  const {writeFileSync}=await import('node:fs');
+  writeFileSync('/tmp/sf-model-page-snapshot.json.gz',
+    gzipSync(JSON.stringify({nostrface:{fetchedAt:observed,rows:[feedRow]}})));
+  process.env.SWARM_SNAPSHOT='/tmp/sf-model-page-snapshot.json.gz';
+}
+
+test('modelJsonLd publishes one Dataset with a DataDownload per pack',()=>{
+  const item={repo:'Qwen/Qwen4-35B-A3B',license:'apache-2.0',packs:[
+    {repo:'Qwen/Qwen4-35B-A3B',hash:'c342de23c6591cf6c28023815945c5b84faf374a',quant:'BF16',spec:'',
+      sizeBytes:113675734170,seeders:44,leechers:9,checked:observed,
+      magnet:'magnet:?xt=urn:btih:c342de23c6591cf6c28023815945c5b84faf374a',
+      sites:[{site:'openface'},{site:'nostrface'}],dht:{peers:58,at:observed}}]};
+  const raw=modelJsonLd('Qwen/Qwen4-35B-A3B',item,observed);
+  assert.ok(raw,'expected JSON-LD for a model with packs');
+  const data=JSON.parse(raw);
+  assert.equal(data['@type'],'Dataset');
+  assert.equal(data.name,'Qwen/Qwen4-35B-A3B');
+  assert.equal(data.license,'apache-2.0');
+  assert.deepEqual(data.keywords,['BF16']);
+  assert.equal(data.creator.name,'Qwen');
+  assert.equal(data.dateModified,new Date(observed).toISOString());
+  assert.equal(data.distribution.length,1);
+  const d=data.distribution[0];
+  assert.equal(d['@type'],'DataDownload');
+  assert.equal(d.identifier,'c342de23c6591cf6c28023815945c5b84faf374a');
+  assert.equal(d.encodingFormat,'application/x-bittorrent');
+  assert.match(d.contentUrl,/^magnet:\?xt=urn:btih:c342de23c6591cf6c28023815945c5b84faf374a/);
+  assert.equal(d.seeders,44);
+  assert.equal(d.leechers,9);
+  assert.equal(d.dhtPeers,58);
+  assert.deepEqual(d.sources,['openface','nostrface']);
+  assert.equal(d.contentSize,'113675734170');
+});
+
+test('modelJsonLd stays null without valid packs and can never close its own script',()=>{
+  assert.equal(modelJsonLd('x',null,0),null);
+  assert.equal(modelJsonLd('x',{packs:[]},0),null);
+  assert.equal(modelJsonLd('x',{packs:[{hash:'not-a-hash'}]},0),null);
+  // A hostile repo name must not break out of the script element.
+  const item={repo:'evil</script>',packs:[{repo:'evil</script>',
+    hash:INFO,magnet:'magnet:?xt=urn:btih:'+INFO,sites:[{site:'openface'}],seeders:1}]};
+  const raw=modelJsonLd('evil</script>',item,0);
+  assert.ok(!raw.includes('</script>'),'no literal close tag');
+  assert.ok(raw.includes('\\u003c'),'angle brackets escaped');
+  JSON.parse(raw); // escapes round-trip to valid JSON
+});
+
+test('the page handler embeds JSON-LD from the snapshot and omits it for unknown models',async()=>{
+  const cwd=process.cwd();
+  process.chdir('/tmp');
+  const {writeFileSync,rmSync}=await import('node:fs');
+  writeFileSync('page.html',shell);
+  const serve=async name=>{
+    const mock={statusCode:0,setHeader:()=>{},end:(b)=>{mock.body=b;}};
+    await handler({method:'GET',url:'/?name='+encodeURIComponent(name)},mock);
+    return mock.body;
+  };
+  try {
+    const body=await serve('org/model');
+    assert.match(body,/<script type="application\/ld\+json">/);
+    const ld=JSON.parse(body.split('<script type="application/ld+json">')[1].split('</script>')[0]);
+    assert.equal(ld.name,'org/model');
+    assert.equal(ld['@type'],'Dataset');
+    assert.equal(ld.distribution.length,1);
+    assert.equal(ld.distribution[0].identifier,INFO);
+    assert.equal(ld.distribution[0].seeders,5);
+    const absent=await serve('org/absent');
+    assert.doesNotMatch(absent,/ld\+json/);
   } finally {
     rmSync('page.html');
     process.chdir(cwd);

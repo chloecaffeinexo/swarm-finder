@@ -2,6 +2,56 @@
 
 Keep only the ten most recent entries. Move older entries to Backups/CHANGELOG-archive.md.
 
+## 22 December 2026 · Machine-readable model pages, JSON feeds, a docs page, an accessibility pass (v0.8.9)
+
+Every model page now embeds its own structured data: one schema.org `Dataset`
+per model with one `DataDownload` per pack, carrying the magnet, infohash,
+size, quant, licence, seeders, leechers, sources and the DHT peer estimate.
+The page function reads the same live snapshot the catalogue reads, so
+crawlers, tools and agents get the model without executing JavaScript. An
+unknown model or an unavailable snapshot serves the page exactly as before.
+
+A dynamic `GET /sitemap-models.xml` lists every model page plus the three
+feeds from the snapshot, staying fresh as models come and go; `robots.txt`
+points at it beside the static five-route sitemap.
+
+The three feeds now also publish as JSON at `/feeds/<view>.json`, the same
+entries with model-page URLs, and each Atom feed advertises its JSON
+alternate.
+
+`/docs` is a new page, readable without JavaScript, documenting the public
+API, rate limits, feeds, the daily dump and the CLI with copyable examples.
+It is linked from the navigation and the footer, and the footer gains a
+`Data & feeds` block promoting the dump magnet and the feeds ahead of the
+FAQs.
+
+Model pages carry a collapsed `Reading this page` legend explaining the
+sparkline, DHT estimates and their freshness, the file-verification lines and
+the At risk rule; the At risk view opens with the same explanation in one
+sentence.
+
+The five-minute auto-refresh now announces itself politely through the page's
+status region for screen readers, and the accessibility pass verified
+keyboard-only navigation, visible focus outlines and accessible names on
+every control, in a headless browser.
+
+The same release carries the review's deepening and reliability groups.
+`GET /api/history?repo=` accepts `?days=` up to the full thirty-day store and
+returns `streak`, the consecutive days a model has sat at two seeders or
+fewer; At risk rows carry the streak so a fresh drop stops reading like a
+week-long decline. The catalogue response gains `dht` estimator health
+(published, hashes, ageHours, coverage, stale, expired), rendered on the
+Sources page beside the source pings, and `budgets` for the enrichment and
+Pirate Face queues. Two reliability bugs in the DHT Action are fixed: the
+workflow was running whatever copy of the estimator the data branch had
+frozen, silently ignoring code changes, and a cut-short first run would
+have published a near-empty file and blanked every estimate; it now refuses
+to publish a partial run with nothing to merge into. `node tools/cli.mjs
+check` fails loudly with named problems when the refresh, DHT publication,
+feeds or budgets go wrong, and an hourly GitHub workflow runs it and opens a
+single issue. `OPERATIONS.md` is the runbook. The CLI also gained
+`magnets --view` bulk export and `watchlist --file`.
+
 ## 22 December 2026 · Trends, DHT estimates, full quant packs, feeds and alerts (v0.8.8)
 
 The refresh cycle now keeps one seeder observation per model per UTC day for
@@ -191,10 +241,3 @@ did (22 measured, was 45-48) and the API reports that cost honestly; the zod
 dependency override clears the remaining CVEs, and Dependabot security updates
 are on.
 
-## 21 December 2026 · A page for every model (v0.7.6)
-
-Every model name now links to its own page, like /model/org/model, instead of an inline
-dropdown: torrents, quantisations, revisions, sources, magnets, watch and rating in one
-place. Model pages carry their own title, description, canonical URL and a shared
-generic social card, so a shared model link previews the model it opens. The release
-gate hook now scans with the project's personal-term config.

@@ -1,0 +1,74 @@
+# Reliability check, hourly. Runs the CLI's own `check` against production and
+# opens (or updates) a single issue when something is wrong, so a stopped
+# schedule, a source that has gone dark or a DHT estimator that has withdrawn
+# its numbers is noticed by a machine rather than by a person who happened to
+# visit the site.
+#
+# It never closes the issue itself: a run that recovers is not proof the cause
+# is gone, and Chloe would rather close it than have it closed behind her.
+#
+# One issue, not one per problem: the title is fixed and the body is rewritten,
+# so an outage that lasts a day is one thread with an edit history rather than
+# twenty-four notifications.
+name: Swarm Finder health check
+
+on:
+  schedule:
+    # Hourly, ten past, so it never races the 15-minute refresh or the hourly
+    # snapshot mirror.
+    - cron: '10 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: health-check
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - name: Check the live site
+        id: check
+        run: |
+          set +e
+          node tools/cli.mjs check > problems.txt 2>&1
+          code=$?
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+          if [ "$code" -ne 0 ]; then cat problems.txt; fi
+          exit 0
+      - name: Raise or update the issue
+        if: steps.check.outputs.code != '0'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          title="Live site health check is failing"
+          body_file=body.md
+          {
+            echo "The hourly health check failed at $(date -u '+%Y-%m-%d %H:%M UTC')."
+            echo
+            echo '```'
+            cat problems.txt
+            echo '```'
+            echo
+            echo "What to do when this fires, in order:"
+            echo "- Catalogue stale or missing: dispatch **OpenFace snapshot mirror**"
+            echo "  (\`gh workflow run openface-snapshot.yml\`). That rebuilds the rolling"
+            echo "  snapshot the site reads when its own cache is missing or overdue, and it"
+            echo "  does not depend on the Vercel schedule that has probably stopped."
+            echo "- Estimator stopped: dispatch **DHT peer estimates**"
+            echo "  (\`gh workflow run dht-estimate.yml\`). Estimates withdraw themselves after"
+            echo "  two days, so a dead estimator looks like an absence of peer counts."
+            echo "- Source dark: check the site named above by hand before changing an adapter."
+          } > "$body_file"
+          existing=$(gh issue list --search "\"$title\" in:title" --state open --json number --jq '.[0].number // empty')
+          if [ -n "$existing" ]; then
+            gh issue comment "$existing" --body-file "$body_file"
+          else
+            gh issue create --title "$title" --body-file "$body_file"
+          fi

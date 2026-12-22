@@ -29,6 +29,9 @@ test('history rendering names the direction and every day it holds', () => {
   assert.match(text, /2026-12-21: 4/);
   assert.match(text, /2026-12-22: 2/);
   assert.equal(fmtHistory(null), 'No history for that model yet.');
+  // One day is a day, not "1 days".
+  assert.match(fmtHistory({ days: ['2026-12-22'], seeders: [4], direction: 'unknown', delta: null }),
+    /last 1 day:/);
 });
 
 test('health rendering reports freshness, sources and pings', () => {

@@ -114,6 +114,7 @@ try { if (location.pathname.replace(/\/+$/, '') === '') document.documentElement
   <nav aria-label="Model torrents">
     <a href="/">Browse</a><a href="/popular">Popular</a><a href="/at-risk">At risk</a><a href="/worth-saving">Worth saving</a>
     <a href="/sources" id="coverage">Sources</a>
+    <a href="/docs">API &amp; data</a>
   </nav>
 </header>
 <main class="shell">
@@ -176,6 +177,18 @@ try { if (location.pathname.replace(/\/+$/, '') === '') document.documentElement
   <div id="out"></div>
   <div class="pager bottom"></div>
   <footer>
+    <h2>Data &amp; feeds</h2>
+    <p class="lede">
+      The whole catalogue, every day, as a dated torrent:
+      <a id="dumpMagnet" href="https://data.qcai.uk/latest-magnet.txt" rel="noopener">dump magnet</a>
+      &middot; <a id="dumpTorrent" href="https://data.qcai.uk/latest.torrent" rel="noopener">torrent file</a><span id="dumpDate"></span>.
+      If this site is ever down, the dump still has everything.
+      Subscribe to
+      <a href="/feeds/popular.atom">Popular</a>,
+      <a href="/feeds/at-risk.atom">At risk</a> or
+      <a href="/feeds/worth-saving.atom">Worth saving</a> (Atom, or the same feeds as JSON),
+      or use the <a href="/docs">public API</a>: no login, no keys.
+    </p>
     <h2>Help &amp; FAQs</h2>
     <div class="faq">
       <details>
@@ -200,11 +213,9 @@ try { if (location.pathname.replace(/\/+$/, '') === '') document.documentElement
       <details>
         <summary>How do I download the daily catalogue?</summary>
         <p>
-        Download the daily catalogue via
-        <a id="dumpMagnet" href="https://data.qcai.uk/latest-magnet.txt" rel="noopener">magnet</a>
-        &middot; <a id="dumpTorrent" href="https://data.qcai.uk/latest.torrent" rel="noopener">torrent file</a>.
-        <span id="dumpDate"></span>
-        A fresh dump is built and seeded every day. The live site updates more often.
+        Download the daily catalogue from the Data &amp; feeds section at the top of this
+        footer: the dump magnet and the dated torrent file. A fresh dump is built and seeded
+        every day. The live site updates more often.
       </p>
       </details>
       <details>
@@ -235,7 +246,7 @@ try { if (location.pathname.replace(/\/+$/, '') === '') document.documentElement
       </details>
     </div>
     <p class="credit">
-      <a href="https://github.com/chloecaffeinexo/swarm-finder/releases/tag/v0.8.8">What changed in v0.8.8</a> &middot;
+      <a href="https://github.com/chloecaffeinexo/swarm-finder/releases/tag/v0.8.9">What changed in v0.8.9</a> &middot;
       Built by Chloe. &middot; <a href="https://dev.qcai.uk" rel="noopener">dev.qcai.uk</a>
       &middot; <a href="/feeds/popular.atom">Atom feeds</a>
       &middot; <a href="https://github.com/chloecaffeinexo/swarm-finder" rel="noopener">Source on GitHub</a>

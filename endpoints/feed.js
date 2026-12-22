@@ -11,8 +11,10 @@ export default async function handler(req,res) {
   if (!['GET','HEAD'].includes(req.method)) {
     res.statusCode=405;res.setHeader('Allow','GET, HEAD');return res.end();
   }
-  const view=new URL(req.url,'http://localhost').searchParams.get('view') || '';
+  const params=new URL(req.url,'http://localhost');
+  const view=params.searchParams.get('view') || '';
   if (!VIEWS.has(view)) {res.statusCode=404;return res.end('Unknown feed.');}
+  const json=params.searchParams.get('format')==='json';
   const gate=await allowRead(process.env.VERCEL ? getCache() : null,clientIp(req));
   res.setHeader('X-RateLimit-Limit',String(READ_LIMITS.hourly));
   if (!gate.ok) {
@@ -24,12 +26,13 @@ export default async function handler(req,res) {
   res.setHeader('X-RateLimit-Remaining',String(gate.remaining));
   try {
     const stored=await readPublishedFeeds(process.env.VERCEL ? getCache() : null);
-    if (!stored || !stored.xml?.[view] || !Number.isFinite(stored.updated) || Date.now()-stored.updated>=2*3600000) {
+    const body=json ? stored?.json?.[view] : stored?.xml?.[view];
+    if (!body || !Number.isFinite(stored.updated) || Date.now()-stored.updated>=2*3600000) {
       res.statusCode=503;res.setHeader('Cache-Control','no-store');
       return res.end('Feed unavailable or stale. Try again shortly.');
     }
-    res.setHeader('Content-Type','application/atom+xml; charset=utf-8');
+    res.setHeader('Content-Type', json ? 'application/json; charset=utf-8' : 'application/atom+xml; charset=utf-8');
     res.setHeader('Cache-Control','public, max-age=0, s-maxage=900');
-    res.end(req.method==='HEAD' ? undefined : stored.xml[view]);
+    res.end(req.method==='HEAD' ? undefined : (json ? JSON.stringify(body) : body));
   } catch {res.statusCode=503;res.setHeader('Cache-Control','no-store');res.end('Feed unavailable.');}
 }

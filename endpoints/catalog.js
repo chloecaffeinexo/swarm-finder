@@ -5,8 +5,8 @@ import { matches, huggingFaceCandidates, pirateFaceSearch, pfConfirm, KNOWN_GAPS
 import { tally, voteStore } from '../lib/votes.mjs';
 import { counts24, viewStore } from '../lib/viewcounts.mjs';
 import { suggestions } from '../lib/suggestions.mjs';
-import { readHistory, trend } from '../lib/history.mjs';
-import { readDht, estimate } from '../lib/dht.mjs';
+import { readHistory, trend, atRiskStreak } from '../lib/history.mjs';
+import { readDht, estimate, dhtSummary } from '../lib/dht.mjs';
 import { allowRead, READ_LIMITS } from '../lib/ratelimit.mjs';
 import { clientIp } from '../lib/client-ip.mjs';
 
@@ -27,9 +27,21 @@ async function resolve(rows,q) {
   });
 }
 
+// Where the data lives when this site cannot serve it. The catalogue ships as a
+// daily torrent on the seedbox and as a snapshot on the GitHub release, neither
+// of which depends on Vercel, so a 5xx response names them rather than leaving
+// a caller with nothing. This is the one piece of guidance that has to arrive
+// in the failure itself: a page explaining what to do when the site is down is
+// useless on the site that is down.
+const OFFLINE = {
+  dump: 'https://data.qcai.uk/latest-magnet.txt',
+  snapshot: 'https://github.com/chloecaffeinexo/swarm-finder/releases/download/openface-snapshot/swarm-catalog.json.gz',
+  source: 'https://github.com/chloecaffeinexo/swarm-finder',
+};
+
 export default async function handler(req,res) {
   res.setHeader('Content-Type','application/json; charset=utf-8');
-  const fail=(code,error)=>{res.statusCode=code;res.end(JSON.stringify({error}));};
+  const fail=(code,error,extra)=>{res.statusCode=code;res.end(JSON.stringify(extra?{error,...extra}:{error}));};
   if (!['GET','HEAD'].includes(req.method)) {
     res.setHeader('Allow','GET, HEAD');
     return fail(405,'Only GET and HEAD are supported.');
@@ -122,12 +134,39 @@ export default async function handler(req,res) {
       if (history) for (const item of result.items) {
         const t=trend(history,item.repo);
         if (t && t.direction!=='unknown') item.trend={direction:t.direction,delta:t.delta};
+        // How long this model has been in the at-risk band. One day is a fresh
+        // drop, a long run is a swarm that is not coming back by itself, and
+        // that difference is what decides whether a rescue is worth a slot.
+        const streak=atRiskStreak(history,item.repo);
+        if (streak>0) item.streak=streak;
       }
     }
     const sources=sourceSummaries(feeds);
+    // The estimator's own health rides the response so a stopped DHT Action is
+    // visible as a stopped estimator, not as an absence of peer counts. Coverage
+    // is measured against the whole catalogue's swarm count, not the page's:
+    // result.items is one page of fifty, and dividing by it would report 100%
+    // coverage no matter how much of the catalogue the publication had missed.
+    const dht=dhtState ? dhtSummary(dhtState, result.swarms) : dhtSummary(null);
+    // Per-cycle enrichment budgets, read off the feeds that advertise their own
+    // limits. Each pass reports how much it did and how much is still queued, so
+    // a queue that stops draining shows as a number rather than as a slow-down
+    // nobody notices.
+    const budgets={
+      enrichment: feeds.hfmeta ? {
+        checked: feeds.hfmeta.checked ?? 0, pending: feeds.hfmeta.pending ?? 0,
+        partial: !!feeds.hfmeta.partial, failed: !!feeds.hfmeta.failed,
+      } : null,
+      pirateface: feeds.pirateface ? {
+        checked: feeds.pirateface.checked ?? 0, partial: !!feeds.pirateface.partial,
+        failed: !!feeds.pirateface.failed,
+      } : null,
+    };
     res.setHeader('Cache-Control', partial || degraded ? 'no-store' :
       'public, max-age=0, s-maxage=60, stale-while-revalidate=30');
     res.end(JSON.stringify({...result,suggestions:suggested,sources,pings:(feeds.pings||{rows:[]}).rows,
-      partial,mirror,degraded,lastFetch:lastFetch(feeds),gaps:KNOWN_GAPS}));
-  } catch {return fail(503,'Catalogue temporarily unavailable. Try again shortly.');}
+      dht,budgets,partial,mirror,degraded,lastFetch:lastFetch(feeds),gaps:KNOWN_GAPS}));
+  } catch {
+    return fail(503,'Catalogue temporarily unavailable. Try again shortly.', { offline: OFFLINE });
+  }
 }

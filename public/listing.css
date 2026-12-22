@@ -306,3 +306,6 @@ html.home form { margin-top:.55rem }
 .family { margin-top: 1rem; }
 .family h2 { font-size: 1.05rem; margin: 0 0 .4rem; }
 .family > div { margin-bottom: .35rem; }
+/* The model page's collapsed explanation of its own numbers. */
+.legend { margin-top:1rem; border-block-end:1px solid var(--line) }
+.legend p { margin:.45rem 0; font-size:.875rem; color:var(--muted) }

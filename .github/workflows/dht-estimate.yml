@@ -1,9 +1,23 @@
-# DHT peer estimates, daily. The estimator (tools/dht/estimate.mjs) walks the
-# DHT for every v1 infohash in the catalogue and publishes its results to the
-# 'dht' data branch; the site's refresh cycle ingests dht-latest.json from
-# raw.githubusercontent.com. This branch is data only: the workflow never
-# pushes to main, and a failed run publishes nothing, so the site simply keeps
-# serving the previous estimates until the next successful run.
+# DHT peer estimates. The estimator (tools/dht/estimate.mjs) walks the DHT for
+# every v1 infohash in the catalogue and publishes its results to the 'dht' data
+# branch; the site's refresh cycle ingests dht-latest.json from
+# raw.githubusercontent.com. This branch is data only: the workflow never pushes
+# to main, and a failed run publishes nothing, so the site simply keeps serving
+# the previous estimates until the next successful run.
+#
+# One full walk a day (05:30 UTC, after the seedbox dump build at ~04:11),
+# which re-measures everything older than 20 hours and walks at-risk hashes
+# first, so a run that hits its budget has always measured the dying packs.
+#
+# Why no second at-risk pass, measured 22 December 2026 on the live catalogue:
+# of 4,757 v1 hashes, 4,556 (96%) report two seeders or fewer somewhere in the
+# export. "At risk only" is therefore the whole catalogue, and a second pass
+# would be a second full pass, doubling the load this puts on other people's
+# DHT nodes for almost no extra targeting. The at-risk ordering and the shorter
+# at-risk freshness window stay in the estimator (--risky-fresh-hours, --only
+# at-risk) for a manual dispatch, where they cost nothing. If the catalogue's
+# seeder distribution ever changes so at-risk is a real minority, the second
+# cron slot can come back.
 name: DHT peer estimates
 
 on:
@@ -12,6 +26,12 @@ on:
     # seeder history the site captures on its own cycles.
     - cron: '30 5 * * *'
   workflow_dispatch:
+    inputs:
+      only:
+        description: 'all (default) or at-risk'
+        type: choice
+        options: [all, at-risk]
+        default: all
 
 permissions:
   contents: write
@@ -28,6 +48,11 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
           fetch-depth: 0
+      # The data branch holds the published estimates, not the code that makes
+      # them. Checking it out wholesale would run whatever copy of tools/dht
+      # that branch froze at, so changes to the estimator would silently never
+      # take effect; the code is restored from the commit this run was
+      # dispatched for, immediately after the switch.
       - name: Check out the data branch
         run: |
           if git ls-remote --exit-code --heads origin dht >/dev/null 2>&1; then
@@ -35,16 +60,25 @@ jobs:
           else
             git checkout -b dht
           fi
+          git checkout "${{ github.sha }}" -- tools/dht
+      # A manual dispatch may narrow the walk; the schedule always takes the
+      # full catalogue, because a scheduled partial run and a scheduled full run
+      # cannot be told apart once the scheduler has fired.
+      - name: Work out which hashes this run walks
+        id: mode
+        run: |
+          echo "only=${{ github.event.inputs.only || 'all' }}" >> "$GITHUB_OUTPUT"
+          echo "budget=240" >> "$GITHUB_OUTPUT"
       - name: Walk the DHT
         working-directory: tools/dht
         run: |
           npm install --no-fund --no-audit
-          node estimate.mjs --out ../..
+          node estimate.mjs --out ../.. --only "${{ steps.mode.outputs.only }}" --budget-minutes "${{ steps.mode.outputs.budget }}"
       - name: Publish
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add dht-latest.json dht-*.json
           if git diff --cached --quiet; then echo "No new estimates to publish"; exit 0; fi
-          git commit -m "DHT estimates $(date -u +%F)"
+          git commit -m "DHT estimates $(date -u +%Y-%m-%d %H:%M UTC) (${{ steps.mode.outputs.only }})"
           git push origin dht

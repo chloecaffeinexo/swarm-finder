@@ -321,7 +321,12 @@ per site with its own `count`, `measured` (rows with counts), `failedScrapes`, `
 source site with its current answer (`ok`), the time of the cycle's ping (`at`), the most
 recent answer (`lastOk`), the most recent miss (`lastFail`) and the consecutive miss count,
 and the facet lists `licenses` and `quants` that the filter dropdowns are built from. These
-are the numbers the Sources page shows.
+are the numbers the Sources page shows. Two more response fields carry health: `dht`
+(published, hashes, ageHours, coverage, stale, expired — the state of the daily DHT
+estimator, rendered on the Sources page beside the source pings) and `budgets` (the
+enrichment and Pirate Face queue depths, read by the CLI's `health` and `check`). A `503`
+body carries `offline` pointers to the daily dump and the mirror snapshot, for tools that
+catch the site mid-refresh being down.
 
 Cache headers: `s-maxage=60, stale-while-revalidate=30` on healthy responses; `no-store`
 whenever `partial` or `degraded` is set. Errors: `400` over-length query, `405` other methods,
@@ -343,12 +348,15 @@ date. Returns `502` with a fallback link if the manifest is unavailable or inval
 ### `GET /api/history?repo=<owner/name>`
 
 The model's seeder history from this site's own refresh cycles: one value per UTC day, the
-best known seeder count of the model's leading torrent that day, kept for thirty days. The
-response carries `repo`, `window` (7), `days` (UTC dates), `seeders` (one entry per day,
-`null` when no count exists), `direction` (`rising`, `falling`, `steady`, or `unknown` when
-there is only one observation) and `delta` (the change over the window, `null` when unknown).
-Cached for 15 minutes. `404` when the model has no history yet. The history starts from the
-day the feature deployed; it is not backfilled from the daily dumps.
+best known seeder count of the model's leading torrent that day, kept for thirty days.
+`?days=N` widens the window from the default seven up to thirty (`?window=` is the older name
+for the same thing). The response carries `repo`, `window` (the requested window), `days` (UTC
+dates), `seeders` (one entry per day, `null` when no count exists), `direction` (`rising`,
+`falling`, `steady`, or `unknown` when there is only one observation), `delta` (the change over
+the window, `null` when unknown) and `streak` (consecutive days at two seeders or fewer, only
+present when one or more). Cached for 15 minutes. `404` when the model has no history yet. The
+history starts from the day the feature deployed; it is not backfilled from the daily dumps.
+At risk rows on `/api/catalog?view=at-risk` carry the same `streak` per model.
 
 ### `GET /feeds/<view>.atom`
 
@@ -360,6 +368,19 @@ publish time while it stays in the list and receives a new one if it returns aft
 exists, `429` when the shared read limit is reached. The page head carries the three feeds as
 `link rel="alternate"` entries.
 
+Each feed also publishes as JSON at `GET /feeds/<view>.json`: the same entries with the model
+page URL and magnet, plus the feed's own timestamps, for scripts and agents. The Atom feed
+advertises its JSON alternate with `link rel="alternate" type="application/json"`.
+
+### Machine readability
+
+Model pages embed one schema.org `Dataset` per model as JSON-LD, with one `DataDownload` per
+pack (magnet, infohash, size, quant, licence, seeders, leechers, sources, DHT peer estimate),
+read from the same live snapshot the catalogue serves, so the data is extractable without
+running JavaScript. `GET /sitemap-models.xml` lists every current model page plus the three
+feeds, regenerated from the snapshot; `robots.txt` points at it beside the static sitemap of
+site routes. `/docs` documents the whole public surface with copyable examples.
+
 ### Command line
 
 `tools/cli.mjs` is a single zero-dependency Node 22 script for shell use. It reads only the
@@ -369,10 +390,14 @@ public API and reports a 429 rather than working around it. `SWARM_URL` override
 node tools/cli.mjs search qwen            # first page of matches, with magnets
 node tools/cli.mjs show owner/name         # one model's packs
 node tools/cli.mjs magnets "qwen 3"        # magnets only, one per line
+node tools/cli.mjs magnets --view at-risk --limit 20
 node tools/cli.mjs history owner/name      # seeders by day and the 7-day direction
+node tools/cli.mjs history owner/name --days 30
 node tools/cli.mjs browse|popular|at-risk|worth-saving
+node tools/cli.mjs watchlist --file my-watchlist.txt
 node tools/cli.mjs dump                    # the daily catalogue magnet
-node tools/cli.mjs health                  # catalogue freshness, sources, pings
+node tools/cli.mjs health                  # catalogue freshness, sources, pings, budgets
+node tools/cli.mjs check                   # silent when healthy, one line per problem
 ```
 
 ### Bulk use
