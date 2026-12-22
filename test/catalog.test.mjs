@@ -238,6 +238,29 @@ test('reports deduplicate per site or proven tracker, retaining independent equa
   assert.deepEqual(item.packs[0].contributions.map(r=>r.source),['pirateface','nostrface','opentrackr']);
 });
 
+test('a day-old report steps back to last known when a fresher check exists', () => {
+  const tracker = {...row('opentrackr','a',209,20),repo:undefined};
+  const staleNf = row('nostrface','a',258,83,3*86400000);
+  const [item] = list([tracker,staleNf],'browse');
+  assert.equal(item.reportedSeeds,209);
+  assert.equal(item.reportedLeechers,20);
+  assert.equal(item.hasStaleReports,false);           // no "Includes data 3 d old"
+  assert.equal(item.oldestReportAt,tracker.observedAt);
+  assert.equal(item.packs[0].lastKnown.length,1);
+  assert.equal(item.packs[0].lastKnown[0].source,'nostrface');
+  assert.equal(item.packs[0].lastKnown[0].seeders,258);
+  assert.equal(item.partialCounts,true);             // NostrFace is not currently reporting
+  assert.deepEqual(item.packs[0].contributions.map(r=>r.source),['opentrackr']);
+});
+
+test('a day-old report stays counted when it is the only check', () => {
+  const stale = row('nostrface','a',258,83,3*86400000);
+  const [item] = list([stale],'browse');
+  assert.equal(item.reportedSeeds,258);
+  assert.equal(item.allReportsStale,true);
+  assert.equal(item.packs[0].lastKnown,undefined);
+});
+
 test('stale, partial and unknown stay distinct; a confirmed zero replaces an old positive', async () => {
   const previous = row('openface','a',40,7,3*3600000);
   const current = {...row('openface','a',null,null),observedAt:null};

@@ -27,6 +27,15 @@ stops shipping the dead `audit-reset` function and cuts the deploy from
 172 MB to 118 MB. The local dev server now routes `/model` through the
 deployed page handler, so local and production headers match.
 
+A source count older than 24 hours now steps back to last known when the same
+swarm has a fresher check: shown in the torrent's report table as "Not counted
+· last known", but no longer in the total and no longer ageing the pack. The
+cause was measured, not guessed: NostrFace.co rescrapes 82% of its archives
+within the hour but leaves about 4% unscraped for days, so a three-day-old
+NostrFace figure beside a 17-minute-old opentrackr check of the same swarm was
+their scrape lag, not a missing check on our side (we poll NostrFace every
+cycle). The 24-hour threshold matches the tracker feed's own retention age.
+
 ## 22 December 2026 · Machine-readable model pages, JSON feeds, a docs page, an accessibility pass (v0.8.9)
 
 Every model page now embeds its own structured data: one schema.org `Dataset`

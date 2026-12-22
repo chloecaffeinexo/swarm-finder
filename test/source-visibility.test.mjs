@@ -15,6 +15,15 @@ function renderer(risk=false) {
   return context;
 }
 
+test('a last-known report is shown but kept out of the total',()=>{
+  const pack={hash:'a'.repeat(40),quant:'Q4_K_M',sizeBytes:8,reportedSeeds:209,reportedLeechers:20,
+    sites:[],contributions:[{source:'opentrackr',seeders:209,leechers:20,at:1,timeKind:'observation'}],
+    lastKnown:[{source:'nostrface',seeders:258,leechers:83,at:2,timeKind:'observation'}]};
+  const html=renderer().countTable(pack.contributions,pack);
+  assert.match(html,/Total<\/th><td>209<\/td>/);
+  assert.match(html,/Not counted · last known: nostrface 258 seeds/);
+});
+
 test('Browse uses the total and shows torrent count and unknown sizes separately',()=>{
   const html=renderer().row({repo:'org/model',seeders:5,reportedSeeds:19,packCount:2},true);
   assert.match(html,/href="\/model\/org%2Fmodel\?reported=19"/);

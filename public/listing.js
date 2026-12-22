@@ -443,11 +443,19 @@ function countTable(reports, total, bySource = false) {
       count(report.leechers)+'</td>'+(bySource ? '' : '<td>'+esc(when)+(report.retained ? ' · Saved' : '')+'</td>')+'</tr>';
   }).join('');
   if (!rows) return '<p class="count-note">No verified counts available.</p>';
+  // Reports that stepped back to last known (older than a day beside a fresher
+  // check) are shown for transparency but are not in the total.
+  const retired = (!bySource && Array.isArray(total.lastKnown) && total.lastKnown.length)
+    ? '<p class="count-note">Not counted · last known: '+total.lastKnown.map(report => {
+        const name = label(report.source)+(report.source === 'opentrackr' ? ' · tracker' : '');
+        return esc(name)+' '+count(report.seeders)+' seeds, '+esc(report.at ? age(report.at) : 'age unknown');
+      }).join(' · ')+'</p>'
+    : '';
   return '<table class="contributions"><caption class="sr">Included count reports</caption><thead><tr>'+
     '<th scope="col">Source</th><th scope="col">Seeds</th><th scope="col">Leechers</th>'+
     (bySource?'':'<th scope="col">Age</th>')+'</tr></thead><tbody>'+rows+'</tbody>'+
     '<tfoot><tr><th scope="row">Total</th><td>'+count(total.reportedSeeds)+'</td><td>'+
-    count(total.reportedLeechers)+'</td>'+(bySource?'':'<td></td>')+'</tr></tfoot></table>';
+    count(total.reportedLeechers)+'</td>'+(bySource?'':'<td></td>')+'</tr></tfoot></table>'+retired;
 }
 
 function variants(packs) {
