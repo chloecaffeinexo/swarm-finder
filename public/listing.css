@@ -301,3 +301,8 @@ html.home form { margin-top:.55rem }
 .trend.rising { color:var(--gold) }
 .trend.falling { color:var(--alert) }
 .trend.steady { color:var(--muted) }
+
+/* The model page's family section: Pirate Face lineage, grouped and linked. */
+.family { margin-top: 1rem; }
+.family h2 { font-size: 1.05rem; margin: 0 0 .4rem; }
+.family > div { margin-bottom: .35rem; }

@@ -72,6 +72,14 @@ reverting to unknown. Failures retry daily for a week, then weekly, so dead
 repositories stop consuming the cycle budget. Both passes apply retained facts
 to rows on every cycle.
 
+Every model page now carries a Family section: the repositories quantised,
+finetuned or modified from it, pulled from Pirate Face's lineage API and
+grouped the way their page groups them, with each group's count, its seeded
+count and its most-seeded variants linked to their own pages (measured live on
+Qwen/Qwen4-35B-A3B: 335 quants, 124 finetunes, 170 modified, matching their
+page exactly). The pass is budgeted at 100 models per cycle, best-seeded
+first, cached a week, and a model deleted from Pirate Face keeps its family.
+
 A daily GitHub Action walks the DHT for every v1 infohash in the catalogue (4,685
 measured on the live export) and publishes per-hash peer estimates to a `dht`
 data branch. The refresh cycle ingests them into their own cache entry, and

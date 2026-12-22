@@ -16,7 +16,7 @@ export const POST = handleSchedule(async () => {
   // History and feeds are additive, so a failure in either must never stop
   // the catalogue publishing: the same lesson as the v0.8.0 schedule guard.
   const cache = process.env.VERCEL ? getCache() : null;
-  const rows = Object.entries(feeds).filter(([site])=>!['worthsaving','hfmeta','pings'].includes(site))
+  const rows = Object.entries(feeds).filter(([site])=>!['worthsaving','hfmeta','family','pings'].includes(site))
     .flatMap(([,f])=>f.rows||[]);
   const now = Date.now();
   try {

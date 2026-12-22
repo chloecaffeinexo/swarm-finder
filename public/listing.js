@@ -414,8 +414,19 @@ function details(item) {
     </div>`;
   }).join('');
   const sources=sourceLinks(item.packs.flatMap(p=>p.sites));
+  // Pirate Face lineage: this model's quants, finetunes and modified variants,
+  // with the most-seeded of each group linked to their own pages.
+  const familyBlock=item.family?(() => {
+    const groups=[['quants','Quants'],['derived','Finetunes'],['modified','Modified']];
+    const rows=groups.filter(([k])=>item.family[k] && item.family[k].total>0).map(([k,label]) => {
+      const g=item.family[k];
+      const links=g.top.map(t=>'<a href="/model/'+encodeURIComponent(t.repo)+'">'+esc(t.repo.split('/').pop())+'</a>'+(t.seeders!=null?' <span class="health">'+count(t.seeders)+' seeders</span>':'')).join(', ');
+      return '<div><strong>'+label+': '+count(g.total)+'</strong>'+(g.seeded?' <span class="health">'+count(g.seeded)+' seeded</span>':'')+(links?'<div class="detail-note">'+links+'</div>':'')+'</div>';
+    }).join('');
+    return rows?'<section class="family"><h2>Family</h2>'+rows+'<p class="detail-note">Variants quantised, finetuned or modified from this model, from Pirate Face\'s lineage.</p></section>':'';
+  })():'';
   return '<div class="detail-heading"><span>Sources: '+esc(sources || 'Unknown')+'</span><span>'+watchButton(item.repo)+' Watch model</span></div>'+
-    '<p class="detail-note">Choose a torrent below to compare sources and file details. Different hashes may contain the same model files.</p>'+packs+'<div class="rating">Rate this model '+voteCell(item.repo,item.votes)+'</div>';
+    '<p class="detail-note">Choose a torrent below to compare sources and file details. Different hashes may contain the same model files.</p>'+packs+familyBlock+'<div class="rating">Rate this model '+voteCell(item.repo,item.votes)+'</div>';
 }
 function torrentAction(item) {
   const {repo,hash,sites,magnet}=item;

@@ -228,7 +228,11 @@ a torrent was cut from gives a single tag, a revision-pinned dtype, a weight fil
 by byte size, or the whole repository (shown as "All N quantisations"). Same feed, same
 budget, same weekly cache. Facts measured from Hugging Face persist through a
 repository's deletion: a failed re-fetch keeps the last good labels, dead
-repositories back off to weekly retries, and nothing reverts to unknown. A failed, empty or sharply
+repositories back off to weekly retries, and nothing reverts to unknown. A
+family pass pulls Pirate Face's lineage for every model, the repositories
+quantised, finetuned or modified from it, grouped and counted the way their
+page groups them and shown on the model page with its seeded head; budgeted
+per cycle, cached a week, bookkeeping rows in the `family` feed. A failed, empty or sharply
 truncated import retains its last good rows. Compressed torrent details are split into
 content-addressed chunks. The changing reports reference those chunks in a manifest written
 last. The estimated write budget is capped at 4,800 units per UTC day. [Runtime Cache

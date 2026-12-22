@@ -48,7 +48,7 @@ export default async function handler(req,res) {
   try {
     const {feeds,mirror,degraded}=await snapshot();
     const worth=feeds.worthsaving || {rows:[]};
-    let rows=Object.entries(feeds).filter(([site])=>!['worthsaving','hfmeta','pings'].includes(site))
+    let rows=Object.entries(feeds).filter(([site])=>!['worthsaving','hfmeta','family','pings'].includes(site))
       .flatMap(([,f])=>f.rows);
     const indexRows=rows;
     let partial=false;
@@ -89,6 +89,16 @@ export default async function handler(req,res) {
     if (dhtState) for (const item of result.items) for (const pack of item.packs||[]) {
       const e=estimate(dhtState,pack.hash);
       if (e) pack.dht=e;
+    }
+    // Pirate Face lineage rides per model: counts of its quants, finetunes and
+    // modified variants, with the seeded head of each group.
+    const families=feeds.family?.rows;
+    if (Array.isArray(families) && families.length) {
+      const byRepo=new Map(families.filter(r=>r?.repo).map(r=>[r.repo,r]));
+      for (const item of result.items) {
+        const f=byRepo.get(item.repo);
+        if (f && (f.quants || f.derived || f.modified)) item.family=f;
+      }
     }
     if (exporting) {
       if (result.total>20000) return fail(413,'Export is too large. Narrow the filters.');
