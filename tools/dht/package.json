@@ -1,0 +1,10 @@
+{
+  "name": "swarm-finder-dht-estimator",
+  "version": "0.8.8",
+  "private": true,
+  "type": "module",
+  "description": "DHT peer estimation for the Swarm Finder catalogue. Runs only inside the scheduled GitHub Action; the site itself stays zero-dependency.",
+  "dependencies": {
+    "bittorrent-dht": "^9.0.0"
+  }
+}

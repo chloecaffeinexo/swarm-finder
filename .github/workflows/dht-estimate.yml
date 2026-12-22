@@ -1,0 +1,50 @@
+# DHT peer estimates, daily. The estimator (tools/dht/estimate.mjs) walks the
+# DHT for every v1 infohash in the catalogue and publishes its results to the
+# 'dht' data branch; the site's refresh cycle ingests dht-latest.json from
+# raw.githubusercontent.com. This branch is data only: the workflow never
+# pushes to main, and a failed run publishes nothing, so the site simply keeps
+# serving the previous estimates until the next successful run.
+name: DHT peer estimates
+
+on:
+  schedule:
+    # After the daily seedbox dump build (~04:11 UTC), inside the UTC day whose
+    # seeder history the site captures on its own cycles.
+    - cron: '30 5 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: dht-estimate
+  cancel-in-progress: false
+
+jobs:
+  estimate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 330
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          fetch-depth: 0
+      - name: Check out the data branch
+        run: |
+          if git ls-remote --exit-code --heads origin dht >/dev/null 2>&1; then
+            git checkout dht
+          else
+            git checkout -b dht
+          fi
+      - name: Walk the DHT
+        working-directory: tools/dht
+        run: |
+          npm install --no-fund --no-audit
+          node estimate.mjs --out ../..
+      - name: Publish
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add dht-latest.json dht-*.json
+          if git diff --cached --quiet; then echo "No new estimates to publish"; exit 0; fi
+          git commit -m "DHT estimates $(date -u +%F)"
+          git push origin dht

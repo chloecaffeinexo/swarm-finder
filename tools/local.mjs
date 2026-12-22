@@ -9,11 +9,13 @@ import handler from '../endpoints/search.js';
 import vote from '../endpoints/vote.js';
 import view from '../endpoints/view.js';
 import dump from '../endpoints/dump.js';
+import history from '../endpoints/history.js';
+import feed from '../endpoints/feed.js';
 import {views, viewHtml, modelHtml} from '../lib/views.mjs';
 
 const here = fileURLToPath(new URL('..', import.meta.url));
 const PORT = Number(process.env.PORT || 8787);
-const TYPES = { '.html': 'text/html; charset=utf-8', '.css': 'text/css', '.js': 'text/javascript', '.svg': 'image/svg+xml' };
+const TYPES = { '.html': 'text/html; charset=utf-8', '.css': 'text/css', '.js': 'text/javascript', '.mjs': 'text/javascript', '.svg': 'image/svg+xml' };
 
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, `http://${req.headers.host}`);
@@ -21,6 +23,14 @@ const server = http.createServer(async (req, res) => {
   if (url.pathname === '/api/vote') return vote(req,res);
   if (url.pathname === '/api/view') return view(req,res);
   if (url.pathname === '/api/dump') return dump(req,res);
+  if (url.pathname === '/api/history') return history(req,res);
+  const feedMatch = url.pathname.match(/^\/feeds\/(popular|at-risk|worth-saving)\.atom$/);
+  if (feedMatch) {
+    url.searchParams.set('view', feedMatch[1]);
+    req.url = url.pathname + url.search;
+    return feed(req,res);
+  }
+  if (url.pathname === '/api/feed') return feed(req,res);
   if (url.pathname === '/api/search') {
     await handler(req, res);
     return;

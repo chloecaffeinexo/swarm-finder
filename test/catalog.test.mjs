@@ -125,9 +125,12 @@ test('opentrackr only checks public listed hashes and never infers zero or lists
 test('stub packs sized in kilobytes are not model sizes', () => {
   const junk = { ...row('a','a',1,0), sizeBytes: 23083, repo: 'dealignai/junk' };
   const real = { ...row('b','b',1,0), sizeBytes: 219717563412, repo: 'dealignai/real' };
-  const [junkItem, realItem] = list([junk, real], 'browse');
-  assert.equal(junkItem.sizeBytes, null);
+  // Excluded from Browse entirely (the junk-pack decision), still exported with
+  // a nulled size rather than a misleading kilobyte figure.
+  const [realItem] = list([junk, real], 'browse');
   assert.equal(realItem.sizeBytes, 219717563412);
+  const [junkItem] = list([junk], 'browse', {q:'junk'});
+  assert.equal(junkItem.sizeBytes, null);
 });
 
 test('browse ranks by 24 hour views first, unviewed models keep seeder order', () => {

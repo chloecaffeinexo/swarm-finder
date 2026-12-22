@@ -6,6 +6,9 @@
 <title>Swarm Finder - One Model, One Swarm</title>
 <meta name="description" content="Find where open-weight AI models are actually seeded: one search across Pirate Face, OpenFace, NostrFace, AI Seedbank, drforbin.ai, modelregistry.io, LibreAGI and official magnets, with real seeder counts.">
 <link rel="canonical" href="https://swarm.qcai.uk/">
+<link rel="alternate" type="application/atom+xml" title="Swarm Finder: Popular models" href="/feeds/popular.atom">
+<link rel="alternate" type="application/atom+xml" title="Swarm Finder: At risk" href="/feeds/at-risk.atom">
+<link rel="alternate" type="application/atom+xml" title="Swarm Finder: Worth saving" href="/feeds/worth-saving.atom">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Swarm Finder">
 <meta property="og:title" content="Swarm Finder - One Model, One Swarm">
@@ -157,6 +160,7 @@ try { if (location.pathname.replace(/\/+$/, '') === '') document.documentElement
         <button id="watchExport">Export list</button>
         <button id="watchImport">Import list</button>
         <button id="watchClear">Clear</button>
+        <button id="watchAlerts" aria-pressed="false" title="Browser alerts for watched models: fading swarms and stale observations">Alerts</button>
       </div>
       <div class="exporter">
         <label>Export<select id="exportFormat"><option value="json">JSON</option><option value="csv">CSV</option></select></label>
@@ -231,8 +235,9 @@ try { if (location.pathname.replace(/\/+$/, '') === '') document.documentElement
       </details>
     </div>
     <p class="credit">
-      <a href="https://github.com/chloecaffeinexo/swarm-finder/releases/tag/v0.8.7">What changed in v0.8.7</a> &middot;
+      <a href="https://github.com/chloecaffeinexo/swarm-finder/releases/tag/v0.8.8">What changed in v0.8.8</a> &middot;
       Built by Chloe. &middot; <a href="https://dev.qcai.uk" rel="noopener">dev.qcai.uk</a>
+      &middot; <a href="/feeds/popular.atom">Atom feeds</a>
       &middot; <a href="https://github.com/chloecaffeinexo/swarm-finder" rel="noopener">Source on GitHub</a>
       <span class="titles">Developer &middot; Accessibility Advocate &middot; Sovereign Apostle</span>
     </p>
@@ -463,6 +468,6 @@ const askUrl = (repo) =>
 })();
 
 </script>
-<script src="/listing.js"></script>
+<script type="module" src="/listing.js"></script>
 </body>
 </html>

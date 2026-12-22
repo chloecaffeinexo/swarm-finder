@@ -2,6 +2,104 @@
 
 Keep only the ten most recent entries. Move older entries to Backups/CHANGELOG-archive.md.
 
+## 22 December 2026 · Trends, DHT estimates, full quant packs, feeds and alerts (v0.8.8)
+
+The refresh cycle now keeps one seeder observation per model per UTC day for
+thirty days. Every model page shows a sparkline of the last seven days with a
+rising, falling or steady direction, and At risk rows carry the direction so a
+rescue can aim at a model that is actually falling. History accrues from the
+day this deploys; it is not backfilled. New `GET /api/history?repo=` endpoint.
+
+Three Atom feeds, `/feeds/popular.atom`, `/feeds/at-risk.atom` and
+`/feeds/worth-saving.atom`, published by the 15-minute refresh from the same
+snapshot the pages read. Each entry keeps its publish time while it stays
+listed. The feeds are linked from the page head and the footer.
+
+All public read endpoints (`catalog`, `search`, `dump`, `history` and the
+feeds) now share one per-address limit: 600 requests an hour with a 20-request
+burst window of 10 seconds, returning 429 with `Retry-After` and
+`X-RateLimit` headers. The limit keys on the platform-set address, never a
+forged `x-forwarded-for` entry. This is the hard cap the 21 December audit's
+fix 10 left as its optional second half.
+
+A zero-dependency command line, `tools/cli.mjs`, reads the public API: search,
+per-model packs, magnet export, the seven-day history, the daily dump magnet
+and a health check of freshness, sources and pings.
+
+Search tolerates missing separators: `q4km` and `mistral7b` now match `Q4_K_M`
+and `Mistral_7B`, and zero-result suggestions also draw on model titles, the
+names people actually type. OpenFace's safety fields surface on the model
+page: a pack containing Python files is flagged, and attestation and witness
+counts show in the source details, appearing as the mirror refreshes with the
+widened trim. The enrichment also reads a repository's config.json
+torch_dtype, filling about 2 in 7 of the models left unknown after the
+filename and safetensors passes.
+
+Junk stub packs, listings whose every reported size is under 1 MiB, are
+excluded from Browse, Popular and At risk entirely (measured on the live
+mirror: 18 rows, 11 repositories, including one Popular row). They stay
+findable through search and complete in the export, and Worth saving is
+untouched.
+
+The Hugging Face enrichment batch rises from 40 to 200 repositories per
+cycle and the queue now leads with the best-seeded models instead of feed
+order. Measured 22 December 2026: at 40 per cycle the ~3000-model cold start
+took over a day and left the most-seeded models, including
+Qwen/Qwen4-35B-A3B, showing "Quantisation unknown" while the queue ground
+through the alphabet; one fetch takes about 1.2 seconds, so 200 fits a
+15-minute cycle in about 80 seconds, and the flagship models label
+themselves (BF16 for Qwen4-35B-A3B, verified live against the HF API) in
+the first cycle after this deploys.
+
+A second Hugging Face pass reads the repository tree at the exact commit each
+torrent was cut from (rows already carry the revision). Where the model-level
+pass refuses, this pins the pack itself: a single quantisation tag in the
+tree, a dtype at that revision, a weight file matched to the pack by its exact
+byte size, or the whole repository, shown as "All N quantisations (repo
+bundle)" in place of "Quantisation unknown" (measured live on a 60-pair sample
+of unlabelled packs: 6 bundles, 2 single-tag revisions, 36 revision-pinned
+dtypes; verified exactly on unsloth/DeepSeek-V4.1-Flash-1017-GGUF, 78 files
+matching the tree byte for byte, 16 quants). Entries ride the hfmeta feed
+under repo@sha, budgeted at 200 pairs per cycle, best-seeded first. A regex
+fix also stops quant names truncating inside directory paths (Q6_K_XL read
+as Q6_K). No source site changes anything; every fact comes from the public
+Hugging Face API.
+
+Facts measured from Hugging Face are now kept rather than re-derived: a failed
+re-fetch retains the last good quant, size, licence, revision and tree facts,
+so a repository deleted from Hugging Face keeps its labels instead of
+reverting to unknown. Failures retry daily for a week, then weekly, so dead
+repositories stop consuming the cycle budget. Both passes apply retained facts
+to rows on every cycle.
+
+A daily GitHub Action walks the DHT for every v1 infohash in the catalogue (4,685
+measured on the live export) and publishes per-hash peer estimates to a `dht`
+data branch. The refresh cycle ingests them into their own cache entry, and
+each pack shows a labelled DHT estimate beside the tracker counts: never summed
+with them, and expiring two days after it was measured. Exports carry `dhtPeers`.
+The `bittorrent-dht` dependency lives only in the Action; the site and CLI stay
+zero-dependency.
+
+Pirate Face packs are enumerated per quantisation: each quant ID resolves to
+its own torrent with its own infohash and seeders (measured: 14 quants on
+unsloth/Qwen4-35B-A3B-GGUF), labelled from the pack's own file manifest.
+Enumeration is budgeted per refresh cycle, so the full catalogue completes
+over cycles. Packs whose torrent file list is in hand also carry a Files vs
+Hugging Face summary: exact match, a healthy subset (one quantisation's own
+files), or files that are not in the repository at all. Where either side is
+missing the helper stays silent.
+
+Watched models gain opt-in browser alerts: a seeder trend falling across two
+or more consecutive days, and no fresh seeder observation for over a day. The
+page checks while it is open and a service worker displays the notification;
+no accounts, no push server, nothing leaves the browser.
+
+The coverage gaps were re-checked live: modeltorrent.org (still seven
+demo-scale entries), Tensorseed (still revision 4, nine embedding-scale
+entries), haulr (still no public instance) and DuckWeights (every model page
+now serves `torrent: null`, so the magnets found there on 18 December are
+gone; recorded as a gap rather than integrated as a dead adapter).
+
 ## 21 December 2026 · Compact donation footer (v0.8.7)
 
 Move the free-use notice and Monero address below the FAQs and credits.
@@ -92,11 +190,3 @@ dropdown: torrents, quantisations, revisions, sources, magnets, watch and rating
 place. Model pages carry their own title, description, canonical URL and a shared
 generic social card, so a shared model link previews the model it opens. The release
 gate hook now scans with the project's personal-term config.
-
-## 21 December 2026 · A simpler model list (v0.7.5)
-
-Show one compact row per model with its leading torrent's size and seeder and
-leecher counts. Open a model to compare available quantisations and torrents,
-see their sources and access magnets and watch controls. Preserve stale markers,
-filters and source details while moving secondary information out of the list.
-

@@ -5,6 +5,10 @@ import { matches, huggingFaceCandidates, pirateFaceSearch, pfConfirm, KNOWN_GAPS
 import { tally, voteStore } from '../lib/votes.mjs';
 import { counts24, viewStore } from '../lib/viewcounts.mjs';
 import { suggestions } from '../lib/suggestions.mjs';
+import { readHistory, trend } from '../lib/history.mjs';
+import { readDht, estimate } from '../lib/dht.mjs';
+import { allowRead, READ_LIMITS } from '../lib/ratelimit.mjs';
+import { clientIp } from '../lib/client-ip.mjs';
 
 async function resolve(rows,q) {
   const candidates = rows.filter(r=>matches(r.repo,q) || matches(r.title,q)).map(r=>r.repo).filter(Boolean);
@@ -33,6 +37,14 @@ export default async function handler(req,res) {
   const opts=Object.fromEntries(new URL(req.url,'http://localhost').searchParams);
   const q=opts.q=opts.q?.trim() || '';
   if (q.length>200) return fail(400,'Use 200 characters or fewer.');
+  const gate=await allowRead(process.env.VERCEL ? getCache() : null,clientIp(req));
+  res.setHeader('X-RateLimit-Limit',String(READ_LIMITS.hourly));
+  if (!gate.ok) {
+    res.setHeader('Retry-After',String(gate.retryAfter));
+    res.setHeader('X-RateLimit-Remaining','0');
+    return fail(429,'Rate limit reached. Try again in '+gate.retryAfter+' seconds.');
+  }
+  res.setHeader('X-RateLimit-Remaining',String(gate.remaining));
   try {
     const {feeds,mirror,degraded}=await snapshot();
     const worth=feeds.worthsaving || {rows:[]};
@@ -71,11 +83,19 @@ export default async function handler(req,res) {
     }
     const exporting=opts.export==='1';
     const result=listing(rows,{...opts,views,all:exporting});
+    // DHT peer estimates ride per pack, never summed with tracker counts and
+    // never shown once stale.
+    const dhtState=await readDht(process.env.VERCEL ? getCache() : null).catch(()=>null);
+    if (dhtState) for (const item of result.items) for (const pack of item.packs||[]) {
+      const e=estimate(dhtState,pack.hash);
+      if (e) pack.dht=e;
+    }
     if (exporting) {
       if (result.total>20000) return fail(413,'Export is too large. Narrow the filters.');
       const exported=result.items.flatMap(item=>item.packs.map(p=>({
         model:item.repo,hash:p.hash||'',quant:p.quant||'',spec:p.spec||'',license:p.license||'',
         sizeBytes:p.sizeBytes??null,seeders:p.seeders??null,leechers:p.leechers??null,
+        dhtPeers:p.dht?.peers??null,
         checked:p.checked ? new Date(p.checked).toISOString() : '',stale:!!p.stale,
         sources:(p.sites||[]).map(s=>s.site).join('|'),
       })));
@@ -84,6 +104,16 @@ export default async function handler(req,res) {
     }
     const suggested=q && !result.total ? suggestions(indexRows,q) : [];
     for (const item of result.items) item.votes=votes[item.repo] || null;
+    // At risk rows carry the seven-day direction, so a rescue can be aimed at
+    // a model that is actually falling rather than one resting at a floor.
+    if (opts.view==='at-risk') {
+      const stored=await readHistory(process.env.VERCEL ? getCache() : null).catch(()=>null);
+      const history=stored && (stored.state ?? stored);
+      if (history) for (const item of result.items) {
+        const t=trend(history,item.repo);
+        if (t && t.direction!=='unknown') item.trend={direction:t.direction,delta:t.delta};
+      }
+    }
     const sources=sourceSummaries(feeds);
     res.setHeader('Cache-Control', partial || degraded ? 'no-store' :
       'public, max-age=0, s-maxage=60, stale-while-revalidate=30');

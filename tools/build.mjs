@@ -25,11 +25,12 @@ json(out+'/config.json',{
     {src:'/worth-saving/?$',dest:'/worth-saving/index.html'},
     {src:'/sources/?$',dest:'/sources/index.html'},
     {src:'/model/(.+)',dest:'/api/page?name=$1'},
+    {src:'/feeds/(popular|at-risk|worth-saving)\\.atom',dest:'/api/feed?view=$1'},
     {handle:'filesystem'}
   ],
   schedules:{'swarm-refresh':{schedule:'*/15 * * * *',function:'api/refresh'}}
 });
-for (const name of ['catalog','refresh','search','vote','view','dump','page']) {
+for (const name of ['catalog','refresh','search','vote','view','dump','page','feed','history']) {
   const dir=out+'/functions/api/'+name+'.func';
   mkdirSync(dir+'/api',{recursive:true});
   cpSync('endpoints/'+name+'.js',dir+'/api/'+name+'.js');

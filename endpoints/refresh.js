@@ -1,6 +1,11 @@
 import { handleSchedule } from '@vercel/schedules';
+import { getCache } from '@vercel/functions';
 import { refresh } from '../lib/import.mjs';
 import { publish, snapshot } from '../lib/store.mjs';
+import { listing } from '../lib/catalog.mjs';
+import { capture, readHistory, writeHistory } from '../lib/history.mjs';
+import { feedSnapshot, publishFeeds, readPublishedFeeds } from '../lib/feed-snapshot.mjs';
+import { ingestDht } from '../lib/dht.mjs';
 
 export const POST = handleSchedule(async () => {
   const previous = await snapshot(true).catch(()=>null);
@@ -8,6 +13,36 @@ export const POST = handleSchedule(async () => {
   const budget = await publish(feeds);
   console.log('Catalogue updated', budget, Object.entries(feeds).map(([site,f])=>
     [site,f.rows.length,f.failed?'incomplete':'ok']));
+  // History and feeds are additive, so a failure in either must never stop
+  // the catalogue publishing: the same lesson as the v0.8.0 schedule guard.
+  const cache = process.env.VERCEL ? getCache() : null;
+  const rows = Object.entries(feeds).filter(([site])=>!['worthsaving','hfmeta','pings'].includes(site))
+    .flatMap(([,f])=>f.rows||[]);
+  const now = Date.now();
+  try {
+    const items = listing(rows,{view:'browse',all:true},now).items;
+    const stored = await readHistory(cache);
+    const prior = stored && (stored.state ?? stored);
+    const state = capture(prior, items, now);
+    // Write at most hourly, plus once on each new UTC day: the today column
+    // stays fresh enough for a sparkline without spending the daily cache
+    // write budget on every 15-minute cycle.
+    if (!prior || state.days.length !== prior.days?.length || now-(stored?.writtenAt||0)>=3600000) {
+      if (await writeHistory(cache,{state,writtenAt:now})) console.log('History captured', state.days.length, 'days', Object.keys(state.series).length, 'models');
+    }
+  } catch (error) { console.warn('History capture failed', error?.message); }
+  try {
+    const previousFeeds = await readPublishedFeeds(cache);
+    const result = feedSnapshot(feeds, previousFeeds?.state || {}, now);
+    if (await publishFeeds(cache,{state:result.state,xml:result.xml,updated:now})) console.log('Feeds published', Object.keys(result.xml).join(', '));
+  } catch (error) { console.warn('Feed publication failed', error?.message); }
+  // DHT estimates arrive as a published file from the daily Action. Ingesting
+  // them can never stop the catalogue publishing: the same wrapper as history
+  // and feeds.
+  try {
+    const dht = await ingestDht(cache);
+    if (dht) console.log('DHT ingested', Object.keys(dht.hashes).length, 'hashes');
+  } catch (error) { console.warn('DHT ingest failed', error?.message); }
 });
 
 // Node launcher adapter for the private Build Output API function.

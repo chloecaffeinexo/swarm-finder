@@ -27,6 +27,15 @@ const keep = (m) => ({
   infohash_v2: m.infohash_v2,
   piece_length: m.piece_length,
   tier: m.tier,
+  // Safety fields (fix 12, 21 December 2026 audit): OpenFace publishes whether
+  // a pack contains Python code and its attestation and witness counts. The
+  // site shows these as warnings and positive signals on the model page. The
+  // per-file lists and the free-form security object stay out of the mirror
+  // so it stays small; only the flags and counts travel.
+  has_python_code: m.has_python_code ?? null,
+  python_files: Array.isArray(m.python_files) ? m.python_files.length : (m.python_files ?? null),
+  attestations: Array.isArray(m.attestations) ? m.attestations.length : (m.attestations ?? null),
+  verified_witnesses: Array.isArray(m.verified_witnesses) ? m.verified_witnesses.length : (m.verified_witnesses ?? null),
 });
 
 const fetchedAt = Date.now();

@@ -51,10 +51,16 @@ A model page compares quantisations, revisions, formats, sizes, short hashes, av
 and check times. Unknown means neither the site's sources nor the model repository supplied
 the detail: where a model's every pack lacks a quantisation, size or licence and the
 repository states it unambiguously, the refresh cycle fills it from the repository itself,
-and the row keeps an enrichment marker. A repository holding several quantisations claims
-none, because which one a given torrent holds cannot be known from here. Each torrent has
+and the row keeps an enrichment marker. Where Pirate Face's own API exposes a repository's
+packs per quantisation, each one is resolved and listed as its own torrent with its
+quantisation read from that pack's own file manifest; elsewhere a repository holding
+several quantisations claims none, because which one a given torrent holds cannot be known
+from here. Each torrent has
 its own actions. Expand one for source reports, file counts, licence, full hashes and
-tracker details where available. Different hashes do not necessarily mean different model
+tracker details where available. A pack whose torrent file list the site holds also
+carries a **Files vs Hugging Face** line: whether the pack's files match the repository
+exactly, are a subset of it (one quantisation's own files, which is healthy), or name
+files that are not in the repository at all. Different hashes do not necessarily mean different model
 files, but peers sharing different torrents do not share pieces. Listings without a
 verified hash stay separate. Searches with no results can suggest nearby model names;
 hashes are never fuzzy matched.
@@ -76,8 +82,9 @@ Open a model's page to vote under **Rate this model**. Worth saving shows votes 
 rating per model per address per day, a ten-second wait between rating different models, and
 server-side rate and spam checks; the counts are anonymous and no account is needed.
 
-A pack reported smaller than 1 MiB is a stub or junk listing, not a model size, so it
-shows as unknown rather than in kilobytes.
+A pack reported smaller than 1 MiB is a stub or junk listing, not a model size, so it shows
+as unknown rather than in kilobytes, and Browse, Popular and At risk leave such packs out
+entirely. They stay findable through search and complete in the export.
 
 ### Watchlist and downloads
 
@@ -85,6 +92,12 @@ Open a model's page and select its star, or select the bell button to watch a pa
 hash in this browser on this domain. Open **Watchlist & export** and choose **Watched only**
 to show models or torrents saved on the current results page.
 **Export list** and **Import list** move your watchlist between browsers or domains.
+
+**Alerts** (in Watchlist &amp; export) turns on browser notifications for watched models in
+this browser: one when a model's seeder trend has fallen across two or more consecutive
+days, and one when no fresh seeder observation has arrived for over a day. The page checks
+while it is open. There are no accounts, no push server and no syncing; the watchlist and
+its alerts live in this browser only, and each alert fires at most once a day per model.
 
 **Download** exports catalogue results as JSON or spreadsheet-safe CSV, one row per
 torrent. Choose this page or all matching results. All matching results come from one
@@ -154,6 +167,11 @@ Worth saving only exist there.
 - **Trackers** counts distinct tracker URLs in the magnet or, if absent, the tracker reports
   published by the source. Expand the row to see the available breakdown. Listed endpoints
   can be offline. Webseeds and completed downloads are separate from current peers.
+- **DHT estimate** counts the distinct peers that answered holding a swarm in the DHT when
+  the site's own estimator last walked it (daily, every v1 hash in the catalogue). It is a
+  labelled point-in-time estimate beside the tracker counts, never added to them, and it
+  stops being shown two days after it was measured. A missing estimate means the estimator
+  has not covered that hash yet, not that the swarm is empty.
 
 ## Coverage and freshness
 
@@ -202,8 +220,15 @@ A conventional Hobby cron job cannot run that frequently.
 
 `endpoints/refresh.js` runs the source adapters in `lib/import.mjs`. Each cycle also
 enriches unknown quantisation, size and licence details from the model repository, capped
-at forty repositories per cycle and cached per repository for a week, and pings each
-source site once for the Sources page indicators. A failed, empty or sharply
+at 200 repositories per cycle with the best-seeded models first, cached per repository for
+a week, and pings each
+source site once for the Sources page indicators. A second Hugging Face pass pins
+pack-level quantisations the model pass cannot: the repository tree at the exact commit
+a torrent was cut from gives a single tag, a revision-pinned dtype, a weight file matched
+by byte size, or the whole repository (shown as "All N quantisations"). Same feed, same
+budget, same weekly cache. Facts measured from Hugging Face persist through a
+repository's deletion: a failed re-fetch keeps the last good labels, dead
+repositories back off to weekly retries, and nothing reverts to unknown. A failed, empty or sharply
 truncated import retains its last good rows. Compressed torrent details are split into
 content-addressed chunks. The changing reports reference those chunks in a manifest written
 last. The estimated write budget is capped at 4,800 units per UTC day. [Runtime Cache
@@ -212,6 +237,13 @@ can affect availability. No database or authenticated tracker key is required.
 
 The hourly GitHub workflow keeps a compressed backup and the legacy OpenFace snapshot on
 the rolling [mirror release](https://github.com/chloecaffeinexo/swarm-finder/releases/tag/openface-snapshot).
+
+A daily GitHub workflow (`.github/workflows/dht-estimate.yml`) walks the DHT for every v1
+infohash in the catalogue and publishes the peer estimates to the `dht` data branch. The
+refresh cycle ingests `dht-latest.json` from there at most hourly, into its own cache entry,
+so a stopped or failed estimator changes nothing about the catalogue. The dependency
+(`bittorrent-dht`, in `tools/dht/`) runs only inside that workflow; the site and the CLI
+stay zero-dependency.
 Scheduled jobs can run late. If the cache is missing or overdue, the server checks the backup.
 The site flags delays over 30 minutes. A warm instance reuses data briefly and the CDN may
 serve a response for up to 90 seconds. The page checks for updates every five minutes when
@@ -246,6 +278,12 @@ list and response fields are documented under **Public API** below. The earlier
 All endpoints are read-only `GET` (or `HEAD`), return JSON unless noted, and never trigger a
 fresh crawl per visitor: they read the cached catalogue, which refreshes on its own schedule.
 
+Every read endpoint (`/api/catalog`, `/api/search`, `/api/dump`, `/api/history` and the feeds)
+shares one per-address limit: 600 requests an hour and a 20-request burst window of 10 seconds.
+Responses carry `X-RateLimit-Limit` and `X-RateLimit-Remaining`; a 429 carries `Retry-After`.
+The vote and view endpoints have their own tighter limits. The limits key on the platform-set
+forwarded address, never a client-supplied `x-forwarded-for` entry.
+
 ### `GET /api/catalog`
 
 The paginated catalogue. Parameters:
@@ -265,9 +303,11 @@ The paginated catalogue. Parameters:
 | `export` | `1` returns compact rows for all matching results from one snapshot, capped at 20,000 models. The response has `rows`, `partial` and `lastFetch`; it is not cached. |
 
 Each model item carries `repo`, `hash` (v1 infohash), `magnet`, `trackers`, `packs` (one entry
-per pack with its own hash and listings), `seeders`, `leechers`, `checked` (last observation
+per pack with its own hash and listings, and `dht` with `peers` and `at` when a fresh DHT
+estimate exists for that hash), `seeders`, `leechers`, `checked` (last observation
 time), `stale`, `sizeBytes`, `license`, `spec`, `quant`, `votes` and `views`. A missing or
 `null` field means unknown, never zero. `worth-saving` returns `sections` and `meta` instead.
+Exports (`export=1`) carry the estimate as `dhtPeers` per row.
 
 Every response also carries freshness fields: `lastFetch` (last successful source fetch),
 `partial` (a live lookup did not finish), `degraded` (serving saved reports because refresh
@@ -295,6 +335,41 @@ pointer to the live site. The site verifies the signed release manifest. The res
 `X-Swarm-Dump-Date` (UTC) and `X-Swarm-Dump-Torrent` (the matching dated HTTPS file).
 Cached for 15 minutes. If a build is delayed, the previous published release keeps its original
 date. Returns `502` with a fallback link if the manifest is unavailable or invalid.
+
+### `GET /api/history?repo=<owner/name>`
+
+The model's seeder history from this site's own refresh cycles: one value per UTC day, the
+best known seeder count of the model's leading torrent that day, kept for thirty days. The
+response carries `repo`, `window` (7), `days` (UTC dates), `seeders` (one entry per day,
+`null` when no count exists), `direction` (`rising`, `falling`, `steady`, or `unknown` when
+there is only one observation) and `delta` (the change over the window, `null` when unknown).
+Cached for 15 minutes. `404` when the model has no history yet. The history starts from the
+day the feature deployed; it is not backfilled from the daily dumps.
+
+### `GET /feeds/<view>.atom`
+
+Atom feeds for feed readers: `popular`, `at-risk` and `worth-saving`, each listing up to 50
+models with the site's own ordering, a link to the model and its magnet where one exists.
+Published by the 15-minute refresh cycle and served from the cache; an entry keeps its
+publish time while it stays in the list and receives a new one if it returns after leaving.
+`Content-Type: application/atom+xml`, cached for 15 minutes. `503` when no fresh publication
+exists, `429` when the shared read limit is reached. The page head carries the three feeds as
+`link rel="alternate"` entries.
+
+### Command line
+
+`tools/cli.mjs` is a single zero-dependency Node 22 script for shell use. It reads only the
+public API and reports a 429 rather than working around it. `SWARM_URL` overrides the site.
+
+```text
+node tools/cli.mjs search qwen            # first page of matches, with magnets
+node tools/cli.mjs show owner/name         # one model's packs
+node tools/cli.mjs magnets "qwen 3"        # magnets only, one per line
+node tools/cli.mjs history owner/name      # seeders by day and the 7-day direction
+node tools/cli.mjs browse|popular|at-risk|worth-saving
+node tools/cli.mjs dump                    # the daily catalogue magnet
+node tools/cli.mjs health                  # catalogue freshness, sources, pings
+```
 
 ### Bulk use
 

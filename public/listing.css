@@ -87,6 +87,7 @@ td small { display:block; color:var(--muted); font-size:.7rem }
 .watch { min-width:30px; font-family:system-ui,sans-serif; border:0; background:none; color:var(--muted); min-height:30px; padding:0 .25rem; font-size:1.3rem; line-height:1 }
 .watch.on { color:var(--gold) }
 .watchToggle { display:flex; gap:.45rem; align-items:center; font-size:.8rem; font-weight:600; color:var(--muted) }
+#watchAlerts.on { color:var(--gold); border-color:var(--gold) }
 .watchToggle input { min-height:0; width:1rem; height:1rem; padding:0; accent-color:var(--gold) }
 .watchlist { display:flex; gap:.5rem; align-items:center; flex-wrap:wrap; margin-top:.3rem }
 .watchlist .watchCount { font:.78rem var(--mono); color:var(--muted); margin-right:auto }
@@ -288,3 +289,15 @@ html.home form { margin-top:.55rem }
 @media(max-width:380px) {
   nav { justify-content:space-between }
 }
+
+/* Seeder history: sparkline on the model page, direction words on At risk rows.
+   The words carry the meaning; the colour only echoes them. */
+.history { display:flex; align-items:center; gap:.8rem; flex-wrap:wrap; font-size:.875rem; color:var(--muted); margin:.55rem 0 }
+.history strong { font-size:.875rem }
+.spark { width:150px; height:36px; flex:0 0 auto }
+.spark polyline { fill:none; stroke:var(--gold); stroke-width:2; stroke-linecap:round; stroke-linejoin:round }
+.spark circle { fill:var(--gold) }
+.trend { font-weight:600 }
+.trend.rising { color:var(--gold) }
+.trend.falling { color:var(--alert) }
+.trend.steady { color:var(--muted) }

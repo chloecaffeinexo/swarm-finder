@@ -1,4 +1,7 @@
 import { createPublicKey, verify } from 'node:crypto';
+import { getCache } from '@vercel/functions';
+import { allowRead, READ_LIMITS } from '../lib/ratelimit.mjs';
+import { clientIp } from '../lib/client-ip.mjs';
 
 const ORIGIN = 'https://data.qcai.uk';
 const FALLBACK = 'Daily dump is unavailable right now. The magnet also lives at ' + ORIGIN + '/latest-magnet.txt';
@@ -57,6 +60,16 @@ export default async function handler(req, res) {
     res.statusCode = 405;
     return res.end('Only GET and HEAD are supported.');
   }
+  // The dump proxies the seedbox origin, so it shares the read limit too.
+  const gate = await allowRead(process.env.VERCEL ? getCache() : null, clientIp(req));
+  res.setHeader('X-RateLimit-Limit', String(READ_LIMITS.hourly));
+  if (!gate.ok) {
+    res.setHeader('Retry-After', String(gate.retryAfter));
+    res.setHeader('X-RateLimit-Remaining', '0');
+    res.statusCode = 429;
+    return res.end(req.method === 'HEAD' ? undefined : 'Rate limit reached. Try again in ' + gate.retryAfter + ' seconds.');
+  }
+  res.setHeader('X-RateLimit-Remaining', String(gate.remaining));
   try {
     const response = await fetch(ORIGIN + '/latest.json', { signal: AbortSignal.timeout(8000), redirect: 'error' });
     const dump = verifiedDump(await readManifest(response), process.env.SWARM_DUMP_PUBLIC_KEY);

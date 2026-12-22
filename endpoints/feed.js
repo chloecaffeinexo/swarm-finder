@@ -1,0 +1,35 @@
+import { getCache } from '@vercel/functions';
+import { readPublishedFeeds } from '../lib/feed-snapshot.mjs';
+import { allowRead, READ_LIMITS } from '../lib/ratelimit.mjs';
+import { clientIp } from '../lib/client-ip.mjs';
+
+const VIEWS=new Set(['popular','at-risk','worth-saving']);
+// Feeds are published by the refresh cycle and served from the cache. This
+// endpoint never collects anything itself, so a feed reader can never be used
+// to make the site fetch from a source.
+export default async function handler(req,res) {
+  if (!['GET','HEAD'].includes(req.method)) {
+    res.statusCode=405;res.setHeader('Allow','GET, HEAD');return res.end();
+  }
+  const view=new URL(req.url,'http://localhost').searchParams.get('view') || '';
+  if (!VIEWS.has(view)) {res.statusCode=404;return res.end('Unknown feed.');}
+  const gate=await allowRead(process.env.VERCEL ? getCache() : null,clientIp(req));
+  res.setHeader('X-RateLimit-Limit',String(READ_LIMITS.hourly));
+  if (!gate.ok) {
+    res.setHeader('Retry-After',String(gate.retryAfter));
+    res.setHeader('X-RateLimit-Remaining','0');
+    res.statusCode=429;
+    return res.end(req.method==='HEAD' ? undefined : 'Rate limit reached. Try again in '+gate.retryAfter+' seconds.');
+  }
+  res.setHeader('X-RateLimit-Remaining',String(gate.remaining));
+  try {
+    const stored=await readPublishedFeeds(process.env.VERCEL ? getCache() : null);
+    if (!stored || !stored.xml?.[view] || !Number.isFinite(stored.updated) || Date.now()-stored.updated>=2*3600000) {
+      res.statusCode=503;res.setHeader('Cache-Control','no-store');
+      return res.end('Feed unavailable or stale. Try again shortly.');
+    }
+    res.setHeader('Content-Type','application/atom+xml; charset=utf-8');
+    res.setHeader('Cache-Control','public, max-age=0, s-maxage=900');
+    res.end(req.method==='HEAD' ? undefined : stored.xml[view]);
+  } catch {res.statusCode=503;res.setHeader('Cache-Control','no-store');res.end('Feed unavailable.');}
+}

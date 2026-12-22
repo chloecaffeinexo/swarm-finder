@@ -1,4 +1,5 @@
 const el = id => document.getElementById(id);
+import { evaluateAlerts } from '/alerts.mjs';
 const modelMatch = location.pathname.match(/^\/model\/(.+)$/);
 // The model identifier is URL-encoded in the path, including its slash when the
 // repo carries one; the server page and this client agree on decodeURIComponent.
@@ -93,6 +94,16 @@ function sourceLinks(sites) {
   const names=[...new Set(sites.map(s=>label(s.site)))];
   return names.join(' + ');
 }
+// A pack's file list checked against the Hugging Face repository (the
+// verification helpers): a quant pack carries a subset, so that is a healthy
+// answer, while files that are not in the repo at all are the warning.
+function verifyLine(v) {
+  if (!v) return '';
+  if (v.status==='match') return 'Files match the Hugging Face repo ('+count(v.packFiles)+' files)';
+  if (v.status==='subset') return 'All '+count(v.packFiles)+' pack files are in the Hugging Face repo';
+  return count(v.extraCount)+' of '+count(v.packFiles)+' pack files are not in the Hugging Face repo'+
+    (v.extra && v.extra.length ? ' — e.g. <code>'+esc(v.extra[0])+'</code>' : '');
+}
 function sourceDetails(s) {
   const info=[s.spec,s.quant,s.fileCount ? count(s.fileCount)+' files' : '',bytes(s.sizeBytes),s.license,s.format].filter(Boolean);
   const title=s.origin || (s.gated ? 'Licence required' : s.site==='libreagi' ? 'Members only' :
@@ -101,6 +112,15 @@ function sourceDetails(s) {
   const clock=s.site==='mistral' ? '' : s.fetchedAt ? 'Fetched '+exact(s.fetchedAt) : 'Fetch time unknown';
   const observation=s.observedAt && s.site!=='mistral'
     ? '<div>'+(s.site==='aiseedbank'?'Stats published ':'Tracker checked ')+exact(s.observedAt)+'</div>' : '';
+  // Safety fields OpenFace publishes: Python files are the pickle-adjacent
+  // loading risk; attestations and witnesses are positive signals.
+  const safety=s.site==='openface'
+    ? (s.hasPythonCode===true ? '<div><strong class="alert">Contains '+(s.pythonFiles ? count(s.pythonFiles)+' ':'')+
+      'Python file'+(s.pythonFiles===1?'':'s')+' — code that can run when the weights load</strong></div>' :
+      s.hasPythonCode===false ? '' : '')+
+      ((s.attestations || s.verifiedWitnesses) ? '<div>'+count(s.attestations || 0)+' attestation'+(s.attestations===1?'':'s')+
+      ' · '+count(s.verifiedWitnesses || 0)+' verified witnes'+(s.verifiedWitnesses===1?'s':'es')+'</div>' : '')
+    : '';
   const pair=s.seeders==null && s.leechers==null ? 'No counts available' :
     count(s.seeders)+' seeders · '+(s.peers!=null ? count(s.peers)+' peers' : count(s.leechers)+' leechers');
   return `<div class="report">
@@ -112,8 +132,9 @@ function sourceDetails(s) {
     ${s.site==='drforbin'?'<div>opentrackr scrape only</div>':''}
     ${s.scrapeFailed?'<strong>Latest tracker check failed</strong>':''}
     ${s.termsName?'<div>'+esc(s.termsName)+'</div>':''}</div>
-    <div>${clock}${observation}
+    <div>${clock}${observation}${safety}
     ${s.quantId?'<div>Quant ID <code>'+esc(s.quantId)+'</code></div>':''}
+    ${s.verification?'<div>'+verifyLine(s.verification)+'</div>':''}
     ${s.revision?'<div>Revision <code>'+esc(s.revision)+'</code></div>':''}</div>
   </div>`;
 }
@@ -225,6 +246,66 @@ let watchedPacks;
 try { watchedPacks=new Set(JSON.parse(localStorage.getItem('sf-watch-packs')||'[]').filter(x=>typeof x==='string' && /^[a-f0-9]{40}$|^[a-f0-9]{64}$/i.test(x)).map(x=>x.toLowerCase())); }
 catch { watchedPacks=new Set(); }
 const saveWatches=()=>{try {localStorage.setItem('sf-watch',JSON.stringify([...watches]));localStorage.setItem('sf-watch-packs',JSON.stringify([...watchedPacks]));}catch {}};
+// Watched-model alerts (browser-only, 22 December 2026): no accounts, no push
+// server, no syncing. The page checks while it is open and the service worker
+// only displays; the triggers are a seeder trend falling across two or more
+// consecutive days, and no fresh seeder observation for over a day.
+let alertsOn=false;
+try { alertsOn=localStorage.getItem('sf-alerts')==='1'; } catch {}
+let alertLog={};
+try { alertLog=JSON.parse(localStorage.getItem('sf-watch-alerts')||'{}'); } catch {}
+const saveAlertLog=()=>{try{localStorage.setItem('sf-watch-alerts',JSON.stringify(alertLog));}catch{}};
+function syncAlertsButton() {
+  const b=el('watchAlerts'); if (!b) return;
+  const on=alertsOn && typeof Notification!=='undefined' && Notification.permission==='granted';
+  b.textContent=on?'Alerts on':'Alerts';
+  b.classList.toggle('on',on);
+  b.setAttribute('aria-pressed',String(!!on));
+}
+async function toggleAlerts() {
+  if (alertsOn) { alertsOn=false; }
+  else {
+    if (typeof Notification==='undefined') { noteRate('This browser does not support notifications.'); return; }
+    if (Notification.permission!=='granted') {
+      const granted=await Notification.requestPermission();
+      if (granted!=='granted') { noteRate('Notifications were not allowed. Enable them for this site to use alerts.'); return; }
+    }
+    alertsOn=true;
+  }
+  try{localStorage.setItem('sf-alerts',alertsOn?'1':'0');}catch{}
+  syncAlertsButton();
+  if (alertsOn) checkWatchAlerts();
+}
+async function checkWatchAlerts() {
+  if (!alertsOn || typeof Notification==='undefined' || Notification.permission!=='granted' || !watches.size) return;
+  const today=new Date().toISOString().slice(0,10);
+  const notes=[];
+  for (const repo of [...watches].slice(0,25)) {
+    let item=null, history=null;
+    try {
+      const res=await fetch('/api/catalog?q='+encodeURIComponent(repo),{signal:AbortSignal.timeout(9000)});
+      const data=await res.json();
+      item=(data.items||[]).find(i=>String(i.repo||'').toLowerCase()===repo.toLowerCase());
+      const hres=await fetch('/api/history?repo='+encodeURIComponent(repo),{signal:AbortSignal.timeout(9000)});
+      if (hres.ok) history=await hres.json();
+    } catch { continue; }
+    for (const a of evaluateAlerts(history,item)) {
+      const log=alertLog[repo] ||= {};
+      if (log[a.type]===today) continue;
+      log[a.type]=today;
+      notes.push(a.type==='falling'
+        ? {title:repo+' is fading',body:'Seeders have fallen '+count(a.days)+' days running: '+count(a.from)+' down to '+count(a.to)+'.',tag:'swarm-'+repo+'-falling'}
+        : {title:repo+' has gone quiet',body:'No fresh seeder observation for over a day; the sources may have stopped reporting it.',tag:'swarm-'+repo+'-stale'});
+    }
+  }
+  saveAlertLog();
+  if (!notes.length) return;
+  const reg=await navigator.serviceWorker?.getRegistration?.().catch(()=>null);
+  for (const n of notes) {
+    if (reg) reg.showNotification(n.title,{body:n.body,tag:n.tag,icon:'/favicon.png',data:{url:'/'}});
+    else new Notification(n.title,{body:n.body,tag:n.tag});
+  }
+}
 const isWatched=item=>watches.has(item.repo) || (item.packs||[]).some(p=>p.hash && watchedPacks.has(p.hash.toLowerCase()));
 function watchButton(repo) {
   const on=watches.has(repo);
@@ -306,17 +387,26 @@ function details(item) {
     const state=p.current===0 ? 'No seeders' : [1,2].includes(p.current) ? 'At risk' : '';
     const unique=values=>[...new Set(values.filter(v=>typeof v==='string' && v.trim()))];
     const quants=unique([p.quant,...p.sites.map(s=>s.quant)]);
+    // A bundle pack holds the whole repository: every quantisation it offers,
+    // counted from the HF tree at the exact revision the torrent was cut from.
+    const quantLabel=quants.length?quants.join(' / ')+(quants.length>1?' (source labels differ)':'')
+      :p.quantBundle?`All ${p.quantBundle} quantisations (repo bundle)`:'Quantisation unknown';
     const revisions=unique(p.sites.map(s=>s.revision));
     const formats=unique(p.sites.map(s=>s.format));
-    const info=[quants.length?quants.join(' / ')+(quants.length>1?' (source labels differ)':''):'Quantisation unknown',
+    const info=[quantLabel,
       formats.join(' / '),bytes(p.sizeBytes) || 'Size unknown',
       revisions.length?'Revision '+revisions.map(r=>r.length>12?r.slice(0,12)+'…':r).join(' / ')+(revisions.length>1?' (source labels differ)':''):'',
       p.hash?'Hash '+p.hash.slice(0,9):''].filter(Boolean);
+    // A pack-level warning when any source of this pack reports Python code:
+    // the model page's badge for the pickle-adjacent loading risk (fix 12).
+    const python=p.sites.some(s=>s.hasPythonCode===true);
+    const pyNote=python?'<span class="alert"> · Python files inside</span>':'';
     return `<div class="packblock">
       <details>
-        <summary><strong>${esc(info.join(' · '))}</strong>
+        <summary><strong>${esc(info.join(' · '))}</strong>${pyNote}
           <span class="health">${count(p.seeders)} seeders · ${count(p.leechers)} leechers ·
           <span class="${p.stale?'old':''}">${p.stale?'Stale · ':''}${age(p.checked)}</span>
+          ${p.dht?'<span title="Distinct peers that answered holding this swarm in the DHT, measured daily"> · DHT estimate '+count(p.dht.peers)+' peers</span>':''}
           <span class="alert">${state}</span> · ${esc(sourceLinks(p.sites))} · Details &amp; hashes</span></summary>
         ${packDetails(p)}
       </details>
@@ -338,12 +428,22 @@ function torrentAction(item) {
 function row(item) {
   const {repo,seeders,leechers,checked,stale}=item;
   const text=seeders===0 ? 'No seeders' : seeders>0 && seeders<3 ? 'At risk' : '';
+  // The server attaches the seven-day direction on At risk rows; the words
+  // carry the meaning, the colour only echoes them, as with the ping dots.
+  let trendText='';
+  if (item.trend) {
+    const dir=item.trend.direction;
+    const label=dir==='rising'?'↑ Rising':dir==='falling'?'↓ Falling':'→ Steady';
+    const note=item.trend.delta ? 'Seeders '+(item.trend.delta>0?'up ':'down ')+
+      'by '+count(Math.abs(item.trend.delta))+' over the last 7 days' : 'No seeder change over the last 7 days';
+    trendText='<small class="trend '+dir+'" title="'+esc(note)+'">'+label+'</small>';
+  }
   return `<tr class="entry">
     <td class="identity"><a class="disclose" href="/model/${encodeURIComponent(repo)}">${esc(repo)}</a>
     ${item.packCount>1?'<span class="variant-count">'+count(item.packCount)+' torrents</span>':''}
     </td>
     <td><span class="mobile">Size</span>${esc(bytes(item.sizeBytes) || '–')}</td>
-    <td class="seeds"><span class="mobile">Seeders</span><strong>${count(seeders)}</strong>${stale?'<small class="old" title="'+esc(checked?'Last checked '+exact(checked):'Check time unknown')+'">Stale</small>':text?'<small class="alert">'+text+'</small>':''}</td>
+    <td class="seeds"><span class="mobile">Seeders</span><strong>${count(seeders)}</strong>${stale?'<small class="old" title="'+esc(checked?'Last checked '+exact(checked):'Check time unknown')+'">Stale</small>':text?'<small class="alert">'+text+'</small>':''}${trendText}</td>
     <td class="leeches"><span class="mobile">Leechers</span>${count(leechers)}</td>
     </tr>`;
 }
@@ -720,6 +820,7 @@ document.addEventListener('click',async e=>{
     return;
   }
   if (rate) {handleRate(btn);return;}
+  if (btn.id==='watchAlerts') {toggleAlerts();return;}
   if (watch!=null) {
     if (watches.has(watch)) watches.delete(watch); else watches.add(watch);
     saveWatches(); syncWatchButtons(watch);
@@ -766,6 +867,7 @@ async function loadModel() {
       el('out').innerHTML='<div class="model-page">'+details(item)+'</div>';
       el('status').textContent='';
       trackView(item.repo);
+      loadModelHistory(item.repo);
     } else {
       query=model; el('q').value=model;
       el('status').textContent='No exact model match; showing search results.';
@@ -780,3 +882,42 @@ setInterval(()=>{
   if (!reading() && !el('out').hasAttribute('aria-busy')) view==='model'?loadModel():load({automatic:true});
 },300000);
 view==='model'?loadModel():load();
+// Alerts: register the service worker (it only displays), sync the toggle,
+// then check on load and every fifteen minutes while the page is open.
+syncAlertsButton();
+if ('serviceWorker' in navigator && (location.protocol==='https:' || ['localhost','127.0.0.1'].includes(location.hostname)))
+  navigator.serviceWorker.register('/sw.js').catch(()=>{});
+setTimeout(checkWatchAlerts,15000);
+setInterval(checkWatchAlerts,15*60000);
+
+// ---- seeder history on the model page: the refresh cycle's own daily
+// observations, one point per UTC day, drawn as a plain SVG polyline so no
+// chart library is needed. The page is complete without it. ----
+function sparkline(history) {
+  const values=history.seeders;
+  const observed=values.map((v,i)=>v==null?null:[i,v]).filter(Boolean);
+  if (observed.length<2) return '';
+  const max=Math.max(...observed.map(([,v])=>v));
+  const W=150,H=36,P=3;
+  const x=i=>P+(W-2*P)*(i/(values.length-1));
+  const y=v=>max>0 ? H-P-(H-2*P)*(v/max) : H-P;
+  const line=observed.map(([i,v])=>Math.round(x(i))+','+Math.round(y(v))).join(' ');
+  const [li,lv]=observed[observed.length-1];
+  return '<svg class="spark" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Best known seeders per day over the last '+
+    count(history.days.length)+' days: '+(history.direction==='unknown'?'too early to tell':history.direction)+'">'+
+    '<polyline points="'+line+'"/><circle cx="'+x(li).toFixed(1)+'" cy="'+y(lv).toFixed(1)+'" r="2.5"/></svg>';
+}
+async function loadModelHistory(repo) {
+  try {
+    const res=await fetch('/api/history?repo='+encodeURIComponent(repo),{signal:AbortSignal.timeout(9000)});
+    if (!res.ok) return;
+    const history=await res.json();
+    const box=document.querySelector('.model-page');
+    if (!box || !history.seeders?.some(v=>v!=null)) return;
+    const label=history.direction==='rising' ? 'Rising' : history.direction==='falling' ? 'Falling' :
+      history.direction==='steady' ? 'Steady' : 'First days of observation';
+    const note=history.delta==null?'':' ('+(history.delta>0?'+':'')+count(history.delta)+' over 7 days)';
+    box.insertAdjacentHTML('afterbegin','<div class="history"><strong>Best known seeders, last '+
+      count(history.days.length)+' days</strong>'+sparkline(history)+'<span>'+label+note+'</span></div>');
+  } catch { /* the model page is complete without the trend */ }
+}
