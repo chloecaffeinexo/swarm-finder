@@ -34,7 +34,9 @@ for (const name of ['catalog','refresh','search','vote','view','dump','page','fe
   const dir=out+'/functions/api/'+name+'.func';
   mkdirSync(dir+'/api',{recursive:true});
   cpSync('endpoints/'+name+'.js',dir+'/api/'+name+'.js');
-  if (name!=='dump') cpSync('lib',dir+'/lib',{recursive:true});
+  // Every function bundles lib too: the read limits made dump import
+  // lib/ratelimit.mjs, and a dump bundle without lib crashes at module load.
+  cpSync('lib',dir+'/lib',{recursive:true});
   // The page function serves the same shell as the home page, with the model's head injected.
   if (name==='page') cpSync('public/index.html',dir+'/page.html');
   cpSync('package.json',dir+'/package.json');
