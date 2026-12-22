@@ -85,8 +85,9 @@ test('assemble: same infohash under different repo ids merges into one card', ()
   const g = out.results[0];
   assert.equal(g.repo, 'mistralai/NemoChonk-Nano');            // majority name wins
   assert.ok(g.primaryMagnet.includes('t1') && g.primaryMagnet.includes('t2'), 'both trackers carried');
-  // Two source trackers plus the two site tracker tiers the composer appends.
-  assert.equal(g.primaryTrackers.length, 4);
+  // Two source trackers plus the site tracker the composer appends (UDP only,
+  // since the plain-HTTP announce was dropped in the 22 December 2026 audit).
+  assert.equal(g.primaryTrackers.length, 3);
   assert.equal(g.bestKnownSeeders, 5);
   assert.ok(g.sites.every((s) => s.sameSwarm && s.sameSwarm.length === 1), 'rows name the other site');
   assert.equal(g.primarySwarm.seeders, 5);

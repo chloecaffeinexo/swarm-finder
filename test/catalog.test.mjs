@@ -28,7 +28,7 @@ test('risk leads with the dying pack, seeded packs stay inside the row', () => {
   const [item] = list(rows,'at-risk');
   assert.equal(item.seeders,0);
   assert.equal(item.magnet,'magnet:?xt=urn:btih:'+'a'.repeat(40)+'&dn=org%2Fmodel'+
-    '&tr=udp%3A%2F%2Fswarmfinder.qcai.uk%3A6969%2Fannounce&tr=http%3A%2F%2Fswarmfinder.qcai.uk%3A6969%2Fannounce');
+    '&tr=udp%3A%2F%2Fswarmfinder.qcai.uk%3A6969%2Fannounce');
   assert.equal(item.packCount,4);
   assert.equal(item.packs.some(p=>p.peak===2),true);
   assert.deepEqual(list(rows,'at-risk',{availability:'low'}).map(x=>x.seeders),[2]);
@@ -203,7 +203,7 @@ test('every composed magnet carries the site tracker, without duplicating a trac
   const result = listing([withOwn], {view:'browse'}, now);
   const magnet = result.items[0].magnet;
   const trackers = [...new URLSearchParams(magnet.slice(8)).getAll('tr')];
-  assert.equal(trackers.filter(t=>t.includes('swarmfinder.qcai.uk')).length, 2); // udp once, http once
+  assert.equal(trackers.filter(t=>t.includes('swarmfinder.qcai.uk')).length, 1); // udp only, since the 22 Dec 2026 audit
   assert.equal(new Set(trackers).size, trackers.length); // no duplicates
   // The infohash is unchanged: adding trackers never splits the swarm.
   assert.equal(magnet.includes('xt=urn:btih:'+'f'.repeat(40)), true);

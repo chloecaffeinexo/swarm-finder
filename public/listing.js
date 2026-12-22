@@ -152,9 +152,15 @@ const ICON={
 function copyButton(text,title,context,icon) {
   return '<button class="copy'+(icon?' icon':'')+'" data-copy="'+esc(text)+'" aria-label="'+esc(title+' for '+context)+'"'+(icon?' title="'+esc(title)+'"':'')+'>'+(icon?ICON.copy:title)+'</button>';
 }
+// A magnet is the only scheme this button should ever emit. Anything else (a
+// hostile upstream magnet_uri of "javascript:…") renders as a copy button,
+// not a live link (22 December 2026 audit, fix 5).
+const safeMagnet = (u) => (/^magnet:\?/i.test(String(u || '')) ? esc(u) : null);
 function openButton(magnet,context,icon) {
   // A magnet: href lets the browser hand the link to the user's chosen torrent app.
-  return '<a class="btn'+(icon?' icon':'')+'" href="'+esc(magnet)+'" aria-label="Open magnet for '+esc(context)+'"'+(icon?' title="Open magnet"':'')+'>'+(icon?ICON.open:'Open magnet')+'</a>';
+  const href = safeMagnet(magnet);
+  if (!href) return copyButton(magnet, 'Copy magnet', context, icon);
+  return '<a class="btn'+(icon?' icon':'')+'" href="'+href+'" aria-label="Open magnet for '+esc(context)+'"'+(icon?' title="Open magnet"':'')+'>'+(icon?ICON.open:'Open magnet')+'</a>';
 }
 function watchPackButton(hash,variant=hash.slice(0,9)) {
   const on=watchedPacks.has(hash.toLowerCase());

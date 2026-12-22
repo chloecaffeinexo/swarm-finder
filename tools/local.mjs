@@ -5,15 +5,14 @@ import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import catalog from '../endpoints/catalog.js';
-import handler from '../endpoints/search.js';
 import vote from '../endpoints/vote.js';
 import view from '../endpoints/view.js';
 import dump from '../endpoints/dump.js';
 import history from '../endpoints/history.js';
 import feed from '../endpoints/feed.js';
 import sitemap from '../endpoints/sitemap.js';
-import {views, viewHtml, modelHtml} from '../lib/views.mjs';
-import {modelSnapshotItem} from '../lib/model-data.mjs';
+import {views, viewHtml} from '../lib/views.mjs';
+import page from '../endpoints/page.js';
 
 const here = fileURLToPath(new URL('..', import.meta.url));
 const PORT = Number(process.env.PORT || 8787);
@@ -41,21 +40,21 @@ const server = http.createServer(async (req, res) => {
     return res.end(body);
   }
   if (url.pathname === '/api/search') {
-    await handler(req, res);
-    return;
+    // The route was deleted in the 22 December 2026 audit (nothing in the app
+    // or the CLI used it); answer as the deployed site now does.
+    res.statusCode = 404;
+    res.setHeader('content-type', 'application/json; charset=utf-8');
+    return res.end(JSON.stringify({ error: 'Not found.' }));
   }
   const model = url.pathname.match(/^\/model\/(.+)$/);
   if (model) {
-    // The same shell, head injection and structured data the deployed /api/page
-    // function performs; the local server has no Runtime Cache, so the snapshot
-    // reads SWARM_SNAPSHOT or the mirror and DHT estimates are skipped.
-    let name = model[1];
-    try { name = decodeURIComponent(name); } catch {}
-    name = name.trim();
-    const body = modelHtml(await readFile(path.join(here, 'public', 'index.html'), 'utf8'), name,
-      await modelSnapshotItem(name, null));
-    res.setHeader('content-type', 'text/html; charset=utf-8');
-    return res.end(body);
+    // Route through the deployed /api/page handler, so the local server
+    // exercises the same rate-limit gate, headers, head injection and
+    // structured data production serves. The handler reads ?name=, so rewrite
+    // the URL; it has no Runtime Cache locally, so the snapshot falls back to
+    // SWARM_SNAPSHOT or the mirror and DHT estimates are skipped.
+    req.url = '/?name=' + encodeURIComponent(model[1]);
+    return page(req,res);
   }
   const viewKey = url.pathname.replace(/\/+$/, '').slice(1);
   if (views[viewKey]) {

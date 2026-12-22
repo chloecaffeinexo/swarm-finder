@@ -13,13 +13,20 @@ import { join } from 'node:path';
 import { getCache } from '@vercel/functions';
 import { modelHtml } from '../lib/views.mjs';
 import { modelSnapshotItem } from '../lib/model-data.mjs';
+import { allowRead, READ_LIMITS } from '../lib/ratelimit.mjs';
+import { clientIp } from '../lib/client-ip.mjs';
 
 const METHODS = new Set(['GET', 'HEAD']);
 
 // The shell is bundled next to this function by tools/build.mjs as page.html.
+// Under the local dev server the bundle is absent, so fall back to the source
+// page in public/, which is the same file the build copies.
 function shell() {
   try {
     return readFileSync(join(process.cwd(), 'page.html'), 'utf8');
+  } catch {}
+  try {
+    return readFileSync(join(process.cwd(), 'public', 'index.html'), 'utf8');
   } catch {
     return null;
   }
@@ -35,6 +42,19 @@ export async function handler(req, res) {
   }
   const name = new URL(req.url, 'http://localhost').searchParams.get('name') || '';
   const trimmed = name.trim();
+  // The read limiter (audit fix 4): an uncached miss runs a full pass over the
+  // snapshot, so this endpoint carries the same per-IP budget as the other
+  // public reads. Locally there is no Runtime Cache, so it fails open.
+  const gate = await allowRead(process.env.VERCEL ? getCache() : null, clientIp(req));
+  res.setHeader('X-RateLimit-Limit', String(READ_LIMITS.hourly));
+  if (!gate.ok) {
+    res.statusCode = 429;
+    res.setHeader('Retry-After', String(gate.retryAfter));
+    res.setHeader('content-type', 'text/plain; charset=utf-8');
+    res.end('Rate limit reached.');
+    return;
+  }
+  res.setHeader('X-RateLimit-Remaining', String(gate.remaining ?? READ_LIMITS.hourly));
   // A bare or oversized name is not a model page: land on the home page
   // rather than serving a broken card.
   if (!trimmed || trimmed.length > 200) {

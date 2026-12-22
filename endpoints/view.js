@@ -2,6 +2,7 @@ import { getCache } from '@vercel/functions';
 import { snapshot } from '../lib/store.mjs';
 import { recordView, viewStore } from '../lib/viewcounts.mjs';
 import { clientIp } from '../lib/client-ip.mjs';
+import { sameOrigin } from '../lib/origin.mjs';
 
 const MAX_BODY = 512;
 
@@ -38,6 +39,13 @@ export default async function handler(req, res) {
     return res.end(JSON.stringify({ error: 'Only POST is supported.' }));
   }
   const store = viewStore(process.env.VERCEL ? getCache() : null);
+
+  // Cross-origin counter posts are refused before the body is read (audit fix 3).
+  if (!sameOrigin(req)) {
+    res.statusCode = 403;
+    return res.end(JSON.stringify({ error: 'cross-origin request refused' }));
+  }
+
   let body;
   try {
     body = JSON.parse(await read(req));

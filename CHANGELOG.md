@@ -2,6 +2,31 @@
 
 Keep only the ten most recent entries. Move older entries to Backups/CHANGELOG-archive.md.
 
+## 22 December 2026 · Sources readability and the audit's eleven fixes (unreleased)
+
+Sources is now dedicated to source status and coverage: model search, results
+and pagination moved off it, Browse shows combined reported seeds, and model
+pages rank torrents with expandable source breakdowns (Codex-built patch,
+re-verified here: 179 tests, contrast clean).
+
+The 22 December audit's fixes, all measured before and after: votes and views
+are serialised per store item and merged after the write, so an accepted
+counter is never silently dropped by a race; the read limiter counts what it
+advertises (per-IP append-only log under a per-key queue, no address-length
+bypass, headers capped at 80 characters); vote and view POSTs refuse
+cross-origin requests before reading the body; `/model/*` and the sitemap
+carry route-level CDN caching (Vercel strips `s-maxage` from function
+responses, so the policy lives on the route) and `/model/*` and the vote GET
+share the read budget; `openButton` only ever emits a `magnet:` href, anything
+else degrades to a copy button; upstream bodies are capped (8 MB JSON and
+HTML, 32 MB metainfo, 200 MB the OpenFace snapshot) instead of buffered whole;
+`/api/search` is deleted (nothing used it); the plain-HTTP tracker announce is
+dropped from every magnet, UDP only; `bittorrent-dht` is pinned to 9.0.3 with
+`npm ci` in the workflow; and the build wipes its output tree first, which
+stops shipping the dead `audit-reset` function and cuts the deploy from
+172 MB to 118 MB. The local dev server now routes `/model` through the
+deployed page handler, so local and production headers match.
+
 ## 22 December 2026 · Machine-readable model pages, JSON feeds, a docs page, an accessibility pass (v0.8.9)
 
 Every model page now embeds its own structured data: one schema.org `Dataset`
@@ -224,20 +249,4 @@ when it is watched, twin squares copy the magnet, and an arrow leaving a box
 hands the magnet to your torrent app. Every button keeps its full label for
 screen readers and a tooltip on hover, the shapes follow the widely recognised
 stroke-icon set, and touch targets return to full size on phones.
-
-## 21 December 2026 · Security hardening (v0.8.0)
-
-A full security audit of the repo and the live site (21 December 2026) found ten
-fixable weaknesses; this release ships them all. A crafted model-page URL can no
-longer expand `$` patterns into the page head, which one 15-character URL turned
-into a 283 MB response. Votes and views are now identified by IP against the UTC
-day, so a script sending fresh client ids can no longer manufacture distinct
-people: one address is one person for a day, and a forged `x-forwarded-for` no
-longer buys extra votes. Oversize request bodies are answered with 413 instead of
-a 500, the Worth saving bundle parser cannot be hung by a changed or truncated
-bundle, and the refresh endpoint refuses anything that is not a real schedule
-invocation. One anonymous search now costs about half the Pirate Face requests it
-did (22 measured, was 45-48) and the API reports that cost honestly; the zod
-dependency override clears the remaining CVEs, and Dependabot security updates
-are on.
 

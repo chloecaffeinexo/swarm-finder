@@ -73,7 +73,7 @@
   </nav>
 
   <h2 id="limits">Rate limits</h2>
-  <p>Every read endpoint (<code>/api/catalog</code>, <code>/api/search</code>,
+  <p>Every read endpoint (<code>/api/catalog</code>,
   <code>/api/dump</code>, <code>/api/history</code> and the feeds) shares one per-address limit:
   600 requests an hour with a 20-request burst window of 10 seconds. Responses carry
   <code>X-RateLimit-Limit</code> and <code>X-RateLimit-Remaining</code>; a 429 carries

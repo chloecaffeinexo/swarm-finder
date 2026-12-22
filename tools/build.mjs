@@ -1,10 +1,14 @@
 // Emit the trigger on the function itself. The generic Node builder dropped it
 // from the build output even with experimentalTriggers set in vercel.json.
-import {cpSync, mkdirSync, writeFileSync, readFileSync} from 'node:fs';
+import {cpSync, mkdirSync, writeFileSync, readFileSync, rmSync} from 'node:fs';
 import {views, viewHtml} from '../lib/views.mjs';
 
 const out='.vercel/output';
 const json=(path,data)=>writeFileSync(path,JSON.stringify(data,null,2));
+// Wipe any previous output first (audit fix 11): a stale function directory
+// from an older build was being shipped as-is, so the dead 19 MB audit-reset
+// function kept travelling with every deploy and inflating the upload.
+rmSync(out,{recursive:true,force:true});
 mkdirSync(out,{recursive:true});
 cpSync('public',out+'/static',{recursive:true});
 // Per-route static pages so scrapers see each view's own title, description,
@@ -18,6 +22,14 @@ for (const view of Object.keys(views)) {
 mkdirSync(out+'/static/docs',{recursive:true});
 writeFileSync(out+'/static/docs/index.html',readFileSync('public/docs.html','utf8'));
 const headers=JSON.parse(readFileSync('tools/headers.json','utf8'));
+// Vercel strips the CDN directives (s-maxage, stale-while-revalidate) from a
+// function's own Cache-Control and passes only the browser directives through
+// (measured 22 December 2026: the page and sitemap functions have set s-maxage
+// since v0.8.5 and v0.8.9, yet live answers `public, max-age=0` with
+// x-vercel-cache: MISS). The cache policy must therefore live on the route,
+// where Vercel honours it; audit fix 4.
+const MODEL_CACHE='public, max-age=0, s-maxage=300, stale-while-revalidate=600';
+const SITEMAP_CACHE='public, max-age=0, s-maxage=3600';
 json(out+'/config.json',{
   version:3,
   routes:[
@@ -28,15 +40,15 @@ json(out+'/config.json',{
     {src:'/at-risk/?$',dest:'/at-risk/index.html'},
     {src:'/worth-saving/?$',dest:'/worth-saving/index.html'},
     {src:'/sources/?$',dest:'/sources/index.html'},
-    {src:'/model/(.+)',dest:'/api/page?name=$1'},
+    {src:'/model/(.+)',dest:'/api/page?name=$1',headers:{'Cache-Control':MODEL_CACHE}},
     {src:'/feeds/(popular|at-risk|worth-saving)\\.atom',dest:'/api/feed?view=$1'},
-    {src:'/sitemap-models\\.xml',dest:'/api/sitemap'},
+    {src:'/sitemap-models\\.xml',dest:'/api/sitemap',headers:{'Cache-Control':SITEMAP_CACHE}},
     {src:'/feeds/(popular|at-risk|worth-saving)\\.json',dest:'/api/feed?view=$1&format=json'},
     {handle:'filesystem'}
   ],
   schedules:{'swarm-refresh':{schedule:'*/15 * * * *',function:'api/refresh'}}
 });
-for (const name of ['catalog','refresh','search','vote','view','dump','page','feed','history','sitemap']) {
+for (const name of ['catalog','refresh','vote','view','dump','page','feed','history','sitemap']) {
   const dir=out+'/functions/api/'+name+'.func';
   mkdirSync(dir+'/api',{recursive:true});
   cpSync('endpoints/'+name+'.js',dir+'/api/'+name+'.js');
@@ -46,10 +58,10 @@ for (const name of ['catalog','refresh','search','vote','view','dump','page','fe
   // The page function serves the same shell as the home page, with the model's head injected.
   if (name==='page') cpSync('public/index.html',dir+'/page.html');
   cpSync('package.json',dir+'/package.json');
-  // Every function bundles node_modules: the read limits made search and dump
-  // import @vercel/functions, and a function without the package crashes at
-  // module load (the v0.8.8 deploy served 500s from search and dump for this
-  // exact reason). page keeps no runtime deps of its own but bundles them for
+  // Every function bundles node_modules: the read limits made dump import
+  // @vercel/functions, and a function without the package crashes at module
+  // load (the v0.8.8 deploy served 500s from search and dump for this exact
+  // reason). page keeps no runtime deps of its own but bundles them for
   // uniformity; the cost is a few MB per function.
   cpSync('node_modules',dir+'/node_modules',{recursive:true,
     filter:path=>!path.includes('/.bin') && !path.includes('/.cache')});

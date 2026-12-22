@@ -72,7 +72,7 @@ jobs:
       - name: Walk the DHT
         working-directory: tools/dht
         run: |
-          npm install --no-fund --no-audit
+          npm ci --no-fund --no-audit
           node estimate.mjs --out ../.. --only "${{ steps.mode.outputs.only }}" --budget-minutes "${{ steps.mode.outputs.budget }}"
       - name: Publish
         run: |

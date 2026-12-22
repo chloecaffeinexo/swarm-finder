@@ -2,6 +2,8 @@ import { getCache } from '@vercel/functions';
 import { snapshot } from '../lib/store.mjs';
 import { castVote, tally, voteStore } from '../lib/votes.mjs';
 import { clientIp } from '../lib/client-ip.mjs';
+import { sameOrigin } from '../lib/origin.mjs';
+import { allowRead, READ_LIMITS } from '../lib/ratelimit.mjs';
 
 const MAX_BODY = 1024;
 
@@ -39,12 +41,28 @@ export default async function handler(req, res) {
   const store = voteStore(process.env.VERCEL ? getCache() : null);
 
   if (req.method === 'GET') {
+    // The GET branch reads the whole tally, so it carries the same read
+    // budget as the other public reads (audit fix 4). Locally no cache: open.
+    const gate = await allowRead(process.env.VERCEL ? getCache() : null, clientIp(req));
+    res.setHeader('X-RateLimit-Limit', String(READ_LIMITS.hourly));
+    if (!gate.ok) {
+      res.statusCode = 429;
+      res.setHeader('Retry-After', String(gate.retryAfter));
+      return res.end(JSON.stringify({ error: 'too many requests', retryAfter: gate.retryAfter }));
+    }
+    res.setHeader('X-RateLimit-Remaining', String(gate.remaining ?? READ_LIMITS.hourly));
     const params = new URL(req.url, 'http://localhost').searchParams;
     const repos = [...new Set((params.get('repos') || '').split(',').map(r => r.trim()).filter(Boolean))].slice(0, 100);
     const all = await tally(store).catch(() => ({}));
     const votes = Object.fromEntries(repos.flatMap(repo => all[repo] ? [[repo, all[repo]]] : []));
     res.setHeader('Cache-Control', 'public, max-age=0, s-maxage=30');
     return res.end(JSON.stringify({ votes }));
+  }
+
+  // Cross-origin counter posts are refused before the body is read (audit fix 3).
+  if (!sameOrigin(req)) {
+    res.statusCode = 403;
+    return res.end(JSON.stringify({ error: 'cross-origin request refused' }));
   }
 
   let body;

@@ -131,10 +131,11 @@ so its state comes from the cycle's own scrape.
 
 ## Own tracker
 
-Swarm Finder runs its own dedicated tracker, `swarmfinder.qcai.uk:6969` (UDP and HTTP), and
+Swarm Finder runs its own dedicated tracker, `swarmfinder.qcai.uk:6969` (UDP), and
 every magnet the site composes announces to it alongside the source trackers. The tracker is
-hash-restricted: it only accepts packs the catalogue lists, so a torrent that is not on the
-site cannot use it. Announcing lets the tracker and other peers see the IP address and port
+restricted to packs the catalogue lists, so a torrent that is not on the site does not belong
+on it; that restriction lives in the tracker software, not in this repository, so this repo
+does not verify it. Announcing lets the tracker and other peers see the IP address and port
 a torrent client uses, which is inherent to BitTorrent. Magnet infohashes are unchanged by
 the added trackers, so every listing stays inside its original swarm.
 
@@ -274,15 +275,14 @@ SWARM_SNAPSHOT=/tmp/swarm-catalog.json.gz npm start
 ```
 
 `GET /api/catalog?view=popular&page=1` serves the paginated interface; the full parameter
-list and response fields are documented under **Public API** below. The earlier
-`GET /api/search?q=...` endpoint retains its repository-grouped response.
+list and response fields are documented under **Public API** below.
 
 ## Public API
 
 All endpoints are read-only `GET` (or `HEAD`), return JSON unless noted, and never trigger a
 fresh crawl per visitor: they read the cached catalogue, which refreshes on its own schedule.
 
-Every read endpoint (`/api/catalog`, `/api/search`, `/api/dump`, `/api/history` and the feeds)
+Every read endpoint (`/api/catalog`, `/api/dump`, `/api/history` and the feeds)
 shares one per-address limit: 600 requests an hour and a 20-request burst window of 10 seconds.
 Responses carry `X-RateLimit-Limit` and `X-RateLimit-Remaining`; a 429 carries `Retry-After`.
 The vote and view endpoints have their own tighter limits. The limits key on the platform-set
@@ -311,7 +311,9 @@ per pack with its own hash and listings, and `dht` with `peers` and `at` when a 
 estimate exists for that hash), `seeders`, `leechers`, `checked` (last observation
 time), `stale`, `sizeBytes`, `license`, `spec`, `quant`, `votes` and `views`. A missing or
 `null` field means unknown, never zero. `worth-saving` returns `sections` and `meta` instead.
-Exports (`export=1`) carry the estimate as `dhtPeers` per row.
+Exports (`export=1`) carry the estimate as `dhtPeers` per row. The URL fields (`sites[].url`,
+`sites[].torrentUrl` and `sites[].magnet`) are raw upstream values: a consumer must check the
+scheme before using one as a link target.
 
 Every response also carries freshness fields: `lastFetch` (last successful source fetch),
 `partial` (a live lookup did not finish), `degraded` (serving saved reports because refresh
@@ -331,11 +333,6 @@ catch the site mid-refresh being down.
 Cache headers: `s-maxage=60, stale-while-revalidate=30` on healthy responses; `no-store`
 whenever `partial` or `degraded` is set. Errors: `400` over-length query, `405` other methods,
 `413` when an export exceeds the limit, and `503` when no catalogue is available at all.
-
-### `GET /api/search?q=<name>`
-
-The earlier repository-grouped search. Also reads live sources, is capped at 200 characters
-and caches for `s-maxage=300`. Prefer `/api/catalog` for new integrations.
 
 ### `GET /api/dump`
 
