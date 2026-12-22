@@ -2,7 +2,7 @@
 
 Keep only the ten most recent entries. Move older entries to Backups/CHANGELOG-archive.md.
 
-## 22 December 2026 · Sources readability and the audit's eleven fixes (unreleased)
+## 22 December 2026 · Sources readability, the audit's eleven fixes, and honest count ages (v0.9.0)
 
 Sources is now dedicated to source status and coverage: model search, results
 and pagination moved off it, Browse shows combined reported seeds, and model
