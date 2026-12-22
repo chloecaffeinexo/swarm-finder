@@ -208,3 +208,81 @@ test('every composed magnet carries the site tracker, without duplicating a trac
   // The infohash is unchanged: adding trackers never splits the swarm.
   assert.equal(magnet.includes('xt=urn:btih:'+'f'.repeat(40)), true);
 });
+
+test('same-snapshot totals add independent site and tracker reports before pagination', () => {
+  const rows = [row('openface','a',220,4),row('pirateface','b',100,3),row('nostrface','c',29,2)];
+  const [browse] = list(rows,'browse');
+  const [model] = listing(rows,{model:'ORG/MODEL'},now).items;
+  assert.equal(browse.seeders,220);
+  assert.equal(browse.reportedSeeds,349);
+  assert.equal(model.reportedSeeds,browse.reportedSeeds);
+  assert.equal(model.reportedLeechers,9);
+  const extra = {...row('opentrackr','c',17,0),repo:undefined};
+  assert.equal(list([...rows,extra],'browse')[0].reportedSeeds,366);
+  const [scope] = listing([...rows,extra],{model:'org/model',q:'c'.repeat(40)},now).items;
+  assert.equal(scope.matchingPacks,true);
+  assert.equal(scope.reportedSeeds,46);
+});
+
+test('reports deduplicate per site or proven tracker, retaining independent equal counts', () => {
+  const tracker = {...row('opentrackr','a',17,19,1000),repo:undefined};
+  const relay = {...row('drforbin','a',15,14,2000),seedersSource:'opentrackr'};
+  const sites = [
+    row('pirateface','a',162,22), row('pirateface','a',999,1,1500),
+    {...row('nostrface','a',17,27),trackerReports:[{tracker:'udp://tracker.opentrackr.org:1337',seeders:900}]},
+    tracker,relay,
+  ];
+  const [item] = list(sites,'browse');
+  assert.equal(item.reportedSeeds,196);
+  assert.equal(item.reportedLeechers,68);
+  assert.deepEqual(item.packs[0].contributions.map(r=>r.source),['pirateface','nostrface','opentrackr']);
+});
+
+test('stale, partial and unknown stay distinct; a confirmed zero replaces an old positive', async () => {
+  const previous = row('openface','a',40,7,3*3600000);
+  const current = {...row('openface','a',null,null),observedAt:null};
+  const unavailable = {...row('nostrface','a',null,null),observedAt:null};
+  const retained = await collect({rows:[previous]},async()=>[current],()=>now);
+  const [item] = list([...retained.rows,unavailable],'browse');
+  assert.equal(item.reportedSeeds,40);
+  assert.equal(item.oldestReportAt,previous.observedAt);
+  assert.equal(item.allReportsStale,true);
+  assert.equal(item.partialCounts,true);
+  assert.equal(item.current,null);
+  const zero = row('openface','a',0,0);
+  assert.equal(list([previous,zero,unavailable],'browse')[0].reportedSeeds,0);
+  assert.equal(list([current],'browse')[0].reportedSeeds,null);
+  const [unknownAge]=list([{...previous,observedAt:null}],'browse');
+  assert.equal(unknownAge.reportedSeeds,40);
+  assert.equal(unknownAge.unknownReportAge,true);
+  assert.equal(unknownAge.oldestReportAt,null);
+  const replacement = await collect({rows:[previous]},async()=>[row('openface','b',null,null)],()=>now);
+  assert.equal(replacement.rows[0].savedCounts,undefined);
+});
+
+test('hybrid aliases count once while twins, bundles and unrelated repos stay distinct', () => {
+  const hybrid = {...row('openface','a',3,2),infohashV2:'b'.repeat(64),quantBundle:4};
+  const alias = {...row('nostrface','b',4,1),infohash:null,infohashV2:'1220'+'b'.repeat(64),magnet:null};
+  const twin = {...row('pirateface','d',5,0),spec:'v1.1'};
+  const unrelated = {...row('pirateface','e',70,0),repo:'other/model-GGUF'};
+  const unidentified = {...row('pirateface','f',999,0),infohash:null,magnet:null};
+  const stub = {...row('openface','c',999,0),sizeBytes:23083};
+  const [item] = listing([hybrid,alias,twin,unrelated,unidentified,stub],{model:'org/model'},now).items;
+  assert.equal(item.reportedSeeds,12);
+  assert.equal(item.packs.find(p=>p.hash===hybrid.infohash).reportedSeeds,7);
+  assert.equal(item.packs.find(p=>p.hash===hybrid.infohash).quantBundle,4);
+  assert.equal(item.packs.length,4);
+});
+
+test('reported seed and minimum size sorting run across the 50-model boundary', () => {
+  const rows = Array.from({length:53},(_,i) => ({
+    ...row('openface','a',i===51?null:i,0),repo:'org/model-'+i,
+    infohash:i.toString(16).padStart(40,'0'),magnet:null,sizeBytes:(i+1)*1048576,
+  }));
+  rows[51].sizeBytes=null;
+  const opts = {page:2,dir:'asc'};
+  assert.deepEqual(listing(rows,{...opts,sort:'reportedSeeds'},now).items.map(m=>m.reportedSeeds),[50,52,null]);
+  assert.deepEqual(listing(rows,{...opts,sort:'minSizeBytes'},now).items.map(m=>m.minSizeBytes),[51*1048576,53*1048576,null]);
+  const [item] = listing(rows,{model:'org/model-52'},now).items;
+  assert.equal(item.repo,'org/model-52');
+});

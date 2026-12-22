@@ -74,6 +74,9 @@ try { if (location.pathname.replace(/\/+$/, '') === '') document.documentElement
     --grain: 0.18;
     /* Status colours stay inside the gold family, since the style guide allows no third hue.
        Both are measured, not eyeballed: alert 10.5:1 and caution 11.4:1 on the page. */
+    --status-healthy: #8ed5a4;
+    --status-partial: #f3ae73;
+    --status-offline: #ff9e9e;
     --alert: #e8b08f;
     --caution: #e0c07a;
   }
@@ -94,6 +97,9 @@ try { if (location.pathname.replace(/\/+$/, '') === '') document.documentElement
     --scan: rgba(20, 17, 11, .07);
     --grain: 0.12;
     /* Deeper bronzes do the same job on parchment as the pale tints do on black. */
+    --status-healthy: #20633d;
+    --status-partial: #8a470e;
+    --status-offline: #9c232b;
     --alert: #4a3303;
     --caution: #664605;
   }
@@ -118,30 +124,22 @@ try { if (location.pathname.replace(/\/+$/, '') === '') document.documentElement
   </nav>
 </header>
 <main class="shell">
-  <section class="hero" id="hero">
-    <h1 id="heroTitle">Open-weight AI model torrents</h1>
-    <p class="hero-stats" id="heroStats"></p>
-  </section>
   <form role="search" id="f">
     <input type="search" id="q" name="q" aria-label="Search models" placeholder="Search models, owner/name or infohash" maxlength="200">
     <button type="submit" class="primary">Search</button>
   </form>
   <div class="fresh">
     <span id="freshness">Checking catalogue…</span>
+    <a id="sourceNotice" href="/sources" hidden></a>
     <span id="warning" role="alert"></span>
     <button id="refresh">Refresh</button>
+    <button id="applyUpdate" hidden>Show updated order</button>
   </div>
   <div class="heading">
     <h2 id="results" tabindex="-1">Results</h2>
     <span id="status" role="status"></span>
   </div>
   <p id="intro"></p>
-  <details id="sources">
-    <summary>Source coverage and last checks</summary>
-    <div id="sourceList"></div>
-    <p>Checks target every 15 minutes. Each site updates at its own pace. A fetch can return an older tracker report. Pirate Face is sampled in batches and checked directly on Browse searches. The opentrackr filter requires a recent response for an independently listed public hash. Pirate Face + opentrackr requires both for that exact hash. A tracker report confirms activity, not file authenticity. Official magnets are curated. LibreAGI only publishes metadata here.</p>
-    <div id="gaps"></div>
-  </details>
   <div class="controls" id="controls">
     <label class="sort">Sort by<select id="sort"></select></label>
     <button id="toggleFilters" aria-controls="filters" aria-expanded="false">Filters</button>
@@ -177,7 +175,8 @@ try { if (location.pathname.replace(/\/+$/, '') === '') document.documentElement
   <div id="out"></div>
   <div class="pager bottom"></div>
   <footer>
-    <h2>Data &amp; feeds</h2>
+    <!-- catalogue-help -->
+    <details id="data-feeds"><summary>Data &amp; feeds</summary>
     <p class="lede">
       The whole catalogue, every day, as a dated torrent:
       <a id="dumpMagnet" href="https://data.qcai.uk/latest-magnet.txt" rel="noopener">dump magnet</a>
@@ -189,12 +188,16 @@ try { if (location.pathname.replace(/\/+$/, '') === '') document.documentElement
       <a href="/feeds/worth-saving.atom">Worth saving</a> (Atom, or the same feeds as JSON),
       or use the <a href="/docs">public API</a>: no login, no keys.
     </p>
-    <h2>Help &amp; FAQs</h2>
+    </details>
+    <details id="help"><summary>Help &amp; FAQs</summary>
     <div class="faq">
+      <details id="sources"><summary>Refresh schedule and source coverage</summary>
+        <p>Checks target every 15 minutes. A fetch may carry an older report. Pirate Face is sampled in batches and checked directly on Browse searches. The opentrackr filter requires a recent response for a public hash. See <a href="/sources">Sources</a> for current coverage.</p>
+      </details>
       <details>
         <summary>How does Swarm Finder work?</summary>
-        <p>Every AI model torrent. One search. Search across the indexed sites by model, owner/name or infohash. Each row represents one model and shows its leading torrent. Open the model to compare its torrents, rate the model or check individual sources.</p>
-        <p>Each row has three icon buttons: the bell watches that torrent, the twin squares copy the magnet link to your clipboard, and the arrow leaving the box sends the magnet to your torrent app. Hover or focus any of them for its full label. Each magnet belongs to one swarm.</p>
+        <p>Every AI model torrent. One search. Search across the indexed sites by model, owner/name or infohash. Each Browse row represents one model and totals the eligible torrents in scope. Open the model to compare its torrents, rate the model or check individual sources.</p>
+        <p>Copy magnet copies that torrent’s link. Open its row to watch the torrent or send the magnet to your torrent app. Each magnet belongs to one swarm.</p>
       </details>
       <details>
         <summary>Where is my watchlist saved?</summary>
@@ -203,8 +206,8 @@ try { if (location.pathname.replace(/\/+$/, '') === '') document.documentElement
       </details>
       <details>
         <summary>Reading the counts</summary>
-        <p>Seeders have the whole torrent. Leechers are downloading it. A dash means the figure is unknown. Browse shows the highest recent seeder report for each hash, alongside leechers from that same report. Reports from mirrors can overlap, so they are never added. Expand a model to compare sources.</p>
-        <p>A check older than an hour is marked stale and excluded from Popular and At risk. Times use your device’s time zone. Tracker counts describe the endpoints in the magnet or the tracker reports supplied by the source. A listed endpoint may be offline.</p>
+        <p>Seeders have the whole torrent. Leechers are downloading it. A dash means the figure is unknown. Reported seeds adds the latest known valid counts for each site and direct tracker. The same person can appear in several reports or seed several torrents. Open a model to see the contributions.</p>
+        <p>Reported totals can include observations older than an hour. Popular ranks activity from recent observations. At risk checks seeder observations over six hours. Times use your device’s time zone. Tracker counts describe the endpoints in the magnet or the tracker reports supplied by the source. A listed endpoint may be offline.</p>
       </details>
       <details>
         <summary>Why a model can have several torrents</summary>
@@ -245,6 +248,8 @@ try { if (location.pathname.replace(/\/+$/, '') === '') document.documentElement
       </p>
       </details>
     </div>
+    </details>
+    <!-- /catalogue-help -->
     <p class="credit">
       <a href="https://github.com/chloecaffeinexo/swarm-finder/releases/tag/v0.8.9">What changed in v0.8.9</a> &middot;
       Built by Chloe. &middot; <a href="https://dev.qcai.uk" rel="noopener">dev.qcai.uk</a>
@@ -252,13 +257,13 @@ try { if (location.pathname.replace(/\/+$/, '') === '') document.documentElement
       &middot; <a href="https://github.com/chloecaffeinexo/swarm-finder" rel="noopener">Source on GitHub</a>
       <span class="titles">Developer &middot; Accessibility Advocate &middot; Sovereign Apostle</span>
     </p>
-    <div class="support" aria-label="Optional donations">
+    <details class="support"><summary>Support</summary>
       <p>Always free. No login, paywall or paid features. Optional Monero donations.</p>
       <div class="donation">
         <code>4AEbY2KQJKgb4WftVhDSMi8wzpX5c1vSjfpdGBsqqbzpZEwL8bJW3bnBXrc2SVLBMABjJ5ut3UAs3HnLdFeDLcuoHqoFhXX</code>
         <button type="button" class="copy icon" aria-label="Copy Monero address" title="Copy Monero address" data-copy-label="Monero address" data-copy="4AEbY2KQJKgb4WftVhDSMi8wzpX5c1vSjfpdGBsqqbzpZEwL8bJW3bnBXrc2SVLBMABjJ5ut3UAs3HnLdFeDLcuoHqoFhXX"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></button>
       </div>
-    </div>
+    </details>
   </footer>
 </main>
 

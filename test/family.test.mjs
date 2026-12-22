@@ -68,3 +68,18 @@ test('the family pass is budgeted, seeded-first, persistent and self-pruning', a
   assert.deepEqual(kept.quants.top, lineage.quants.top);
   assert.equal(kept.repo, familyRow(kept).repo);
 });
+
+import {rankFamily} from '../lib/family.mjs';
+
+test('a child outside the saved head can lead and the remainder can be paged',()=>{
+  const family=deriveFamily(Array.from({length:13},(_,i)=>row('child/'+i,'quantized',{seeders:100-i})));
+  assert.equal(family.quants.top.some(child=>child.repo==='child/12'),false);
+  const totals=new Map([['child/12',{reportedSeeds:200}],['child/1',{reportedSeeds:0}]]);
+  const head=rankFamily(family.quants,totals);
+  assert.equal(head.entries[0].repo,'child/12');
+  assert.equal(head.entries[1].repo,'child/1');
+  assert.equal(head.more,true);
+  assert.equal(rankFamily(family.quants,totals,3).entries.length,3);
+  const {members,...legacy}=family.quants;
+  assert.equal(rankFamily(legacy,totals).sampled,true);
+});

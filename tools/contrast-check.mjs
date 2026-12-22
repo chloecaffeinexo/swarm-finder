@@ -59,6 +59,8 @@ function tokens(theme) {
 
 // Every pair the page renders. `large` follows WCAG: 24px and up, or 18.66px and up when bold.
 const TEXT_PAIRS = [
+  ...['healthy','partial','offline'].flatMap(state => ['paper','card'].map(bg =>
+    ['status-'+state, bg, state+' source status', false])),
   ['fg', 'paper', 'body text', false],
   ['fg', 'card', 'text in cards and inputs', false],
   ['muted', 'paper', 'secondary text', false],

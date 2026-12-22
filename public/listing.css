@@ -34,7 +34,6 @@ form input { min-height:48px }
 .fresh { margin:.45rem 0 0; gap:0 1rem }
 #freshness { margin-right:0 }
 .fresh button,#reset { padding:0; background:none; border:0; color:var(--gold); min-height:40px }
-#sources:not([open]) { display:none }
 details { border-block-end:1px solid var(--line); padding:.5rem 0 }
 summary { font-weight:600; padding-block:.55rem }
 #sourceList>div,.report { display:grid; grid-template-columns:1fr 1fr 2fr; border-top:1px solid var(--line); padding:.65rem 0; gap:1rem }
@@ -75,11 +74,6 @@ td small { display:block; color:var(--muted); font-size:.7rem }
 /* Icon buttons: square, 30px, label and tooltip carry the words. The bell
    fills when the torrent is watched. */
 .rowButtons .icon,.rowButtons .watch-pack { min-height:30px; width:30px; padding:0; align-items:center; justify-content:center }
-/* Liveness dot on the Sources page: gold when the site answered the cycle's
-   ping, alert red when it did not. The words carry the meaning; the dot is
-   decoration. */
-.ping { color:var(--gold); font-style:normal }
-.ping.off { color:var(--alert) }
 .rowButtons .icon svg,.rowButtons .watch-pack svg { width:14px; height:14px }
 .watch-pack { color:var(--muted) }
 .watch-pack.on { color:var(--fg) }
@@ -309,3 +303,129 @@ html.home form { margin-top:.55rem }
 /* The model page's collapsed explanation of its own numbers. */
 .legend { margin-top:1rem; border-block-end:1px solid var(--line) }
 .legend p { margin:.45rem 0; font-size:.875rem; color:var(--muted) }
+
+/* Compact catalogue and model comparisons. */
+button,.btn,input,select { font-family:Inter,system-ui,sans-serif }
+.fresh,#status,.count-note,td small,.torrent-row small,footer,.support { font-size:.875rem }
+.fresh #status { color:var(--fg) }
+.fresh #status:not(:empty)::after { content:" ·"; color:var(--muted) }
+.entry:hover,.entry:focus-within,.torrent-row:hover,.torrent-row:focus-within { background:var(--card) }
+.browse-table th,.browse-table td,.source-table th,.source-table td,
+.contributions th,.contributions td { font:inherit; font-variant-numeric:tabular-nums }
+.browse-table td,.source-table td,.source-table tbody th,.contributions td,.contributions tbody th {
+  padding:.6rem .65rem; border-block-end:1px solid var(--line); overflow-wrap:anywhere
+}
+.browse-table .disclose { font:600 1rem/1.5 Inter,system-ui,sans-serif }
+.browse-table td strong { color:var(--fg) }
+.browse-table td small,.source-table td small { white-space:normal }
+.browse-table .seeds,.browse-table .size { white-space:normal }
+.browse-table .identity { width:55% }
+.browse-table th { padding-inline:.65rem }
+.browse-table thead { position:sticky; top:0; z-index:1 }
+.browse-table tr,.torrent-row { scroll-margin-block-start:3.5rem }
+.browse-table .entry .mobile,.source-table .mobile { font-size:.875rem }
+.browse-table .scope,.count-note { display:block; color:var(--muted) }
+.ping { color:var(--muted); font-weight:600 }
+.ping.healthy { color:var(--status-healthy) }
+.ping.partial { color:var(--status-partial) }
+.ping.offline { color:var(--status-offline) }
+.source-table td { white-space:normal }
+.source-table tbody th { text-align:left; width:44% }
+.source-table td,.source-table th { vertical-align:top }
+.source-table thead th { vertical-align:middle }
+.source-table details { padding:0; border:0 }
+.source-table summary { padding:0 }
+.source-table dl { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); font-size:.875rem; gap:.25rem .75rem; margin:.65rem 0 }
+.source-table dd { margin:0 }
+.model-view .brand { padding:.45rem 0 }
+.model-view .wordmark img { width:38px; height:38px }
+.model-view .wordmark span { font-size:clamp(1.35rem,5vw,2.8rem) }
+.model-view .strap { display:none }
+.model-view #ornament { height:42px }
+.model-view .heading h1 { text-transform:none; font:700 clamp(1.35rem,3vw,2rem)/1.2 Inter,system-ui,sans-serif }
+.model-view .fresh { justify-content:flex-end; margin:0; min-height:0 }
+.back { display:inline-flex; min-height:44px; align-items:center }
+.model-view .fresh:has(#warning:empty) { float:right }
+.model-view .heading { clear:both }
+.model-page { background:none; border:0; padding:0; font:inherit }
+.model-meta { display:flex; align-items:center; justify-content:space-between; gap:.25rem 1rem; flex-wrap:wrap }
+.model-watch .watch { min-height:44px; font:600 1rem Inter,system-ui,sans-serif }
+.by-source,.torrent-details { max-width:68rem }
+.torrent-grid {
+  display:grid; grid-template-columns:minmax(0,1fr) minmax(5rem,8rem) minmax(7rem,11rem) minmax(5rem,9rem);
+  align-items:center; gap:.35rem .8rem; padding:.25rem 10rem .25rem .55rem;
+  font-variant-numeric:tabular-nums; min-height:48px
+}
+.torrent-grid > :not(:first-child) { text-align:right }
+.torrent-head { background:var(--card); border-block:1px solid var(--line); font-size:.875rem }
+.torrent-row { position:relative; border-bottom:1px solid var(--line) }
+.torrent-row summary.torrent-grid { color:var(--fg); list-style:none; font-weight:400 }
+.torrent-row summary::-webkit-details-marker { display:none }
+.torrent-row .variant { font-weight:600 }
+.torrent-row .variant small { display:block }
+.chevron { display:inline-block; color:var(--gold) }
+.torrent-row > details[open] > summary .chevron { transform:rotate(90deg) }
+.torrent-row > details { padding:0; border:0 }
+.torrent-copy { position:absolute; top:2px; right:.35rem }
+.torrent-copy .copy { background:var(--gold); color:var(--on-gold); border-color:var(--gold); min-height:44px }
+.torrent-details { padding:.45rem .65rem .8rem 1.2rem }
+.torrent-details .actions { margin-block:.65rem }
+.torrent-details .report { grid-template-columns:minmax(0,1fr); gap:.3rem }
+.torrent-details code,.donation code { overflow-wrap:anywhere }
+.contributions th,.contributions td { white-space:normal }
+.contributions th { padding:.4rem .55rem }
+.contributions tbody th { text-align:left }
+.contributions tfoot { font-weight:600 }
+.related-list,.pack-links { padding-inline-start:1.25rem; margin-block:.35rem }
+.related h3 { font-size:1rem; margin:.8rem 0 .25rem }
+.related-list li > span { margin-inline-start:.6rem }
+.related-status { margin-inline-start:.6rem }
+.help-button { display:inline-flex; width:44px; min-height:44px; padding:0; color:var(--gold); border:0;
+  background:none; font-weight:700; vertical-align:middle }
+.help-popover { position:fixed; z-index:5; width:min(21rem,calc(100vw - 16px)); padding:.65rem .8rem;
+  background:var(--card); color:var(--fg); border:1px solid var(--muted); font-size:.875rem }
+footer > details.support { border:0 }
+.model-view footer { margin-top:1rem }
+.model-view footer .titles { display:none }
+
+@media(max-width:940px) {
+  .browse-table thead,.source-table thead {
+    display:block; position:static; clip-path:none; width:auto; height:auto; visibility:visible; overflow:visible
+  }
+  .browse-table thead tr,.source-table thead tr { display:flex; flex-wrap:wrap; align-items:center; gap:0 .4rem }
+  .browse-table th,.source-table th { font-size:.875rem }
+  .browse-table .identity { width:auto; grid-column:1/-1 }
+  .browse-table tr.entry { grid-template-columns:minmax(3.5rem,1fr) minmax(4rem,1.25fr) minmax(4rem,1fr); gap:.3rem .65rem }
+  .browse-table td { border:0; padding:0; font-size:1rem }
+  .browse-table .seeds { text-align:right; justify-self:end }
+  .source-table tr:not(thead tr) { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:.4rem; border-bottom:1px solid var(--line); padding:.65rem 0 }
+  .source-table tbody th { width:auto; grid-column:1/-1 }
+  .source-table td,.source-table tbody th { padding:0; border:0; font-size:.875rem }
+  .contributions { display:table; table-layout:fixed }
+  .contributions tbody { display:table-row-group }
+  .contributions thead { display:table-header-group; position:static; width:auto; height:auto; clip-path:none; visibility:visible }
+  .contributions :is(th,td) { display:table-cell; padding:.35rem .25rem; font-size:.875rem }
+  .contributions th:first-child { width:35% }
+  .contributions td:not(:first-child) { text-align:right }
+}
+@media(max-width:730px) {
+  .torrent-grid { grid-template-columns:minmax(4rem,.8fr) minmax(5rem,1.2fr) minmax(4rem,.9fr); padding:.25rem; gap:.2rem .55rem }
+  .torrent-grid>.variant { grid-column:1/-1; padding-inline-end:8rem }
+  .torrent-grid > :nth-child(2) { text-align:left }
+  .torrent-head > :first-child { grid-column:1/-1 }
+  .torrent-head > span { text-align:left; white-space:normal }
+  .torrent-copy { max-width:7.65rem; right:0 }
+  .torrent-copy .copy,.torrent-copy .btn { padding-inline:.45rem }
+  .torrent-details { padding-inline:.15rem }
+  .source-table td:nth-child(2) { grid-column:1/3 }
+  .source-table tr:not(thead tr) { grid-template-columns:repeat(5,minmax(0,1fr)) }
+}
+@media(max-width:400px) {
+  .source-table tr:not(thead tr) { grid-template-columns:repeat(2,minmax(0,1fr)) }
+  .source-table td:nth-child(2) { grid-column:auto }
+  .contributions :is(th,td) { overflow-wrap:anywhere }
+  .torrent-head .help-button { width:36px }
+}
+@media(forced-colors:active) {
+  .help-popover,.torrent-copy .copy { border:1px solid ButtonText }
+}

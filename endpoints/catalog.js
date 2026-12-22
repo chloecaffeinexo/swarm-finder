@@ -1,6 +1,8 @@
 import { getCache } from '@vercel/functions';
 import { snapshot,lastFetch } from '../lib/store.mjs';
 import { listing, sourceSummaries } from '../lib/catalog.mjs';
+import { identity, keepLastCounts } from '../lib/reported.mjs';
+import { FAMILY_GROUPS, legacyFamily, rankFamily } from '../lib/family.mjs';
 import { matches, huggingFaceCandidates, pirateFaceSearch, pfConfirm, KNOWN_GAPS } from '../lib/sources.mjs';
 import { tally, voteStore } from '../lib/votes.mjs';
 import { counts24, viewStore } from '../lib/viewcounts.mjs';
@@ -19,7 +21,13 @@ async function resolve(rows,q) {
   const live = [...pf.rows,...confirmed.rows];
   const checked = new Set([...confirmed.checked,...live.map(r=>r.repo.toLowerCase())]);
   const listed = new Set(live.filter(r=>r.listed).map(r=>r.repo.toLowerCase()));
-  const merged = rows.filter(r=>r.site!=='pirateface' || !checked.has(r.repo.toLowerCase())).concat(live);
+  const liveHashes = new Set(live.map(identity).filter(Boolean));
+  const merged = rows.filter(r => {
+    if (r.site !== 'pirateface' || !checked.has(r.repo?.toLowerCase())) return true;
+    // A live repo lookup returns the served pack only. Keep listed twins and
+    // quant packs from the scheduled snapshot unless absence was confirmed.
+    return listed.has(r.repo.toLowerCase()) && identity(r) && !liveHashes.has(identity(r));
+  }).concat(keepLastCounts(live, rows.filter(r => r.site === 'pirateface')));
   const carried = new Set(merged.map(r=>r.repo?.toLowerCase()));
   return merged.concat(hf.filter(r=>!carried.has(r.repo.toLowerCase()))).map(row=>{
     const key=row.repo?.toLowerCase();
@@ -48,7 +56,7 @@ export default async function handler(req,res) {
   }
   const opts=Object.fromEntries(new URL(req.url,'http://localhost').searchParams);
   const q=opts.q=opts.q?.trim() || '';
-  if (q.length>200) return fail(400,'Use 200 characters or fewer.');
+  if (q.length>200 || opts.model?.length>200) return fail(400,'Use 200 characters or fewer.');
   const gate=await allowRead(process.env.VERCEL ? getCache() : null,clientIp(req));
   res.setHeader('X-RateLimit-Limit',String(READ_LIMITS.hourly));
   if (!gate.ok) {
@@ -59,6 +67,17 @@ export default async function handler(req,res) {
   res.setHeader('X-RateLimit-Remaining',String(gate.remaining));
   try {
     const {feeds,mirror,degraded}=await snapshot();
+    const now = Date.now();
+    const sources = sourceSummaries(feeds, now);
+    const pings = feeds.pings?.rows || [];
+    const fetchedAt = lastFetch(feeds);
+    const shared = { sources, pings, mirror, degraded, lastFetch:fetchedAt, gaps:KNOWN_GAPS };
+    if (opts.view === 'sources' && opts.export !== '1') {
+      const cache = process.env.VERCEL ? getCache() : null;
+      const state = await readDht(cache).catch(() => null);
+      res.setHeader('Cache-Control',degraded ? 'no-store' : 'public, max-age=0, s-maxage=60');
+      return res.end(JSON.stringify({...shared, dht:dhtSummary(state)}));
+    }
     const worth=feeds.worthsaving || {rows:[]};
     let rows=Object.entries(feeds).filter(([site])=>!['worthsaving','hfmeta','family','pings'].includes(site))
       .flatMap(([,f])=>f.rows);
@@ -75,26 +94,44 @@ export default async function handler(req,res) {
       sections.historic.sort((a,b)=>a.order-b.order);
       sections.ranking.sort((a,b)=>(a.rank||99)-(b.rank||99));
       sections.needs.sort((a,b)=>(b.downloading||0)-(a.downloading||0));
-      const sources=sourceSummaries(feeds);
       res.setHeader('Cache-Control', partial || degraded ? 'no-store' :
         'public, max-age=0, s-maxage=60, stale-while-revalidate=30');
       return res.end(JSON.stringify({
         sections, meta:{
           fetchedAt:worth.fetchedAt || null, attemptedAt:worth.attemptedAt || null,
           failed:worth.failed || false, indexVersion:worth.indexVersion || null,
-        }, sources, partial, mirror, degraded, lastFetch:lastFetch(feeds), gaps:KNOWN_GAPS,
+        }, ...shared, partial,
       }));
     }
-    if (q && opts.view!=='popular' && opts.view!=='at-risk' && !/^[a-f0-9]{40,64}$/i.test(q)) {
+    // Only model pages need the per-source rows. Browse keeps the totals and
+    // the legacy pack/site fields without repeating provenance in each pack.
+    const detail = !!opts.model || opts.details === '1';
+    const snapshotModel = opts.model ? listing(rows,{model:opts.model},now).items[0] : null;
+    const search = q || (opts.model && !snapshotModel ? opts.model : '');
+    if (search && opts.view!=='popular' && opts.view!=='at-risk' && !/^[a-f0-9]{40,64}$/i.test(search)) {
       let timer;
       try {
-        rows=await Promise.race([resolve(rows,q),new Promise((_,reject)=>{
+        rows=await Promise.race([resolve(rows,search),new Promise((_,reject)=>{
           timer=setTimeout(()=>reject(Error('Timeout')),16000);
         })]);
       } catch { partial=true; } finally {clearTimeout(timer);}
     }
     const exporting=opts.export==='1';
-    const result=listing(rows,{...opts,views,all:exporting});
+    const result=listing(rows,{...opts,repositories:null,views,all:exporting},now);
+    if (opts.model && !result.items.length && !q) {
+      Object.assign(result, listing(rows,{q:opts.model,views},now));
+    }
+    const selected = opts.model && result.items.find(item => item.repo.toLowerCase() === opts.model.toLowerCase());
+    if (!opts.model && q) for (const item of result.items) item.searchScope = q;
+    if (selected && snapshotModel && rows !== indexRows) {
+      const before = q ? listing(indexRows,{model:opts.model,q},now).items[0] : snapshotModel;
+      if (before && before.reportedSeeds !== selected.reportedSeeds) {
+        selected.liveCountsChanged = true;
+        selected.previousReportedSeeds = before.reportedSeeds;
+        selected.liveReportAt = selected.packs.flatMap(p => p.contributions)
+          .reduce((latest,report) => Math.max(latest,report.at || 0), 0) || null;
+      }
+    }
     // DHT peer estimates ride per pack, never summed with tracker counts and
     // never shown once stale.
     const dhtState=await readDht(process.env.VERCEL ? getCache() : null).catch(()=>null);
@@ -109,7 +146,18 @@ export default async function handler(req,res) {
       const byRepo=new Map(families.filter(r=>r?.repo).map(r=>[r.repo,r]));
       for (const item of result.items) {
         const f=byRepo.get(item.repo);
-        if (f && (f.quants || f.derived || f.modified)) item.family=f;
+        if (!f || !FAMILY_GROUPS.some(key => f[key]?.total)) continue;
+        item.family=legacyFamily(f);
+        if (item !== selected) continue;
+        const repositories = new Set(FAMILY_GROUPS.flatMap(key =>
+          (f[key]?.members || f[key]?.top.map(entry=>entry.repo) || []).map(repo=>repo.toLowerCase())));
+        const totals = new Map(listing(indexRows,{all:true,repositories},now).items.map(m => [m.repo.toLowerCase(),m]));
+        item.related = Object.fromEntries(FAMILY_GROUPS.filter(key => f[key]?.total).map(key =>
+          [key,rankFamily(f[key],totals,opts.related === key ? Math.max(1,Math.floor(Number(opts.relatedPage)) || 1) : 1)]));
+      }
+      if (selected && FAMILY_GROUPS.includes(opts.related)) {
+        res.setHeader('Cache-Control', 'no-store');
+        return res.end(JSON.stringify({group:selected.related?.[opts.related] ?? null, lastFetch:fetchedAt}));
       }
     }
     if (exporting) {
@@ -124,7 +172,8 @@ export default async function handler(req,res) {
       res.setHeader('Cache-Control','no-store');
       return res.end(JSON.stringify({rows:exported,partial:partial||!!degraded,lastFetch:lastFetch(feeds)}));
     }
-    const suggested=q && !result.total ? suggestions(indexRows,q) : [];
+    if (!detail) for (const item of result.items) for (const pack of item.packs) delete pack.contributions;
+    const suggested=(q || opts.model) && !result.total ? suggestions(indexRows,q || opts.model) : [];
     for (const item of result.items) item.votes=votes[item.repo] || null;
     // At risk rows carry the seven-day direction, so a rescue can be aimed at
     // a model that is actually falling rather than one resting at a floor.
@@ -141,7 +190,6 @@ export default async function handler(req,res) {
         if (streak>0) item.streak=streak;
       }
     }
-    const sources=sourceSummaries(feeds);
     // The estimator's own health rides the response so a stopped DHT Action is
     // visible as a stopped estimator, not as an absence of peer counts. Coverage
     // is measured against the whole catalogue's swarm count, not the page's:
@@ -164,8 +212,7 @@ export default async function handler(req,res) {
     };
     res.setHeader('Cache-Control', partial || degraded ? 'no-store' :
       'public, max-age=0, s-maxage=60, stale-while-revalidate=30');
-    res.end(JSON.stringify({...result,suggestions:suggested,sources,pings:(feeds.pings||{rows:[]}).rows,
-      dht,budgets,partial,mirror,degraded,lastFetch:lastFetch(feeds),gaps:KNOWN_GAPS}));
+    res.end(JSON.stringify({...result,...shared,suggestions:suggested,dht,budgets,partial}));
   } catch {
     return fail(503,'Catalogue temporarily unavailable. Try again shortly.', { offline: OFFLINE });
   }

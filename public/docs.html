@@ -93,6 +93,15 @@
   <code>leechers</code>, <code>checked</code>, <code>stale</code>, <code>sizeBytes</code>,
   <code>license</code>, <code>quant</code>, <code>votes</code> and <code>views</code>. A missing
   or <code>null</code> field means unknown, never zero.</p>
+  <p>Use <code>model=owner/name</code> for exact model selection before pagination, with optional
+  <code>q</code> to retain the matching-torrent scope. <code>view=sources</code> returns source
+  status and coverage. Sort with <code>reportedSeeds</code> or <code>minSizeBytes</code>.</p>
+  <p><code>reportedSeeds</code> and <code>reportedLeechers</code> add the latest known counts from
+  independent reporting sites and direct trackers. A person can appear in multiple reports or
+  torrents. Verified pack totals include <code>contributions</code> with <code>model</code> or <code>details=1</code>. <code>oldestReportAt</code>,
+  <code>hasStaleReports</code>, <code>unknownReportAge</code> and <code>partialCounts</code>
+  describe their coverage. The existing <code>seeders</code>, <code>leechers</code> and export
+  fields keep their leading-observation meanings.</p>
   <pre><code>curl -s "https://swarm.qcai.uk/api/catalog?q=Qwen4-35B-A3B"
 
 # one row per pack, all results from one snapshot

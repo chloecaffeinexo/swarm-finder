@@ -47,3 +47,16 @@ test('the tracker row comes from the cycle scrape, not an HTTP ping', async () =
   // Every row is bookkeeping in the pings feed, never a listing row.
   for (const r of answered.rows) assert.equal(r.site, 'pings');
 });
+
+import {sourceStatus} from '../lib/catalog.mjs';
+
+test('a current reply needs a complete import, and an expired miss is unchecked',()=>{
+  const now=Date.now(), ok={at:now,ok:true};
+  assert.equal(sourceStatus({site:'libreagi',fetchedAt:now,count:20},ok,now).state,'healthy');
+  const source={site:'openface',fetchedAt:now,count:10,latestObservedAt:now};
+  assert.equal(sourceStatus(source,ok,now).state,'healthy');
+  assert.match(sourceStatus({...source,failed:true},ok,now).reason,/import failed/);
+  assert.match(sourceStatus({...source,latestObservedAt:0},ok,now).reason,/observations overdue/);
+  assert.equal(sourceStatus(source,{at:now,ok:false},now).state,'offline');
+  assert.equal(sourceStatus(source,{at:now-3600001,ok:false},now).state,'unchecked');
+});
