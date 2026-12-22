@@ -34,7 +34,7 @@ export const POST = handleSchedule(async () => {
   try {
     const previousFeeds = await readPublishedFeeds(cache);
     const result = feedSnapshot(feeds, previousFeeds?.state || {}, now);
-    if (await publishFeeds(cache,{state:result.state,xml:result.xml,updated:now})) console.log('Feeds published', Object.keys(result.xml).join(', '));
+    if (await publishFeeds(cache,{state:result.state,xml:result.xml,json:result.json,updated:now})) console.log('Feeds published', Object.keys(result.xml).join(', '));
   } catch (error) { console.warn('Feed publication failed', error?.message); }
   // DHT estimates arrive as a published file from the daily Action. Ingesting
   // them can never stop the catalogue publishing: the same wrapper as history
