@@ -516,3 +516,16 @@ html.home #intro:empty { display:block!important; min-height:1.5em }
    models), so its height is held from the first paint too: the Previous /
    Next buttons arrive into the space instead of growing the controls row. */
 html.home .controls .pager:empty { display:block!important; min-height:42px }
+
+/* ---- Home first-paint stability (live follow-up, 23 December 2026): three
+   elements were still settling after the first paint. The redundant "Results"
+   heading is visually hidden on home from the first paint (the hero carries
+   the page's real heading), not by the script a beat later; the fresh line
+   reserves the height its delayed-sources notice needs; and the reserved
+   empty pager takes its own line at phone widths, exactly where the filled
+   one wraps to. ---- */
+html.home #results { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap }
+html.home .fresh { min-height:2.75em }
+@media(max-width:680px) {
+  html.home .controls .pager:empty { flex-basis:100% }
+}
