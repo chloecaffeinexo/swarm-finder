@@ -6,7 +6,7 @@ summary,button,select { cursor:pointer }
 :focus-visible { outline:3px solid var(--gold); outline-offset:3px }
 .skip { position:absolute; top:-10em; padding:1em; background:var(--paper); z-index:2 }
 .skip:focus { top:.4rem }
-[hidden],:empty:is(#warning,.pager,#intro) { display:none!important }
+[hidden],#warning:empty,.pager:empty,#intro:empty { display:none!important }
 button,input,select,.btn { border:1px solid var(--muted); border-radius:6px; color:var(--fg); background:var(--card); font:inherit; min-height:42px; padding:6px 12px }
 button,.btn { display:inline-flex; justify-content:center; align-items:center; gap:.45rem; font:600 .83rem/1.4 var(--mono); text-decoration:none }
 button:hover:not(:disabled),a:hover,summary:hover { color:var(--gold); text-decoration:underline; text-underline-offset:.22em }
@@ -22,7 +22,7 @@ button:disabled { opacity:.55; cursor:default }
 .strap { font:italic 500 1.45rem "Cormorant Garamond",serif; color:var(--muted) }
 nav { gap:2rem; border-block:1px solid var(--line); position:relative }
 nav::before { content:""; position:absolute; inset:-5px 0 auto; height:4px; background:var(--dither) }
-nav a { color:var(--fg); text-decoration:none; padding:.58rem .2rem; font-weight:600; border-bottom:3px solid transparent }
+nav a { color:var(--fg); text-decoration:none; padding:.58rem .2rem; font-weight:600; border-bottom:3px solid transparent; white-space:nowrap }
 nav [aria-current] { color:var(--gold); border-color:currentColor; background:color-mix(in srgb, var(--gold) 9%, transparent) }
 nav a:hover { color:var(--gold); text-decoration:none }
 #coverage { margin-left:auto }
@@ -229,6 +229,22 @@ footer p,#sources p { max-width:80ch }
   nav { font-size:.82rem; gap:0 .25rem }
   nav a { padding-inline:.12rem }
 }
+/* The six nav links are one row of text, not two: "API & data" alone on a
+   second line read as a broken header (23 December 2026 mobile feedback). The
+   type and gutter give way before the row does, and each link keeps its words
+   on one line. The row still wraps rather than overflowing if the text is
+   enlarged well past 100%, which is when a second row is the honest answer. */
+@media(max-width:440px) {
+  nav { font-size:.78rem; gap:0 .1rem }
+  nav a { padding-inline:.06rem }
+}
+@media(max-width:400px) {
+  nav { font-size:.72rem }
+}
+@media(max-width:360px) {
+  nav { font-size:.66rem; gap:0 }
+  nav a { padding-inline:.02rem }
+}
 @media(forced-colors:active) {
   .wordmark span { color:CanvasText }
   nav [aria-current] { border-bottom-color:Highlight }
@@ -264,14 +280,26 @@ html.home form { margin-top:.55rem }
 @media(max-width:680px) {
   .hero-stats { margin:0 }
   .controls { gap:.5rem }
-  .sort { width:100%; justify-content:space-between }
+  /* The sort row fills its width: the label keeps its words, the select takes
+     the rest instead of a fixed 230px sitting under a dead gap (23 December
+     2026 mobile feedback). */
+  .sort { width:100%; justify-content:space-between; gap:.5rem }
+  .sort select { flex:1 1 auto; width:0; min-width:0; max-width:100%; text-overflow:ellipsis }
+  /* The pager takes its own line and spreads, so Previous and Next are a
+     thumb apart rather than crowded to the right of an empty half row. */
+  .controls .pager { flex:1 1 100%; justify-content:space-between }
   .controls button { padding-inline:.45rem; font-size:.78rem }
   .controls .pager { gap:.35rem }
   #filters { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.5rem }
   .watchlist button,.exporter button { min-height:40px; font-size:.8rem }
   .entry td { align-self:start; font-size:.85rem }
   .entry .seeds,.entry .leeches { font-size:1rem }
-  .fresh { margin-top:.7rem }
+  .fresh { margin-top:.7rem; gap:0 .35rem; align-items:center }
+  /* The count and the update time are one sentence joined by a middot; at
+     phone width the wide gutter that separated them read as a hole with a
+     stranded dot in it, so the pair sits close and the delayed-sources notice
+     and Refresh take the second line (23 December 2026 mobile feedback). */
+  .fresh #status:not(:empty)::after { content:" ·"; margin-right:.1rem }
 }
 
 /* One compact model per row, linking to the model's own page. */
@@ -406,16 +434,37 @@ footer > details.support { border:0 }
 .model-view footer { margin-top:1rem }
 .model-view footer .titles { display:none }
 
+/* ---- Mobile listings (23 December 2026 feedback): Browse, Popular and At
+   risk now follow Worth saving's own mobile anatomy — a name line, an aligned
+   value row and a full-width note, with the desktop column header retired
+   rather than wrapped into tiers that no longer match the rows. The header's
+   sort buttons are not lost: the Sort by select in the controls carries every
+   one of them, and it is keyboard and screen-reader operable. ---- */
 @media(max-width:940px) {
+  /* Hidden from sight, not deleted: the rows keep their table semantics and
+     each figure keeps its own in-row label, so a screen reader still reads
+     "Reported seeds 618". visibility:hidden also keeps the header's sort
+     buttons out of the tab order, where an invisible 1px target would
+     otherwise catch keyboard focus. The same options stay in the Sort by
+     select, and the Help section carries the same explanations as the ?
+     buttons (23 December 2026 mobile feedback). */
   .browse-table thead,.source-table thead {
-    display:block; position:static; clip-path:none; width:auto; height:auto; visibility:visible; overflow:visible
+    position:absolute; clip-path:inset(50%); width:1px; height:1px; overflow:hidden; visibility:hidden
   }
-  .browse-table thead tr,.source-table thead tr { display:flex; flex-wrap:wrap; align-items:center; gap:0 .4rem }
+  .browse-table tbody,.source-table tbody { border-top:1px solid var(--gold) }
   .browse-table th,.source-table th { font-size:.875rem }
   .browse-table .identity { width:auto; grid-column:1/-1 }
-  .browse-table tr.entry { grid-template-columns:minmax(3.5rem,1fr) minmax(4rem,1.25fr) minmax(4rem,1fr); gap:.3rem .65rem }
+  .browse-table tr.entry { grid-template-columns:minmax(0,1fr) minmax(0,1.1fr) minmax(0,1.2fr); gap:.3rem .65rem }
   .browse-table td { border:0; padding:0; font-size:1rem }
-  .browse-table .seeds { text-align:right; justify-self:end }
+  /* The freshness note is the row's tallest element, so on a phone it gets the
+     full row width under the aligned figures instead of a narrow third of it.
+     The figure keeps its own label above it, so nothing loses its meaning and
+     the note stays at a legible size rather than shrinking to fit a column
+     (23 December 2026 mobile feedback). */
+  .browse-table td.seeds { grid-column:1/-1; grid-row:3 }
+  .browse-table td.seeds .mobile,.browse-table td.seeds strong { display:inline }
+  .browse-table td.seeds .mobile { margin-right:.4rem }
+  .browse-table td.seeds small { display:block; margin:0; font-size:.78rem; line-height:1.35 }
   .source-table tr:not(thead tr) { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:.4rem; border-bottom:1px solid var(--line); padding:.65rem 0 }
   .source-table tbody th { width:auto; grid-column:1/-1 }
   .source-table td,.source-table tbody th { padding:0; border:0; font-size:.875rem }
@@ -513,19 +562,94 @@ button:hover:not(:disabled):not(.primary) { text-decoration:none; border-color:v
 html.home #intro:empty { display:block!important; min-height:1.5em }
 
 /* The pager above the results always fills on the home page (thousands of
-   models), so its height is held from the first paint too: the Previous /
-   Next buttons arrive into the space instead of growing the controls row. */
-html.home .controls .pager:empty { display:block!important; min-height:42px }
+   models). At phone widths the filled Previous/Next row wraps onto its own
+   line — the controls' second row holds Filters and Watchlist & export, and
+   the ~170px pager does not fit beside them below roughly 430px (Reset also
+   hides once the data lands, but that does not change the row heights). Without
+   a reserve the arriving pager grows the controls region by ~50px; with the
+   fresh-line wrap below it made up the 71px move the live traces kept
+   recording as CLS 0.08–0.19 at Lighthouse's 412px width. So the empty pager
+   holds that line from the first paint below 430px, and above that width no
+   reserve applies because the filled pager fits inline there — a reserve
+   would hold a line the settled layout never uses. 23 December 2026 note:
+   this rule was shipping dead until now: the global `:empty` display:none
+   rule used to sit in a `:is()` selector, which adopts the specificity of
+   its ID argument and outranked this rule; the selectors are spelled out
+   separately at the top of this file so the cascade works as written. The
+   boundary sits at 680px because the mobile pass below puts the filled pager
+   on its own line at every width under that (flex-basis:100%), so the empty
+   pager holds exactly the line the filled one takes. */
+@media(max-width:680px) {
+  html.home .controls .pager:empty { display:block!important; min-height:42px; flex-basis:100% }
+}
 
 /* ---- Home first-paint stability (live follow-up, 23 December 2026): three
    elements were still settling after the first paint. The redundant "Results"
    heading is visually hidden on home from the first paint (the hero carries
-   the page's real heading), not by the script a beat later; the fresh line
-   reserves the height its delayed-sources notice needs; and the reserved
-   empty pager takes its own line at phone widths, exactly where the filled
-   one wraps to. ---- */
+   the page's real heading), not by the script a beat later; and the fresh line
+   reserves the height its delayed-sources notice needs. ---- */
 html.home #results { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap }
 html.home .fresh { min-height:2.75em }
-@media(max-width:680px) {
-  html.home .controls .pager:empty { flex-basis:100% }
+/* Measured live, 23 December 2026 (the 0.08–0.19 mobile CLS runs): once the
+   catalogue and the delayed-sources notice land, the fresh line wraps to two
+   rows (61px, the 40px Refresh button under the text line) and shoves the
+   results down 21px. Below 430px the wrap is guaranteed for any freshness text
+   length — the shortest possible line still exceeds the shell — so the two-row
+   height is held from the first paint there; above it the wrap depends on the
+   text and no fixed reserve can match both layouts. 4.4em covers the measured
+   61px; the 2.75em rule above holds the one-row height on wider screens. */
+@media(max-width:430px) {
+  html.home .fresh { min-height:4.4em }
 }
+/* Under 680px the count/time pair and the notice/Refresh pair sit on their own
+   rows, so each row aligns to its own centre: the Refresh button is 40px tall
+   against a 21px text line, and centring keeps its label level with the notice
+   beside it instead of 10px below (23 December 2026 mobile feedback). */
+@media(max-width:680px) {
+  html.home .fresh { align-items:center }
+  html.home .fresh #status,html.home .fresh #freshness { align-self:center }
+}
+/* First-paint row stability under 430px, layered over the centring above:
+   before the data lands the fresh line is one row (the count and update time
+   beside the Refresh button) and settled it is two. align-content pins the
+   pre-data row to the top of the reserved box and the two text items align to
+   its top edge, so the count and update time hold their settled position
+   instead of centring 10px low while the page loads. The Refresh button
+   still changes rows at data arrival; that small move (0.0035) is the one
+   shift this reserve family cannot remove. Everything below holds. */
+@media(max-width:430px) {
+  html.home .fresh { align-content:flex-start }
+  html.home .fresh #status,html.home .fresh #freshness { align-self:flex-start }
+}
+/* The at-risk intro wraps to two lines on the narrowest phones: its text
+   measured 351px live ("2,251 models are at risk right now · seeders
+   welcome"), so it takes its second line below ~383px of viewport, one line
+   above. The empty-state reserve doubles there so the arriving count does not
+   shove the controls down. The onset tracks the count text: a shorter count
+   stays one line a little below this boundary and would leave the extra
+   reserve standing until it fills. */
+@media(max-width:380px) {
+  html.home #intro:empty { min-height:3em }
+}
+/* The sort select ships empty in the shell and the deferred module populates
+   it after the first paint; its width then jumps 40px→232px and re-wraps the
+   controls row (0.012 measured live). A select sizes to its longest option,
+   the same 232px at every viewport, so pinning that width holds the row steady
+   from the first paint. Home only: the other views carry different option
+   sets and their own natural widths. */
+html.home #sort { min-width:15.8em }
+/* On a phone the sort row is already the full width of the shell, so the
+   select has nothing to jump to: the hold would only pin it wider than the
+   screen once the text is enlarged, so it gives way there (23 December 2026). */
+@media(max-width:680px) { html.home #sort { min-width:0 } }
+/* #status ships inside the fresh line (see listing.js: the module moves it to
+   the heading on every view but home, while it is still empty, so nothing
+   visible ever crosses the page). On home its slot is held from the first
+   paint: the count text lands in the space instead of shoving the freshness
+   text right by its own width at data arrival. 7.5em covers the measured
+   4-digit count (98px) with room for a 5-digit one and the " ·" separator. */
+html.home .fresh #status { min-width:8.5em }
+/* On every other view the shell's empty #status waits in the fresh line for
+   the module to claim it; hidden here so the first paints match the settled
+   line exactly, gap included. */
+html:not(.home) .fresh > #status:first-child { display:none }

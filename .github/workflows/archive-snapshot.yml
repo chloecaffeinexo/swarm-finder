@@ -1,0 +1,31 @@
+# Weekly Wayback Machine snapshot of the site's public pages, every Tuesday
+# at 03:00 UTC (14:00 AEDT). If the site is ever down, the Internet Archive
+# still serves the last capture: check https://web.archive.org/web/*/swarm.qcai.uk
+# Anonymous Save Page Now is rate-limited, so the pages are spaced 20 seconds
+# apart and any failure fails the run, which emails the repo owner.
+name: Weekly archive.org snapshot
+on:
+  schedule:
+    - cron: "0 3 * * 2"
+  workflow_dispatch: {}
+permissions:
+  contents: read
+jobs:
+  snapshot:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Save the site's pages to the Wayback Machine
+        run: |
+          set -u
+          fail=0
+          for path in "" "popular" "at-risk" "worth-saving" "sources" "docs" "llms.txt" "privacy"; do
+            url="https://swarm.qcai.uk/$path"
+            if curl -fsSL --max-time 300 "https://web.archive.org/save/$url" -o /dev/null; then
+              echo "saved $url"
+            else
+              echo "FAILED to save $url" >&2
+              fail=1
+            fi
+            sleep 20
+          done
+          exit $fail

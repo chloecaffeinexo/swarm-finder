@@ -263,6 +263,10 @@ refresh cycle ingests `dht-latest.json` from there at most hourly, into its own 
 so a stopped or failed estimator changes nothing about the catalogue. The dependency
 (`bittorrent-dht`, in `tools/dht/`) runs only inside that workflow; the site and the CLI
 stay zero-dependency.
+
+A weekly GitHub workflow (`.github/workflows/archive-snapshot.yml`) saves the site's public
+pages to the Wayback Machine every Tuesday at 03:00 UTC, so the site stays viewable through
+the Internet Archive if it is ever down. A failed save fails the run.
 Scheduled jobs can run late. If the cache is missing or overdue, the server checks the backup.
 The site flags delays over 30 minutes. A warm instance reuses data briefly and the CDN may
 serve a response for up to 90 seconds. The page checks for updates every five minutes when

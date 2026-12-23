@@ -27,7 +27,9 @@ test('a last-known report is shown but kept out of the total',()=>{
 test('Browse uses the total and shows torrent count and unknown sizes separately',()=>{
   const html=renderer().row({repo:'org/model',seeders:5,reportedSeeds:19,packCount:2},true);
   assert.match(html,/href="\/model\/org%2Fmodel\?reported=19"/);
-  assert.match(html,/>org\/model</);
+  // The name carries a <wbr> after the owner slash so a long repo id breaks
+  // there before it breaks mid-word (23 December 2026 mobile feedback).
+  assert.match(html,/>org\/(<wbr>)?model</);
   assert.match(html,/>19<\/strong>/);
   assert.match(html,/>Torrents<\/span>2/);
   assert.doesNotMatch(html,/aria-expanded|class="expanded"/);

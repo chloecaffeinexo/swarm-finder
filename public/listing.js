@@ -81,7 +81,11 @@ if (view==='model') {
   el('results').textContent=titles[view];
   if (view==='browse') {
     el('results').classList.add('sr');
-    el('freshness').before(el('status'));
+  } else {
+    // The shell ships #status inside the fresh line so the home page holds its
+    // slot from the first paint; every other view moves it back beside the
+    // heading while it is still empty, which paints as an appearance, not a shift.
+    document.querySelector('.heading')?.append(el('status'));
   }
   document.title=titles[view]+' | Swarm Finder';
 }
@@ -597,7 +601,7 @@ function torrentAction(item,variant) {
     item.request && target.site==='huggingface' ? '<button data-ask="'+esc(askUrl(repo))+'">Request listing</button>' :
     linkOrText(target.torrentUrl || target.url,target.torrentUrl?'.torrent':target.gated?'Licence':target.site==='libreagi'?'Members only':target.site==='huggingface'?'Files':'View source','btn');
 }
-function row(item, usesTotals) {
+function row(item, usesTotals, seedsLabel) {
   const {repo,seeders,leechers,checked,stale}=item;
   const text=seeders===0 ? 'No seeders' : seeders>0 && seeders<3 ? 'At risk' : '';
   // The server attaches the seven-day direction on At risk rows; the words
@@ -625,14 +629,18 @@ function row(item, usesTotals) {
   if (usesTotals) target.set('reported', String(item.reportedSeeds));
   const link = '/model/'+encodeURIComponent(repo)+(target.size?'?'+target:'')+(risk && item.hash?'#torrent-'+item.hash:'');
   const size = bytes(item.minSizeBytes);
-  const sizeRange = size && item.maxSizeBytes!==item.minSizeBytes ? size+'–'+bytes(item.maxSizeBytes) : size;
+  // Compare the figures, not the bytes: two torrents a few bytes apart both
+  // format to the same size, and "59 GiB–59 GiB" reads as a fault rather than
+  // a range (23 December 2026 mobile feedback).
+  const maxSize = bytes(item.maxSizeBytes);
+  const sizeRange = size && maxSize && maxSize!==size ? size+'–'+maxSize : size;
   return `<tr class="entry">
-    <td class="identity"><a class="disclose" data-repo="${esc(repo)}" href="${esc(link)}">${esc(repo)}</a>
+    <td class="identity"><a class="disclose" data-repo="${esc(repo)}" href="${esc(link)}">${esc(repo).replace('/','/<wbr>')}</a>
     ${item.matchingPacks?'<small class="scope">Matching torrents</small>':''}</td>
     ${usesTotals ? '<td><span class="mobile">Torrents</span>'+count(item.packCount)+'</td>' : ''}
     <td class="size"><span class="mobile">Size</span>${esc((usesTotals?sizeRange:bytes(item.sizeBytes)) || '–')}
     ${usesTotals && size && item.partialSizes ? '<small>Known sizes</small>' : ''}</td>
-    <td class="seeds"><span class="mobile">${usesTotals?'Reported seeds':'Torrent seeds'}</span><strong>${count(usesTotals?item.reportedSeeds:seeders)}</strong>
+    <td class="seeds"><span class="mobile">${esc(seedsLabel || (usesTotals?'Reported seeds':'Torrent seeds'))}</span><strong>${count(usesTotals?item.reportedSeeds:seeders)}</strong>
     ${usesTotals ? countNote(item) : stale ? '<small class="old" title="'+esc(checked?'Last checked '+exact(checked):'Check time unknown')+'">Stale</small>' :
       text?'<small class="alert">'+text+'</small>':''}${trendText}</td>
     ${usesTotals ? '' : '<td class="leeches"><span class="mobile">Leechers</span>'+count(leechers)+'</td>'}
@@ -858,6 +866,10 @@ function render() {
     introServed;
   const cols=usesTotals ? {repo:'Model',packCount:'Torrents',minSizeBytes:'Size',reportedSeeds:'Reported seeds'} :
     {repo:'Model',sizeBytes:'Size',seeders:risk?'Risk torrent seeds':popular?'Leading torrent seeds':'Leading torrent',leechers:'Leechers'};
+  // The row's in-row label is the same words the column heading uses, so the
+  // stacked phone layout and the desktop header never describe the figure
+  // differently (23 December 2026 mobile feedback).
+  const seedsLabel=cols.reportedSeeds || cols.seeders;
   const head=Object.entries(cols).map(([key,name])=>{
     const selected=sort===key;
     const direction=dir==='asc'?'ascending':'descending';
@@ -869,7 +881,7 @@ function render() {
   }).join('');
   el('out').innerHTML=total && shown.length ? '<table class="browse-table'+(usesTotals?' totals':'')+
     '"><caption class="sr">Models. Choose a model to compare its torrents. A dash means unknown.</caption><thead><tr>'+
-    head+'</tr></thead><tbody>'+shown.map(item=>row(item,usesTotals)).join('')+'</tbody></table>' :
+    head+'</tr></thead><tbody>'+shown.map(item=>row(item,usesTotals,seedsLabel)).join('')+'</tbody></table>' :
     // The empty state names the next action instead of leaving a bare gap.
     '<p class="empty">'+(onlyWatched?'No watched models on this page.':'No models match. Try a shorter name or reset the filters. '+
       '<button type="button" data-empty-reset>Reset filters</button>')+'</p>';

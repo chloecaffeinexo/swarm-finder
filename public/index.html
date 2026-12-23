@@ -129,6 +129,7 @@ try { if (location.pathname.replace(/\/+$/, '') === '') document.documentElement
     <button type="submit" class="primary">Search</button>
   </form>
   <div class="fresh">
+    <span id="status" role="status"></span>
     <span id="freshness">Checking catalogue…</span>
     <a id="sourceNotice" href="/sources" hidden></a>
     <span id="warning" role="alert"></span>
@@ -137,7 +138,6 @@ try { if (location.pathname.replace(/\/+$/, '') === '') document.documentElement
   </div>
   <div class="heading">
     <h2 id="results" tabindex="-1">Results</h2>
-    <span id="status" role="status"></span>
   </div>
   <p id="intro"></p>
   <div class="controls" id="controls">
@@ -255,7 +255,7 @@ try { if (location.pathname.replace(/\/+$/, '') === '') document.documentElement
     </details>
     <!-- /catalogue-help -->
     <p class="credit">
-      <a href="https://github.com/chloecaffeinexo/swarm-finder/releases/tag/v0.9.2">What changed in v0.9.2</a> &middot;
+      <a href="https://github.com/chloecaffeinexo/swarm-finder/releases/tag/v0.9.3">What changed in v0.9.3</a> &middot;
       Built by Chloe. &middot; <a href="https://dev.qcai.uk" rel="noopener">dev.qcai.uk</a>
       &middot; <a href="/feeds/popular.atom">Atom feeds</a>
       &middot; <a href="https://github.com/chloecaffeinexo/swarm-finder" rel="noopener">Source on GitHub</a>

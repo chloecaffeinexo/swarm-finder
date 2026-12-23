@@ -2,6 +2,43 @@
 
 Keep only the ten most recent entries. Move older entries to Backups/CHANGELOG-archive.md.
 
+## 23 December 2026 · Mobile listings and a first paint that holds (also v0.9.3)
+
+The mobile listing pass follows Worth saving's own compact anatomy: Browse,
+Popular and At risk rows are a name line, an aligned value row and a
+full-width freshness note under them at phone widths, instead of a wrapped
+column header stacking into tiers that no longer matched the rows. The
+retired header keeps its table semantics for screen readers and stays out of
+the tab order; every sort option lives on in the Sort by select, and each
+figure keeps the same words as its in-row label as the column heading used.
+The six nav links hold one row down to 360px with the type giving way first,
+the sort row fills its width instead of a fixed select under a dead gap, the
+pager takes its own line with Previous and Next a thumb apart, the count and
+update time read as one sentence joined by a middot, model names break after
+the owner slash, and two torrents a few bytes apart no longer print a range
+like "59 GiB–59 GiB".
+
+The home page's residual mobile layout shift is closed. A real browser
+inspection with computed styles found the shipped empty-pager reserve had
+never rendered (a `:is()` selector adopts its ID argument's specificity and
+outranked it), and measured the filled pager genuinely wrapping to its own
+controls line, the fresh line settling two rows taller once the catalogue and
+the delayed-sources notice land, and the sort select jumping from 40px to
+232px as the deferred module populates it. The reserve family now holds all
+of that from the first paint: the empty pager keeps the line below 680px,
+the fresh line reserves its wrapped height below 430px, the count sits in a
+held slot, and the sort select is pinned at its populated width on wide
+screens and fills its row on phones. Held-catalog runs at Lighthouse's 412px
+width measure the results region pixel-identical before and after the data
+arrives, with about 0.004 of residual movement left (one button changing
+rows and the webfont swap) against the 0.08 to 0.19 the page measured
+before.
+
+The site's public pages are now snapshot to the Wayback Machine every
+Tuesday at 03:00 UTC by a scheduled workflow, so the site stays viewable
+through the Internet Archive if it is ever down; a failed save fails the run
+and emails the repo owner.
+
 ## 23 December 2026 · The deferred audit pass: model pages arrive whole, a modern touch-up, badges and closed disclosures (also v0.9.2)
 
 The accessibility and performance audit deferred from deploy day ran against the
@@ -357,10 +394,4 @@ gone; recorded as a gap rather than integrated as a dead adapter).
 
 Move the free-use notice and Monero address below the FAQs and credits.
 Use an accessible copy icon for the address.
-
-## 21 December 2026 · Consistent page layouts and optional donations (v0.8.6)
-
-Align page headings and responsive Worth saving tables with the catalogue.
-Restore model links and size torrent icons consistently. Add a site-wide notice
-that Swarm Finder will always be free, with voluntary Monero donations only.
 

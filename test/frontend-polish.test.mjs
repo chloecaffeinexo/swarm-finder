@@ -155,10 +155,22 @@ test('Form controls carry the modern radius and rows ease their hover tint',()=>
   assert.match(css,/tr\.entry:hover,tr\.entry:focus-within \{ background:color-mix\(in srgb, var\(--gold\) 7%, var\(--paper\)\) \}/);
   // The results table is one rounded card with the header rules on its cells.
   assert.match(css,/\.browse-table,\.source-table \{ border:1px solid var\(--line\); border-radius:12px; border-collapse:separate; border-spacing:0 \}/);
-  // First-paint reserves: the loading state holds the first screenful, and the
-  // home intro line and controls pager hold their height until their content
-  // arrives, so nothing above the results grows under the visitor.
+  // First-paint reserves, measured live 23 December 2026 (computed styles,
+  // headless Chrome at 320-1280px, catalogue held then released): the loading
+  // state holds the first screenful; the intro holds its line height, doubled
+  // on the narrowest phones where the at-risk line wraps; the fresh line holds
+  // its wrapped two-row height on phones; the empty pager holds the own line
+  // the filled one wraps to below 430px; and the sort select is pinned at its
+  // populated width so the deferred module cannot re-wrap the controls row.
+  // The global :empty rules are spelled out selector by selector because a
+  // :is() selector adopts its ID argument's specificity and silently outranked
+  // the pager reserve for its whole life.
+  assert.match(css,/@media\(max-width:430px\) \{\n  html\.home \.fresh \{ min-height:4\.4em \}\n\}/);
+  assert.match(css,/@media\(max-width:430px\) \{\n  html\.home \.fresh \{ align-content:flex-start \}\n  html\.home \.fresh #status,html\.home \.fresh #freshness \{ align-self:flex-start \}\n\}/);
+  assert.match(css,/@media\(max-width:680px\) \{\n  html\.home \.controls \.pager:empty \{ display:block!important; min-height:42px; flex-basis:100% \}\n\}/);
+  assert.doesNotMatch(css,/:empty:is\(/);
   assert.match(css,/#out:empty,#out:has\(> \.empty\.loading\) \{ min-height:60vh \}/);
   assert.match(css,/html\.home #intro:empty \{ display:block!important; min-height:1\.5em \}/);
-  assert.match(css,/html\.home \.controls \.pager:empty \{ display:block!important; min-height:42px \}/);
+  assert.match(css,/@media\(max-width:380px\) \{\n  html\.home #intro:empty \{ min-height:3em \}\n\}/);
+  assert.match(css,/html\.home #sort \{ min-width:15\.8em \}/);
 });
