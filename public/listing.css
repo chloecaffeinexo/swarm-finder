@@ -454,17 +454,27 @@ footer > details.support { border:0 }
   .browse-table tbody,.source-table tbody { border-top:1px solid var(--gold) }
   .browse-table th,.source-table th { font-size:.875rem }
   .browse-table .identity { width:auto; grid-column:1/-1 }
-  .browse-table tr.entry { grid-template-columns:minmax(0,1fr) minmax(0,1.1fr) minmax(0,1.2fr); gap:.3rem .65rem }
+  .browse-table tr.entry { grid-template-columns:repeat(3,minmax(0,1fr)); gap:.3rem .65rem }
   .browse-table td { border:0; padding:0; font-size:1rem }
-  /* The freshness note is the row's tallest element, so on a phone it gets the
-     full row width under the aligned figures instead of a narrow third of it.
-     The figure keeps its own label above it, so nothing loses its meaning and
-     the note stays at a legible size rather than shrinking to fit a column
-     (23 December 2026 mobile feedback). */
-  .browse-table td.seeds { grid-column:1/-1; grid-row:3 }
-  .browse-table td.seeds .mobile,.browse-table td.seeds strong { display:inline }
-  .browse-table td.seeds .mobile { margin-right:.4rem }
-  .browse-table td.seeds small { display:block; margin:0; font-size:.78rem; line-height:1.35 }
+  /* The row reads like Worth saving's, which is the look the mobile pass is
+     aiming at: the model's name on its own line, then one row of bare aligned
+     figures, then the freshness note full width beneath. The in-row labels
+     stay in the DOM for a screen reader (the thead above is visually hidden)
+     but no longer print; the seeds cell opens itself with display:contents so
+     its figure takes the third column of the value row and its note takes a
+     line of its own (23 December 2026 feedback: keep it neat and simple). */
+  .browse-table tr.entry > td > .mobile { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; margin:0 }
+  .browse-table td.seeds { display:contents }
+  .browse-table td.seeds strong { justify-self:start }
+  /* The third value column: on At risk and Popular the leechers figure
+     follows the seeds cell in the DOM, so the seeds note's full-width line
+     would claim the next row before it. Placing it keeps the name, then the
+     three bare figures, then the notes, in that order. */
+  .browse-table td.leeches { grid-column:3; grid-row:2 }
+  .browse-table td.seeds small { grid-column:1/-1; display:block; margin:.15rem 0 0; font-size:.78rem; line-height:1.35; color:var(--muted) }
+  .browse-table td.seeds small.old,.browse-table td.seeds small.alert { color:var(--alert) }
+  .browse-table td.seeds small.trend.rising { color:var(--gold) }
+  .browse-table td.seeds small.trend.falling { color:var(--alert) }
   .source-table tr:not(thead tr) { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:.4rem; border-bottom:1px solid var(--line); padding:.65rem 0 }
   .source-table tbody th { width:auto; grid-column:1/-1 }
   .source-table td,.source-table tbody th { padding:0; border:0; font-size:.875rem }

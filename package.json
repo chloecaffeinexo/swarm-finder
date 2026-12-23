@@ -1,6 +1,6 @@
 {
   "name": "swarm-finder",
-  "version": "0.9.6",
+  "version": "0.9.7",
   "private": true,
   "type": "module",
   "description": "Cross-site torrent availability lookup for open-weight models, promoting the Canonical Packing Standard over any one site.",

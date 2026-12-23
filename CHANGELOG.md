@@ -2,6 +2,20 @@
 
 Keep only the ten most recent entries. Move older entries to Backups/CHANGELOG-archive.md.
 
+## 23 December 2026 · The other listings read like Worth saving's (also v0.9.7)
+
+Chloe's word on the mobile pass: the other pages were meant to follow the
+Worth saving page's neat, simple model list, because it looks good. The
+first pass had kept the in-row labels ("Torrents", "Size", "Reported
+seeds") and given the seeds figure its own labelled full-width line, so
+Browse, Popular and At risk read as three busy lines against Worth
+saving's clean one. On phones they now follow its anatomy exactly: the
+model's name on its own line, then one row of three bare aligned figures
+in equal columns, then the freshness note full width beneath. The labels
+stay in the markup for a screen reader, visually hidden, so nothing loses
+its name; At risk's leechers figure keeps its place in the value row
+ahead of its notes, and the alert and trend colours are unchanged.
+
 ## 23 December 2026 · A crawler's read is counted, because a crawler never runs the script (also v0.9.6)
 
 The visit counts had a blind spot the size of the traffic. The only thing that
@@ -284,38 +298,4 @@ symmetric case works too: once a repo serves v1.1, its v1.0 sibling is listed.
 185 tests pass, including three new `pfPackRows` tests built from the measured
 live response. The `v11-map` endpoint is noted for the seeding fleet but not
 used by the site.
-
-## 22 December 2026 · Sources readability, the audit's eleven fixes, and honest count ages (v0.9.0)
-
-Sources is now dedicated to source status and coverage: model search, results
-and pagination moved off it, Browse shows combined reported seeds, and model
-pages rank torrents with expandable source breakdowns (Codex-built patch,
-re-verified here: 179 tests, contrast clean).
-
-The 22 December audit's fixes, all measured before and after: votes and views
-are serialised per store item and merged after the write, so an accepted
-counter is never silently dropped by a race; the read limiter counts what it
-advertises (per-IP append-only log under a per-key queue, no address-length
-bypass, headers capped at 80 characters); vote and view POSTs refuse
-cross-origin requests before reading the body; `/model/*` and the sitemap
-carry route-level CDN caching (Vercel strips `s-maxage` from function
-responses, so the policy lives on the route) and `/model/*` and the vote GET
-share the read budget; `openButton` only ever emits a `magnet:` href, anything
-else degrades to a copy button; upstream bodies are capped (8 MB JSON and
-HTML, 32 MB metainfo, 200 MB the OpenFace snapshot) instead of buffered whole;
-`/api/search` is deleted (nothing used it); the plain-HTTP tracker announce is
-dropped from every magnet, UDP only; `bittorrent-dht` is pinned to 9.0.3 with
-`npm ci` in the workflow; and the build wipes its output tree first, which
-stops shipping the dead `audit-reset` function and cuts the deploy from
-172 MB to 118 MB. The local dev server now routes `/model` through the
-deployed page handler, so local and production headers match.
-
-A source count older than 24 hours now steps back to last known when the same
-swarm has a fresher check: shown in the torrent's report table as "Not counted
-· last known", but no longer in the total and no longer ageing the pack. The
-cause was measured, not guessed: NostrFace.co rescrapes 82% of its archives
-within the hour but leaves about 4% unscraped for days, so a three-day-old
-NostrFace figure beside a 17-minute-old opentrackr check of the same swarm was
-their scrape lag, not a missing check on our side (we poll NostrFace every
-cycle). The 24-hour threshold matches the tracker feed's own retention age.
 
