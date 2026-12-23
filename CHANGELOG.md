@@ -2,6 +2,45 @@
 
 Keep only the ten most recent entries. Move older entries to Backups/CHANGELOG-archive.md.
 
+## 23 December 2026 · A crawler's read is counted, because a crawler never runs the script (also v0.9.6)
+
+The visit counts had a blind spot the size of the traffic. The only thing that
+fed them was a JavaScript ping from the page, and the readers this site has most
+of do not run scripts. Measured over one hour on 23 December 2026: 1,945
+requests, 1,359 of them from known AI agents, 1,247 of those on model pages, and
+the counter read zero for all of it. `meta-externalagent` alone read 1,234
+distinct model pages in that hour.
+
+The `/model/<repo>` page function now counts the read it is already serving,
+before it answers. Only the `llm` and `bot` classes are counted this way, so a
+human page view cannot be counted twice; the one overlap is a crawler that does
+run scripts, whose ping and page request both count, a handful of requests an
+hour next to thousands. The counts land in their own small item per UTC day,
+`swarm-crawls-v1-<date>`, holding per-family counters and one tally per hashed
+address and nothing else (no digests, no times), and one address stops
+contributing after 300 reads in a day. `GET /api/visits` merges them into the
+same row, so a day's visits are page views however they were observed, `llm` and
+`bot` carry the real share, and a new `crawlers` array names the busiest families
+(`node tools/cli.mjs visits` prints them under each day). `GoogleOther` and the
+other agents that arrived this year were added to the agent list: its user agent
+carries no `bot` token, so it was being read as a person.
+
+Two things this does not do, said here rather than discovered later. The seven
+static pages (home, Popular, At risk, Worth saving, Sources, docs, privacy) are
+served from the CDN with no function in the path, so only the ping counts them;
+crawlers read the model pages, which is where the count now lives. And a crawler
+is a page view, never a visitor: the visitor column is still the monthly-rotated
+hash of address and browser family, and a client that sends no ping adds none to
+it.
+
+Verified: 220 tests pass, including three new ones (a crawler page request
+counted, a human page request not counted, the families merged into the day's row
+and the per-address cap stopping a single machine), plus a live check against
+`tools/local.mjs` with a Googlebot user agent on a model page (counted, and named
+in `crawlers`), a `meta-externalagent` user agent (counted as an agent), a
+browser user agent (not counted), a `HEAD` request (not counted) and the home
+page (not counted, as the runbook now says).
+
 ## 23 December 2026 · Page views in the Vercel dashboard, honestly in the policy (also v0.9.5)
 
 Vercel's own cookieless analytics now counts page views on every page: the
@@ -279,54 +318,4 @@ within the hour but leaves about 4% unscraped for days, so a three-day-old
 NostrFace figure beside a 17-minute-old opentrackr check of the same swarm was
 their scrape lag, not a missing check on our side (we poll NostrFace every
 cycle). The 24-hour threshold matches the tracker feed's own retention age.
-
-## 22 December 2026 · Machine-readable model pages, JSON feeds, a docs page, an accessibility pass (v0.8.9)
-
-Every model page now embeds its own structured data: one schema.org `Dataset`
-per model with one `DataDownload` per pack, carrying the magnet, infohash,
-size, quant, licence, seeders, leechers, sources and the DHT peer estimate.
-The page function reads the same live snapshot the catalogue reads, so
-crawlers, tools and agents get the model without executing JavaScript. An
-unknown model or an unavailable snapshot serves the page exactly as before.
-
-A dynamic `GET /sitemap-models.xml` lists every model page plus the three
-feeds from the snapshot, staying fresh as models come and go; `robots.txt`
-points at it beside the static five-route sitemap.
-
-The three feeds now also publish as JSON at `/feeds/<view>.json`, the same
-entries with model-page URLs, and each Atom feed advertises its JSON
-alternate.
-
-`/docs` is a new page, readable without JavaScript, documenting the public
-API, rate limits, feeds, the daily dump and the CLI with copyable examples.
-It is linked from the navigation and the footer, and the footer gains a
-`Data & feeds` block promoting the dump magnet and the feeds ahead of the
-FAQs.
-
-Model pages carry a collapsed `Reading this page` legend explaining the
-sparkline, DHT estimates and their freshness, the file-verification lines and
-the At risk rule; the At risk view opens with the same explanation in one
-sentence.
-
-The five-minute auto-refresh now announces itself politely through the page's
-status region for screen readers, and the accessibility pass verified
-keyboard-only navigation, visible focus outlines and accessible names on
-every control, in a headless browser.
-
-The same release carries the review's deepening and reliability groups.
-`GET /api/history?repo=` accepts `?days=` up to the full thirty-day store and
-returns `streak`, the consecutive days a model has sat at two seeders or
-fewer; At risk rows carry the streak so a fresh drop stops reading like a
-week-long decline. The catalogue response gains `dht` estimator health
-(published, hashes, ageHours, coverage, stale, expired), rendered on the
-Sources page beside the source pings, and `budgets` for the enrichment and
-Pirate Face queues. Two reliability bugs in the DHT Action are fixed: the
-workflow was running whatever copy of the estimator the data branch had
-frozen, silently ignoring code changes, and a cut-short first run would
-have published a near-empty file and blanked every estimate; it now refuses
-to publish a partial run with nothing to merge into. `node tools/cli.mjs
-check` fails loudly with named problems when the refresh, DHT publication,
-feeds or budgets go wrong, and an hourly GitHub workflow runs it and opens a
-single issue. `OPERATIONS.md` is the runbook. The CLI also gained
-`magnets --view` bulk export and `watchlist --file`.
 

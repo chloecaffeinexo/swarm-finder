@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { recordVisit, visitStats } from '../lib/visits.mjs';
+import { recordVisit, recordPageView, visitStats } from '../lib/visits.mjs';
 
 const store = () => {
   const map = new Map();
@@ -93,4 +93,56 @@ test('stats clamp the window to 30 days and the human column is the remainder', 
   for (const day of stats.days) {
     assert.equal(day.human, day.visits - day.llm - day.bot);
   }
+});
+
+test('a crawler page request is counted on the server, a human one is not', async () => {
+  const s = store();
+  const now = 1797000000000;
+  const page = (n, ua) => ({ ip: `10.9.0.${n}`, userAgent: ua });
+  assert.equal((await recordPageView(page(1, 'Mozilla/5.0 (compatible; Googlebot/2.1)'), s, now)).counted, true);
+  assert.equal((await recordPageView(page(2, 'Mozilla/5.0 GPTBot/1.2'), s, now + 1000)).counted, true);
+  // A human page view is the ping's job: counting it here as well would double it.
+  assert.equal((await recordPageView(page(3), s, now + 2000)).counted, false);
+  const day = (await visitStats(s, now + 3000, 1)).days[0];
+  assert.equal(day.visits, 2);
+  assert.equal(day.llm, 1);
+  assert.equal(day.bot, 1);
+  assert.equal(day.human, 0);
+  // A crawler read is a page view, never a visitor: it sends no ping and keeps no digest.
+  assert.equal(day.visitors, 0);
+});
+
+test('crawler reads merge with the pings and name the family', async () => {
+  const s = store();
+  const now = 1797000000000;
+  await recordVisit(person(1), s, now);
+  await recordVisit(person(2, 'Mozilla/5.0 GPTBot/1.2'), s, now + 1000);
+  const meta = 'Mozilla/5.0 (compatible; meta-externalagent/1.1; +https://developers.facebook.com/docs/sharing/webmasters/)';
+  await recordPageView({ ip: '10.9.0.5', userAgent: meta }, s, now + 2000);
+  await recordPageView({ ip: '10.9.0.6', userAgent: meta }, s, now + 3000);
+  await recordPageView({ ip: '10.9.0.7', userAgent: 'Mozilla/5.0 (compatible; GoogleOther)' }, s, now + 4000);
+  const day = (await visitStats(s, now + 5000, 1)).days[0];
+  assert.equal(day.visits, 5); // 2 pings + 3 crawler page requests
+  assert.equal(day.visitors, 2); // digests only ever come from a ping
+  assert.equal(day.llm, 4); // the GPTBot ping plus three agent page requests
+  assert.equal(day.bot, 0);
+  assert.equal(day.human, 1);
+  assert.deepEqual(day.crawlers, [
+    { name: 'meta-externalagent', views: 2 },
+    { name: 'GoogleOther', views: 1 },
+  ]);
+});
+
+test('one address stops contributing crawler reads at the daily cap', async () => {
+  const s = store();
+  const now = 1797000000000;
+  const ua = 'Mozilla/5.0 (compatible; Googlebot/2.1)';
+  for (let i = 0; i < 300; i++) {
+    await recordPageView({ ip: '10.9.0.1', userAgent: ua }, s, now + i * 1000);
+  }
+  const past = await recordPageView({ ip: '10.9.0.1', userAgent: ua }, s, now + 400000);
+  assert.equal(past.counted, false);
+  assert.equal(past.capped, true);
+  const day = (await visitStats(s, now + 500000, 1)).days[0];
+  assert.equal(day.bot, 300);
 });

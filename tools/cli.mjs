@@ -244,10 +244,16 @@ async function run(argv) {
       return fmtStatus(await api('/api/status'));
     case 'visits': {
       // The aggregate visit counts: daily, weekly (default 7) and monthly
-      // (--days 30), totals only, no per-person data exists to print.
+      // (--days 30), totals only, no per-person data exists to print. A visit is
+      // a counted page view, so the tail names the crawler families behind the
+      // AI and bot share.
       const data = await api(`/api/visits?days=${days}`);
-      return data.days.map(d => `${d.date}: ${d.visits} visits, ${d.visitors} visitors, ` +
-        `${d.returning} returning, ${d.llm} from AI agents, ${d.bot} other bots, ${d.human} human`).join('\n');
+      return data.days.map(d => {
+        const who = (d.crawlers || []).map(c => `${c.name} ${c.views}`).join(', ');
+        return `${d.date}: ${d.visits} visits, ${d.visitors} visitors, ` +
+          `${d.returning} returning, ${d.llm} from AI agents, ${d.bot} other bots, ${d.human} human` +
+          (who ? `\n    ${who}` : '');
+      }).join('\n');
     }
     case 'health':
       return fmtHealth(await api('/api/catalog?page=1'));

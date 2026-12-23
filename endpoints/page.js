@@ -7,6 +7,9 @@
 // as JSON-LD (packs, magnets, seed counts) so crawlers and agents read the
 // model without JavaScript. A missing snapshot or model degrades to the plain
 // shell; the page never fails because of the extra step.
+// It is also the one page route a crawler's read is counted from, because this
+// is where the model pages it reads are served and crawlers never run the
+// script that counts a human visit (lib/visits.mjs recordPageView).
 // Also used as-is by the local dev server, so local and deployed behaviour match.
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -15,6 +18,7 @@ import { modelHtml } from '../lib/views.mjs';
 import { modelSnapshotItem } from '../lib/model-data.mjs';
 import { allowRead, READ_LIMITS } from '../lib/ratelimit.mjs';
 import { clientIp } from '../lib/client-ip.mjs';
+import { recordPageView, visitStore } from '../lib/visits.mjs';
 
 const METHODS = new Set(['GET', 'HEAD']);
 
@@ -73,6 +77,16 @@ export async function handler(req, res) {
   // Outside Vercel (local dev, tests) there is no Runtime Cache; the snapshot
   // falls back to SWARM_SNAPSHOT or the mirror, and DHT estimates are skipped.
   const data = await modelSnapshotItem(trimmed, process.env.VERCEL ? getCache() : null);
+  // Count the read here, not in the page script: crawlers do not run scripts, so
+  // a request is the only place their read is visible at all (lib/visits.mjs
+  // counts only the crawler classes here, so a human view is not double counted).
+  // A GET is a page view; a HEAD is a probe. Never fatal to the page.
+  if (req.method === 'GET') {
+    try {
+      await recordPageView({ ip: clientIp(req), userAgent: req.headers['user-agent'] },
+        visitStore(process.env.VERCEL ? getCache() : null));
+    } catch {}
+  }
   res.statusCode = 200;
   res.setHeader('content-type', 'text/html; charset=utf-8');
   res.setHeader('cache-control', 'public, max-age=0, s-maxage=300, stale-while-revalidate=600');

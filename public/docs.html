@@ -135,9 +135,13 @@ curl -s "https://swarm.qcai.uk/api/catalog?view=at-risk&amp;export=1"</code></pr
   <p>Aggregate visit counts, 1 to 30 days. Daily (<code>days=1</code>), weekly
   (<code>days=7</code>) and monthly (<code>days=30</code>) figures come from the same
   endpoint. Each day carries total visits, distinct visitors, returning visitors and
-  the share from known AI agents and bots. There are no cookies and no per-person
-  records: a visitor is a one-way hash of the address and browser family, rotated
-  monthly, and <a href="/privacy">the privacy policy</a> states exactly what that means.
+  the share from known AI agents and bots, with the busiest crawler families named
+  under <code>crawlers</code>. A visit is a counted page view: a browser that runs the
+  page script sends one ping, and a crawler that never runs it is counted from the
+  page request itself, which is the only place it can be seen. There are no cookies
+  and no per-person records: a visitor is a one-way hash of the address and browser
+  family, rotated monthly, so the visitor column counts the clients that ran the
+  script, and <a href="/privacy">the privacy policy</a> states exactly what that means.
   A missing or <code>null</code> figure means unknown, never zero.</p>
   <pre><code>curl -s "https://swarm.qcai.uk/api/visits?days=7"</code></pre>
 

@@ -47,17 +47,39 @@ Both read only what is already published; neither triggers a crawl.
 
 ## Visit counters (v0.9.1)
 
-Visit metrics live in `lib/visits.mjs` behind `POST /api/visit` (a throttled,
-same-origin JSON ping the page sends once per tab per five minutes) and are
-published as daily aggregates at `GET /api/visits`. Each accepted ping rewrites
-only that UTC day's cache item, which holds the counters plus that day's
-visitor digests (48-bit one-way hashes, rotated monthly), so the write cost
-per visit is roughly one unit plus one per ~500 uniques that day, inside the
-refresh cycle's own 4,800-unit budget at current traffic. A store failure is
-swallowed: a visit that cannot be recorded is simply not counted, and nothing
-about the site depends on the metrics working. The aggregates are public and
-the privacy page describes the mechanism; if the mechanism ever changes, that
-page changes with it.
+Visit metrics live in `lib/visits.mjs` and are published as daily aggregates at
+`GET /api/visits`. There are two ways a visit is counted, and both land in the
+same row:
+
+- **A ping from a browser that runs the page script** (`POST /api/visit`, a
+  throttled, same-origin beacon the page sends once per tab per five minutes).
+  Each accepted ping rewrites only that UTC day's cache item, which holds the
+  counters plus that day's visitor digests (48-bit one-way hashes, rotated
+  monthly), so the write cost per visit is roughly one unit plus one per ~500
+  uniques that day, inside the refresh cycle's own 4,800-unit budget at current
+  traffic.
+- **A page request from a crawler, counted on the server** by the `/model/<repo>`
+  page function, because a crawler never runs the script and would otherwise be
+  invisible. Only the `llm` and `bot` classes are counted this way, so a human
+  page view cannot be counted twice; the one overlap is a script-running crawler,
+  whose ping and page request both count. One small write per counted read to
+  `swarm-crawls-v1-<date>`, holding per-family counters and one tally per hashed
+  address, with no digests and no times.
+
+A store failure is swallowed: a visit that cannot be recorded is simply not
+counted, and nothing about the site depends on the metrics working. The
+aggregates are public and the privacy page describes the mechanism; if the
+mechanism ever changes, that page changes with it.
+
+**The seven static pages are still counted by the ping alone.** Home, Popular,
+At risk, Worth saving, Sources, docs and privacy are served straight from the
+CDN, so no function runs on them and a crawler reading only those pages is not
+counted. The model pages are where crawlers actually read (measured 23 December
+2026: 1,247 of 1,359 AI-agent requests in one hour landed on `/model/*`), which
+is why the server-side count lives there. `vercel logs requests --since 1h
+--limit 5000 --json` is the one-hour window that shows what the static pages
+serve, and it is the check to run before claiming a crawler is or is not
+reading them.
 
 ## A source is serving retained rows with its full listing count
 

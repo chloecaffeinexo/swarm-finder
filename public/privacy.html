@@ -66,9 +66,11 @@
     AI agents or bots. A visitor is a one-way hash of your network address and
     browser family, rotated every month, so visits from the same person count as
     returning within a month and cannot be linked across months or turned back
-    into an address. No addresses, no user agents, no per-person records are kept,
-    and nothing about you leaves the aggregate counts, which are public at
-    <a href="/api/visits?days=30"><code>/api/visits</code></a>.</li>
+    into an address. Crawlers never run the page script, so their reads are
+    counted from the page request itself instead, tallied per hashed address with
+    no browser detail at all. No addresses, no user agents, no per-person records
+    are kept, and nothing about you leaves the aggregate counts, which are public
+    at <a href="/api/visits?days=30"><code>/api/visits</code></a>.</li>
     <li><strong>Host page-view counts.</strong> Since 23 December 2026 the site's own
     host, Vercel, also counts page views in aggregate through its cookieless
     analytics script (<code>/_vercel/insights/script.js</code>). It carries no

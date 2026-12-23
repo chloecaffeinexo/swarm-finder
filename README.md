@@ -383,11 +383,15 @@ health and the DHT estimator's publication state. On catalogue failure it answer
 
 ### `GET /api/visits?days=N`
 
-Aggregate visit counts, 1 to 30 days: total visits, distinct visitors, returning visitors, and
-the share from known AI agents and bots. Cookieless and aggregate-only: a visitor is a one-way
-hash of the address and browser family, rotated monthly, and no addresses, user agents or
-per-person records are stored. The privacy policy at `/privacy` states this in plain words.
-Cached for 5 minutes.
+Aggregate visit counts, 1 to 30 days: total visits, distinct visitors, returning visitors, the
+share from known AI agents and bots, and the busiest crawler families under `crawlers`. A visit
+is a counted page view, and there are two ways one is counted: a browser that runs the page
+script sends the cookieless ping, and a crawler that never runs it is counted on the server from
+the page request to the model page it read, which is the only place a crawler is visible at all.
+Cookieless and aggregate-only: a visitor is a one-way hash of the address and browser family,
+rotated monthly, so the visitor column counts the clients that ran the script and no crawler ever
+adds a visitor. No addresses, user agents or per-person records are stored. The privacy policy at
+`/privacy` states this in plain words. Cached for 5 minutes.
 
 ### `GET /feeds/<view>.atom`
 
