@@ -40,6 +40,25 @@ than be woken by it.
 The same check runs hourly as the `health-check.yml` workflow and files or
 updates a single GitHub issue when it fails.
 
+`node tools/cli.mjs status` prints the machine-readable `GET /api/status`
+(live/stale/cached, catalogue age, source health, DHT state) as one screen,
+and `node tools/cli.mjs visits --days 30` prints the aggregate visit counts.
+Both read only what is already published; neither triggers a crawl.
+
+## Visit counters (v0.9.1)
+
+Visit metrics live in `lib/visits.mjs` behind `POST /api/visit` (a throttled,
+same-origin JSON ping the page sends once per tab per five minutes) and are
+published as daily aggregates at `GET /api/visits`. Each accepted ping rewrites
+only that UTC day's cache item, which holds the counters plus that day's
+visitor digests (48-bit one-way hashes, rotated monthly), so the write cost
+per visit is roughly one unit plus one per ~500 uniques that day, inside the
+refresh cycle's own 4,800-unit budget at current traffic. A store failure is
+swallowed: a visit that cannot be recorded is simply not counted, and nothing
+about the site depends on the metrics working. The aggregates are public and
+the privacy page describes the mechanism; if the mechanism ever changes, that
+page changes with it.
+
 ## The Vercel schedule has stopped
 
 Symptom: `check` reports the catalogue has not refreshed for 45 minutes or more,

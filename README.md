@@ -282,7 +282,8 @@ list and response fields are documented under **Public API** below.
 All endpoints are read-only `GET` (or `HEAD`), return JSON unless noted, and never trigger a
 fresh crawl per visitor: they read the cached catalogue, which refreshes on its own schedule.
 
-Every read endpoint (`/api/catalog`, `/api/dump`, `/api/history` and the feeds)
+Every read endpoint (`/api/catalog`, `/api/dump`, `/api/history`, `/api/status`,
+`/api/visits` and the feeds)
 shares one per-address limit: 600 requests an hour and a 20-request burst window of 10 seconds.
 Responses carry `X-RateLimit-Limit` and `X-RateLimit-Remaining`; a 429 carries `Retry-After`.
 The vote and view endpoints have their own tighter limits. The limits key on the platform-set
@@ -355,6 +356,21 @@ present when one or more). Cached for 15 minutes. `404` when the model has no hi
 history starts from the day the feature deployed; it is not backfilled from the daily dumps.
 At risk rows on `/api/catalog?view=at-risk` carry the same `streak` per model.
 
+### `GET /api/status`
+
+The machine-readable live/cached state: `live` (the catalogue refreshed recently and is not
+degraded), `serving` in words, the last fetch time and age, model and swarm counts, per-source
+health and the DHT estimator's publication state. On catalogue failure it answers `503` with
+`offline` pointers to the daily dump and the release snapshot. Cached for a minute.
+
+### `GET /api/visits?days=N`
+
+Aggregate visit counts, 1 to 30 days: total visits, distinct visitors, returning visitors, and
+the share from known AI agents and bots. Cookieless and aggregate-only: a visitor is a one-way
+hash of the address and browser family, rotated monthly, and no addresses, user agents or
+per-person records are stored. The privacy policy at `/privacy` states this in plain words.
+Cached for 5 minutes.
+
 ### `GET /feeds/<view>.atom`
 
 Atom feeds for feed readers: `popular`, `at-risk` and `worth-saving`, each listing up to 50
@@ -376,7 +392,18 @@ pack (magnet, infohash, size, quant, licence, seeders, leechers, sources, DHT pe
 read from the same live snapshot the catalogue serves, so the data is extractable without
 running JavaScript. `GET /sitemap-models.xml` lists every current model page plus the three
 feeds, regenerated from the snapshot; `robots.txt` points at it beside the static sitemap of
-site routes. `/docs` documents the whole public surface with copyable examples.
+site routes. `/docs` documents the whole public surface with copyable examples, and
+`/llms.txt` gives agents the same orientation in one copyable file.
+
+## Help improve it
+
+Bugs, vulnerabilities, source suggestions and small tested PRs are all welcome, including
+agent-assisted ones: [CONTRIBUTING.md](CONTRIBUTING.md) sets out the standards, and the site
+footer links the issues labelled `help wanted`. Forks and mirrors are explicitly welcome: the
+daily dump and public API are designed so an independent mirror can stand on its own. The
+privacy policy at [swarm.qcai.uk/privacy](https://swarm.qcai.uk/privacy) states in plain
+words what the site does and does not collect: no accounts, no tracking cookies, aggregate
+visit counts only.
 
 ### Command line
 

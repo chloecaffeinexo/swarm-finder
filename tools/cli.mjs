@@ -11,6 +11,8 @@
 //   node tools/cli.mjs history owner/name --days 30
 //   node tools/cli.mjs watchlist --file sf-watch.json
 //   node tools/cli.mjs dump                          # the daily catalogue magnet
+//   node tools/cli.mjs status                        # live/cached state, one screen
+//   node tools/cli.mjs visits --days 30              # aggregate visit counts
 //   node tools/cli.mjs health                        # freshness, sources, budgets, pings
 //   node tools/cli.mjs check                         # exit 1 if anything is wrong
 //
@@ -136,6 +138,26 @@ export function evaluateHealth(data, now = Date.now()) {
   return problems;
 }
 
+// The status endpoint in words: one screen telling live from cached from stale,
+// which is what a person checking the site actually wants to know.
+export function fmtStatus(data) {
+  const lines = [];
+  lines.push(`${data.live ? 'Live' : 'Not live'}: ${data.serving || 'state unknown'}.`);
+  if (data.catalogue?.lastFetch) {
+    lines.push(`Catalogue updated ${data.catalogue.ageMinutes} minutes ago` +
+      `${data.catalogue.mirror ? ' (backup mirror)' : ''}, ` +
+      `${fmtCount(data.catalogue.models)} models, ${fmtCount(data.catalogue.swarms)} swarms.`);
+  }
+  if (data.sources?.detail) {
+    const healthy = data.sources.healthy ?? 0;
+    lines.push(`Sources: ${healthy}/${data.sources.total || data.sources.detail.length} healthy.`);
+  }
+  const dht = fmtDht(data.dht);
+  if (dht) lines.push(dht);
+  if (data.offline?.dump) lines.push(`If this site is down: ${data.offline.dump}`);
+  return lines.join('\n');
+}
+
 // A watchlist travels between machines. The page keeps it in localStorage as a
 // JSON array of repo ids, so that array is the natural file format; an export
 // (`{rows:[{model}]}`), a catalogue response (`{items:[{repo}]}`) and a plain
@@ -215,6 +237,17 @@ async function run(argv) {
       return fmtHistory(await api(`/api/history?repo=${encodeURIComponent(query)}&days=${days}`));
     case 'dump':
       return api('/api/dump', 'text/plain');
+    case 'status':
+      // One screen for "is it alive and what is it serving", from the
+      // machine-readable endpoint rather than the catalogue response.
+      return fmtStatus(await api('/api/status'));
+    case 'visits': {
+      // The aggregate visit counts: daily, weekly (default 7) and monthly
+      // (--days 30), totals only, no per-person data exists to print.
+      const data = await api(`/api/visits?days=${days}`);
+      return data.days.map(d => `${d.date}: ${d.visits} visits, ${d.visitors} visitors, ` +
+        `${d.returning} returning, ${d.llm} from AI agents, ${d.bot} other bots, ${d.human} human`).join('\n');
+    }
     case 'health':
       return fmtHealth(await api('/api/catalog?page=1'));
     case 'check': {
@@ -254,7 +287,8 @@ async function run(argv) {
       throw Error(`Unknown command: ${command || '(none)'}
 Commands: search <q>, show <owner/name>, magnets <q> | --view <view> [--limit N],
           history <owner/name> [--days N], watchlist --file <path>,
-          browse | popular | at-risk | worth-saving, dump, health, check`);
+          browse | popular | at-risk | worth-saving, dump, status,
+          visits [--days N], health, check`);
   }
 }
 

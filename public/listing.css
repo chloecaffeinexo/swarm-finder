@@ -429,3 +429,33 @@ footer > details.support { border:0 }
 @media(forced-colors:active) {
   .help-popover,.torrent-copy .copy { border:1px solid ButtonText }
 }
+
+/* ---- v0.9.1 polish pass (23 December 2026 feedback): hierarchy, rhythm and
+   calm states, inside the signature style. No new hue, no glow, no gradient:
+   the gold accent keeps its existing jobs, spacing carries the refinement. ---- */
+/* Key metrics keep their existing scannability: the seeds figure is a gold
+   <strong> and everything stays tabular-numeric, so this pass adds no new
+   emphasis to the numbers themselves. */
+/* Vertical rhythm: rows breathe a little more, separated by the same hairlines
+   rather than pure adjacency, and the search plus controls get breathing room.
+   Desktop only: the mobile layouts set their own compact padding. */
+@media(min-width:941px) {
+  .browse-table td,.source-table td,.source-table tbody th { padding-block:.72rem }
+  .browse-table thead th { padding-block:.55rem }
+}
+.controls { margin:.85rem 0 1.1rem }
+.heading { margin-top:.7rem }
+html.home form { margin-top:.8rem }
+/* Hover restraint: buttons shift colour and edge, not underline; links and
+   summaries keep the underline. The primary button keeps its own fill. */
+button:hover:not(:disabled):not(.primary) { text-decoration:none; border-color:var(--gold) }
+/* Empty, loading and error states: a calm line with its action, set off by the
+   same hairline the rows use, never a bare gap or a lone spinner. */
+.empty { margin:.9rem 0 .4rem; padding:.7rem 0; border-block:1px solid var(--line); max-width:80ch }
+.empty button { margin-left:.65rem; min-height:38px; padding:0 .9rem; font-size:.78rem }
+/* The Sources status strip: one line for refresh cycle, DHT and dump health. */
+.status-line { margin:.4rem 0 .85rem; font-size:.875rem; color:var(--muted); max-width:80ch }
+.status-line strong { color:var(--fg) }
+/* The history label: direction word beside the sparkline, colour only echoing. */
+.history .trend.unknown { color:var(--muted) }
+

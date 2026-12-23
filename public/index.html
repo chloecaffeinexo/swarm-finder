@@ -176,7 +176,9 @@ try { if (location.pathname.replace(/\/+$/, '') === '') document.documentElement
   <div class="pager bottom"></div>
   <footer>
     <!-- catalogue-help -->
-    <details id="data-feeds"><summary>Data &amp; feeds</summary>
+    <!-- Open by default so the dump magnet, feeds and API are found without
+         hunting (23 December 2026 feedback: discoverability of the open data). -->
+    <details id="data-feeds" open><summary>Data &amp; feeds</summary>
     <p class="lede">
       The whole catalogue, every day, as a dated torrent:
       <a id="dumpMagnet" href="https://data.qcai.uk/latest-magnet.txt" rel="noopener">dump magnet</a>
@@ -187,6 +189,8 @@ try { if (location.pathname.replace(/\/+$/, '') === '') document.documentElement
       <a href="/feeds/at-risk.atom">At risk</a> or
       <a href="/feeds/worth-saving.atom">Worth saving</a> (Atom, or the same feeds as JSON),
       or use the <a href="/docs">public API</a>: no login, no keys.
+      From a terminal, the repo&rsquo;s zero-dependency CLI does the same:
+      <code>node tools/cli.mjs health</code>.
     </p>
     </details>
     <details id="help"><summary>Help &amp; FAQs</summary>
@@ -251,10 +255,13 @@ try { if (location.pathname.replace(/\/+$/, '') === '') document.documentElement
     </details>
     <!-- /catalogue-help -->
     <p class="credit">
-      <a href="https://github.com/chloecaffeinexo/swarm-finder/releases/tag/v0.9.0">What changed in v0.9.0</a> &middot;
+      <a href="https://github.com/chloecaffeinexo/swarm-finder/releases/tag/v0.9.1">What changed in v0.9.1</a> &middot;
       Built by Chloe. &middot; <a href="https://dev.qcai.uk" rel="noopener">dev.qcai.uk</a>
       &middot; <a href="/feeds/popular.atom">Atom feeds</a>
       &middot; <a href="https://github.com/chloecaffeinexo/swarm-finder" rel="noopener">Source on GitHub</a>
+      &middot; <a href="/privacy">Privacy</a>
+      &middot; <a href="https://github.com/chloecaffeinexo/swarm-finder/blob/main/CONTRIBUTING.md" rel="noopener">Contribute</a>
+      &middot; <a href="https://github.com/chloecaffeinexo/swarm-finder/issues?q=is%3Aissue+is%3Aopen+label%3A%22help+wanted%22" rel="noopener">Help wanted</a>
       <span class="titles">Developer &middot; Accessibility Advocate &middot; Sovereign Apostle</span>
     </p>
     <details class="support"><summary>Support</summary>

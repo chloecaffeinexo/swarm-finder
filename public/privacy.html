@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en-AU" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Privacy | Swarm Finder</title>
+<meta name="description" content="What Swarm Finder collects and does not collect: no accounts, no tracking cookies, no personal data. Aggregate counts only, stated plainly.">
+<meta name="color-scheme" content="dark light">
+<link rel="canonical" href="https://swarm.qcai.uk/privacy">
+<meta property="og:title" content="Privacy | Swarm Finder">
+<meta property="og:description" content="What Swarm Finder collects and does not collect: no accounts, no tracking cookies, no personal data. Aggregate counts only, stated plainly.">
+<meta property="og:url" content="https://swarm.qcai.uk/privacy">
+<meta property="og:image" content="https://swarm.qcai.uk/og-1200x630.png">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<script>try { if (localStorage.getItem('theme') === 'light') document.documentElement.setAttribute('data-theme', 'light'); } catch (e) {}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@600;800&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  /* The same palette as the app shell, copied from index.html so this page is
+     self-contained and readable without JavaScript. */
+  :root { color-scheme: dark light; }
+  html[data-theme="dark"] { --paper:#0a0908; --card:#12100c; --fg:#f3ead2; --muted:#b9ad8f;
+    --gold:#e6c15a; --line:rgba(230,193,90,.28); --on-gold:#0a0908; }
+  html[data-theme="light"] { --paper:#f4ecd8; --card:#f8f2e3; --fg:#14110b; --muted:#4d4433;
+    --gold:#7d5a0f; --line:rgba(20,17,11,.28); --on-gold:#fffaf0; }
+  html { color:var(--fg); background:var(--paper); }
+  body { margin:0; font:1rem/1.6 Inter,system-ui,sans-serif; }
+  main { width:min(880px,92%); margin:auto; padding-bottom:4rem; }
+  a { color:var(--gold); }
+  h1 { font:800 2.2rem/1.1 "Big Shoulders Display",Impact,sans-serif; text-transform:uppercase; margin:0; }
+  h2 { font:800 1.4rem/1.2 "Big Shoulders Display",Impact,sans-serif; text-transform:uppercase;
+    margin:2.4rem 0 .6rem; border-block:1px solid var(--gold); padding-block:.4rem; }
+  ul { padding-inline-start:1.25rem; }
+  li { margin-block:.3rem; }
+  code, pre { font-family:"JetBrains Mono",monospace; }
+  code { font-size:.92em; background:var(--card); padding:.08em .35em; border:1px solid var(--line); }
+  .lede { color:var(--muted); }
+  .back { display:inline-block; margin-top:.8rem; }
+  :focus-visible { outline:3px solid var(--gold); outline-offset:3px; }
+  .skip { position:absolute; top:-10em; padding:1em; background:var(--paper); z-index:2; }
+  .skip:focus { top:.4rem; }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; scroll-behavior: auto !important; } }
+</style>
+</head>
+<body>
+<a class="skip" href="#content">Skip to content</a>
+<main id="content">
+  <p><a href="/">Swarm Finder</a> &middot; Privacy</p>
+  <h1>Privacy</h1>
+  <p class="lede">Written plainly, because a privacy policy nobody can read protects nobody.
+  If anything here turns out to be wrong, that is a bug and
+  <a href="https://github.com/chloecaffeinexo/swarm-finder/issues" rel="noopener">an issue</a> gets it fixed.</p>
+
+  <h2>The short version</h2>
+  <p>Swarm Finder does not collect personal data. There are no accounts, no logins,
+  no tracking cookies, no advertising, no analytics scripts from other companies,
+  and nothing is sold or shared. I am not watching what you do on this site and I
+  have no interest in starting. Data is handed over only if I am compelled to
+  under applicable law.</p>
+
+  <h2>What the site keeps, and why</h2>
+  <ul>
+    <li><strong>Aggregate visit counts.</strong> One cookieless ping per page visit feeds a
+    daily total: how many visits, how many distinct visitors, how many from known
+    AI agents or bots. A visitor is a one-way hash of your network address and
+    browser family, rotated every month, so visits from the same person count as
+    returning within a month and cannot be linked across months or turned back
+    into an address. No addresses, no user agents, no per-person records are kept,
+    and nothing about you leaves the aggregate counts, which are public at
+    <a href="/api/visits?days=30"><code>/api/visits</code></a>.</li>
+    <li><strong>Model views and votes.</strong> Which models are being looked at and how
+    people rate them. A view or vote is counted once per network address per day,
+    again only as a hashed daily value and only per model. These are about the
+    models, not about you.</li>
+    <li><strong>Rate limiting.</strong> To keep the site alive, requests are capped per
+    network address in short-lived server-side entries that expire within hours.
+    They are used for the cap and nothing else.</li>
+    <li><strong>Your preferences.</strong> The theme and your watchlist are stored in your
+    own browser (<code>localStorage</code>). They never leave your device unless you
+    export them yourself.</li>
+  </ul>
+
+  <h2>Torrents are not private</h2>
+  <p>BitTorrent itself is visible by design. Swarm Finder runs a tracker
+  (<code>swarmfinder.qcai.uk:6969</code>) restricted to the torrents this catalogue
+  lists, and the magnets here announce to it alongside the source sites' trackers.
+  The tracker, other peers, and any site a torrent comes from can see the address
+  and port your torrent client uses. No website can change that; it is how the
+  protocol works. Use a VPN if that matters to you.</p>
+
+  <h2>Other services</h2>
+  <p>The site runs on Vercel, the code and catalogue snapshot live on GitHub, and
+  the daily dump is seeded from a separate host. Those platforms keep whatever
+  request logs their own policies describe; I do not read them for tracking and
+  do not use them to follow anyone. The Internet Archive snapshots this site
+  publicly, on its own initiative and mine.</p>
+
+  <h2>What the site is not</h2>
+  <p>Swarm Finder is an aggregator. It does not host model weights, does not
+  decide licences, and does not claim rights over anything a source site lists.
+  Seeder counts and sizes are shown as accurately as the sources allow, and
+  labelled as estimates where they are estimates. Licence questions are between
+  you, the model's authors and the site hosting the files.</p>
+
+  <h2>Changes</h2>
+  <p>If this policy ever needs to change, the changelog in the
+  <a href="https://github.com/chloecaffeinexo/swarm-finder" rel="noopener">repository</a>
+  says so, and this page says the new thing in the same plain words.</p>
+
+  <p class="lede">Questions about any of this?
+  <a href="https://github.com/chloecaffeinexo/swarm-finder/issues" rel="noopener">Open an issue</a>.</p>
+  <a class="back" href="/">&larr; Back to Swarm Finder</a>
+</main>
+</body>
+</html>

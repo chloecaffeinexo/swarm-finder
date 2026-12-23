@@ -66,15 +66,19 @@
     <a href="#limits">Rate limits</a>
     <a href="#catalog">Catalogue</a>
     <a href="#history">History</a>
+    <a href="#status">Status</a>
+    <a href="#visits">Visits</a>
     <a href="#feeds">Feeds</a>
     <a href="#dump">Daily dump</a>
     <a href="#pages">Model pages</a>
+    <a href="#agents">For agents</a>
     <a href="#cli">CLI</a>
   </nav>
 
   <h2 id="limits">Rate limits</h2>
   <p>Every read endpoint (<code>/api/catalog</code>,
-  <code>/api/dump</code>, <code>/api/history</code> and the feeds) shares one per-address limit:
+  <code>/api/dump</code>, <code>/api/history</code>, <code>/api/status</code>,
+  <code>/api/visits</code> and the feeds) shares one per-address limit:
   600 requests an hour with a 20-request burst window of 10 seconds. Responses carry
   <code>X-RateLimit-Limit</code> and <code>X-RateLimit-Remaining</code>; a 429 carries
   <code>Retry-After</code>. The limit keys on the platform-set forwarded address, never a
@@ -116,6 +120,27 @@ curl -s "https://swarm.qcai.uk/api/catalog?view=at-risk&amp;export=1"</code></pr
   seeders or fewer). Cached for 15 minutes; <code>404</code> when the model has no history yet.</p>
   <pre><code>curl -s "https://swarm.qcai.uk/api/history?repo=Qwen/Qwen4-35B-A3B"</code></pre>
 
+  <h2 id="status">Status: <code>GET /api/status</code></h2>
+  <p>The machine-readable answer to "is this thing alive": <code>live</code> (the catalogue
+  refreshed recently and is not degraded), <code>serving</code> in words
+  (<code>live catalogue</code>, <code>stale catalogue</code>,
+  <code>cached catalogue</code> or <code>no catalogue</code>), the catalogue's last
+  fetch time and age, model and swarm counts, per-source health, and the DHT
+  estimator's own publication state. When the catalogue is unavailable the endpoint
+  answers 503 with the daily dump and release snapshot URLs, because those keep
+  working when this site does not. Cached for a minute.</p>
+  <pre><code>curl -s "https://swarm.qcai.uk/api/status"</code></pre>
+
+  <h2 id="visits">Visits: <code>GET /api/visits?days=N</code></h2>
+  <p>Aggregate visit counts, 1 to 30 days. Daily (<code>days=1</code>), weekly
+  (<code>days=7</code>) and monthly (<code>days=30</code>) figures come from the same
+  endpoint. Each day carries total visits, distinct visitors, returning visitors and
+  the share from known AI agents and bots. There are no cookies and no per-person
+  records: a visitor is a one-way hash of the address and browser family, rotated
+  monthly, and <a href="/privacy">the privacy policy</a> states exactly what that means.
+  A missing or <code>null</code> figure means unknown, never zero.</p>
+  <pre><code>curl -s "https://swarm.qcai.uk/api/visits?days=7"</code></pre>
+
   <h2 id="feeds">Feeds</h2>
   <p>Three views, two formats each: <code>popular</code>, <code>at-risk</code> and
   <code>worth-saving</code>, as Atom for feed readers and as JSON for scripts and agents. Each
@@ -142,6 +167,16 @@ curl -s "https://swarm.qcai.uk/feeds/at-risk.json"</code></pre>
   and agents read the model without JavaScript. The full list of model pages is in
   <a href="/sitemap-models.xml">the dynamic sitemap</a>.</p>
 
+  <h2 id="agents">For agents</h2>
+  <p><code>/llms.txt</code> gives an agent the same orientation as this page in one
+  copyable file: what the site is, the endpoints, and how to help. Fetch it
+  directly, or copy it here to hand to an agent acting on your behalf.</p>
+  <p><button type="button" id="copyAgents" style="font:600 .9rem 'JetBrains Mono',monospace; padding:.55rem .9rem; color:var(--gold); background:var(--card); border:1px solid var(--muted); cursor:pointer">Copy agent instructions</button>
+  <code>https://swarm.qcai.uk/llms.txt</code></p>
+  <p>Agent-assisted contributions are welcome; see
+  <a href="https://github.com/chloecaffeinexo/swarm-finder/blob/main/CONTRIBUTING.md" rel="noopener">CONTRIBUTING.md</a>
+  for the standards (small, tested, clearly described).</p>
+
   <h2 id="cli">CLI</h2>
   <p><code>tools/cli.mjs</code> in <a href="https://github.com/chloecaffeinexo/swarm-finder" rel="noopener">the
   repository</a> is a zero-dependency Node CLI over this API: health, search, show, bulk magnets,
@@ -157,5 +192,24 @@ node tools/cli.mjs dump</code></pre>
   <a href="https://github.com/chloecaffeinexo/swarm-finder/issues" rel="noopener">Open an issue</a>.</p>
   <a class="back" href="/">&larr; Back to Swarm Finder</a>
 </main>
+<script>
+// Copy the agent instructions from /llms.txt to the clipboard, so a person can
+// hand an agent the same orientation this page gives. The file stays the source
+// of truth; this button only copies it.
+document.getElementById('copyAgents').addEventListener('click', async () => {
+  const button = document.getElementById('copyAgents');
+  try {
+    const res = await fetch('/llms.txt');
+    if (!res.ok) throw Error('unavailable');
+    const text = await res.text();
+    if (!navigator.clipboard?.writeText) throw Error('no clipboard');
+    await navigator.clipboard.writeText(text);
+    button.textContent = 'Copied';
+  } catch (error) {
+    button.textContent = 'Copy failed: open /llms.txt directly';
+  }
+  setTimeout(() => { button.textContent = 'Copy agent instructions'; }, 2500);
+});
+</script>
 </body>
 </html>

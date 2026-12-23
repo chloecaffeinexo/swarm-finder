@@ -21,6 +21,17 @@ for (const view of Object.keys(views)) {
 // The docs page is a standalone self-contained file, served at /docs.
 mkdirSync(out+'/static/docs',{recursive:true});
 writeFileSync(out+'/static/docs/index.html',readFileSync('public/docs.html','utf8'));
+// The privacy policy is its own standalone page, served at /privacy.
+mkdirSync(out+'/static/privacy',{recursive:true});
+writeFileSync(out+'/static/privacy/index.html',readFileSync('public/privacy.html','utf8'));
+// The recent-changes list for the Sources page: the newest changelog headings,
+// generated at build time so the site never parses the changelog at runtime.
+const changelog=readFileSync('CHANGELOG.md','utf8');
+const recent=changelog.split(/^## /m).slice(1,6).map(block=>{
+  const [title,...rest]=block.split('\n');
+  return { title:title.trim(), text:rest.join('\n').trim().split(/\n\n/)[0].slice(0,320) };
+});
+writeFileSync(out+'/static/recent.json',JSON.stringify({generatedAt:new Date().toISOString(),entries:recent},null,2));
 const headers=JSON.parse(readFileSync('tools/headers.json','utf8'));
 // Vercel strips the CDN directives (s-maxage, stale-while-revalidate) from a
 // function's own Cache-Control and passes only the browser directives through
@@ -36,6 +47,7 @@ json(out+'/config.json',{
     {src:'/(.*)',headers,continue:true},
     {src:'/?$',dest:'/index.html'},
     {src:'/docs/?$',dest:'/docs/index.html'},
+    {src:'/privacy/?$',dest:'/privacy/index.html'},
     {src:'/popular/?$',dest:'/popular/index.html'},
     {src:'/at-risk/?$',dest:'/at-risk/index.html'},
     {src:'/worth-saving/?$',dest:'/worth-saving/index.html'},
@@ -48,7 +60,7 @@ json(out+'/config.json',{
   ],
   schedules:{'swarm-refresh':{schedule:'*/15 * * * *',function:'api/refresh'}}
 });
-for (const name of ['catalog','refresh','vote','view','dump','page','feed','history','sitemap']) {
+for (const name of ['catalog','refresh','vote','view','dump','page','feed','history','sitemap','visit','visits','status']) {
   const dir=out+'/functions/api/'+name+'.func';
   mkdirSync(dir+'/api',{recursive:true});
   cpSync('endpoints/'+name+'.js',dir+'/api/'+name+'.js');

@@ -419,7 +419,7 @@ const HELP = {
   leechers: ['How are leechers counted?', 'Reported downloads in progress. Reports can overlap. A dash means the count is unknown.'],
   size: ['What does size mean?', 'Download size on disk. Your computer may need more memory to run the model. Browse sorts by the smallest known download.'],
   variant: ['What is a variant?', 'Each row is a separate torrent. A quantised version can use less memory. Check its file size and format.'],
-  dht: ['What are DHT peers?', 'An estimate of clients on the network. Some may still be downloading. This estimate is separate from reported seeds and leechers.'],
+  dht: ['What are DHT peers?', 'An estimate of clients on the network. Some may still be downloading. It is an estimate only, separate from the tracker counts and the reported seeds and leechers.'],
   revision: ['What is a revision?', 'The version of the model files used to build this torrent.'],
   status: ['How are source statuses decided?', 'A successful check and complete import are Healthy. Incomplete data is Partial. No answer means the last check received no reply. Checks expire after one hour.'],
 };
@@ -547,7 +547,7 @@ function details(item, next, open) {
       '<div class="actions">'+(p.hash ? watchPackButton(p.hash,variant) : '')+
       (p.magnet ? openButton(p.magnet,variant) : '')+'</div>'+
       '<details data-disclosure="'+esc(id)+'-technical"'+(open.has(id+'-technical')?' open':'')+'><summary>Technical details</summary>'+
-      (p.dht ? '<p>DHT peers '+help('dht')+' '+count(p.dht.peers)+'</p>' : '')+
+      (p.dht ? '<p>DHT peer estimate '+help('dht')+' '+count(p.dht.peers)+' · separate from the tracker counts</p>' : '')+
       packDetails(p,variant)+'</details></div></details><div class="torrent-copy">'+
       (p.magnet ? copyButton(p.magnet,'Copy magnet',variant) : torrentAction(p,variant))+'</div></div>';
   };
@@ -706,7 +706,11 @@ function fillFacets(id,anyLabel,values) {
 }
 
 function setFreshness(next) {
-  el('freshness').textContent=next.lastFetch ? 'Updated '+age(next.lastFetch)+(next.mirror?' · Backup mirror':'') : 'Update time unknown';
+  // "Serving cached data" says in words what the monitor's live flag says in
+  // JSON: this is the last successful refresh, not a fresh one.
+  el('freshness').textContent=next.lastFetch
+    ? (next.degraded?'Serving cached data · updated ':'Updated ')+age(next.lastFetch)+(next.mirror?' · Backup mirror':'')
+    : 'Update time unknown';
   el('warning').textContent=[
     next.partial?'Live lookup incomplete. Showing catalogue matches.':'',
     next.degraded?'Refresh unavailable. Showing saved reports.':'',
@@ -741,14 +745,56 @@ function renderSources(next) {
       '<td><span class="mobile">With counts</span>'+count(s.measured)+'</td></tr>';
   }).join('');
   const dht=next.dht;
-  el('out').innerHTML='<table class="source-table"><caption class="sr">Source coverage and checks</caption>'+
+  // The one-line status strip answers "is this thing alive right now" before the
+  // per-source table does: refresh cycle, DHT publication, dump age.
+  const strip=[
+    next.lastFetch?'Catalogue updated '+age(next.lastFetch):'Catalogue update time unknown',
+    next.degraded?'Refresh currently unavailable':'Refresh targets every 15 minutes',
+    dht ? (dht.published ? 'DHT estimates published '+age(dht.measuredAt)+(dht.stale?' · no fresh publication':'')+
+      ' · '+count(dht.hashes)+' hashes' : 'DHT estimates not published yet') : '',
+    '<span id="dumpStatus"></span>',
+  ].filter(Boolean);
+  el('out').innerHTML='<p class="status-line">'+strip.join(' · ')+'</p>'+
+    '<table class="source-table"><caption class="sr">Source coverage and checks. A dash means unknown.</caption>'+
     '<thead><tr><th scope="col">Source</th><th scope="col">Status '+help('status')+'</th><th scope="col">Checked</th>'+
     '<th scope="col">Listings</th><th scope="col">With counts</th></tr></thead><tbody>'+rows+'</tbody></table>'+
     (dht ? '<details><summary>DHT estimates</summary><p>'+
       (dht.published ? 'Published '+age(dht.measuredAt)+(dht.stale?' · No fresh publication':'') : 'No publication yet')+
       ' · '+count(dht.hashes)+' hashes</p></details>' : '')+
     '<details><summary>Coverage and refresh schedule</summary><p>Checks target every 15 minutes. Each site updates at its own pace. Pirate Face is sampled in batches. The tracker check covers independently listed public hashes.</p>'+
-    (next.gaps||[]).map(g=>'<p><strong>'+esc(g.site)+'</strong> '+esc(g.reason)+'</p>').join('')+'</details>';
+    (next.gaps||[]).map(g=>'<p><strong>'+esc(g.site)+'</strong> '+esc(g.reason)+'</p>').join('')+'</details>'+
+    '<details id="recentChanges"><summary>Recent changes</summary><span id="recentList" class="count-note">Loading…</span>'+
+    '<p><a href="https://github.com/chloecaffeinexo/swarm-finder/blob/main/CHANGELOG.md" rel="noopener">Full changelog on GitHub</a></p></details>';
+  fillDumpStatus();
+  fillRecentChanges();
+}
+// The build generates /recent.json from the changelog headings, so this is one
+// static-file read, fetched once and remembered across renders.
+let recentEntries;
+async function fillRecentChanges() {
+  const paint=()=>{const list=el('recentList');if (!list)return;
+    list.innerHTML=(recentEntries||[]).slice(0,3).map(e=>'<div>'+esc(e.title)+'</div>').join('')||
+    '<span>The changelog could not be read just now.</span>';};
+  if (recentEntries) return paint();
+  try {
+    const res=await fetch('/recent.json',{signal:AbortSignal.timeout(9000)});
+    if (!res.ok) throw Error('unavailable');
+    const next=await res.json();
+    recentEntries=Array.isArray(next.entries)?next.entries:[];
+  } catch { recentEntries=[]; }
+  paint();
+}
+// Dump age for the Sources status strip. The endpoint is cached for 15 minutes,
+// so the result is remembered rather than re-fetched on every render.
+let dumpStatusText;
+async function fillDumpStatus() {
+  const set=text=>{const span=el('dumpStatus');if (span)span.textContent=text;};
+  if (dumpStatusText!=null) return set(dumpStatusText);
+  try {
+    const res=await fetch('/api/dump',{signal:AbortSignal.timeout(9000)});
+    const date=res.ok?res.headers.get('X-Swarm-Dump-Date'):null;
+    if (/^\d{4}-\d{2}-\d{2}$/.test(date||'')) {dumpStatusText='daily dump dated '+date+' UTC';set(dumpStatusText);}
+  } catch { /* the strip is fine without dump age */ }
 }
 
 function render() {
@@ -784,8 +830,10 @@ function render() {
   notice.textContent=count(delayed.length)+(delayed.length===1?' source delayed':' sources delayed');
   notice.className=delayed.some(s=>s.state==='offline')?'ping offline':
     delayed.some(s=>s.state==='partial')?'ping partial':'ping unchecked';
-  el('intro').textContent=popular ? 'Ranked by activity from one recent torrent report.' :
-    risk ? (el('availability').value==='low'?'One or two seeds observed in six hours.':'No seeds observed in six hours.') : '';
+  el('intro').innerHTML=popular ? 'Ranked by activity from one recent torrent report.' :
+    risk ? (el('availability').value==='low'?'One or two seeds observed in six hours.':'No seeds observed in six hours.') :
+    (homeRisk!=null && !query ? '<a href="/at-risk">'+count(homeRisk)+' '+(homeRisk===1?'model is':'models are')+
+      ' at risk right now</a> &middot; seeders welcome' : '');
   const cols=usesTotals ? {repo:'Model',packCount:'Torrents',minSizeBytes:'Size',reportedSeeds:'Reported seeds'} :
     {repo:'Model',sizeBytes:'Size',seeders:risk?'Risk torrent seeds':popular?'Leading torrent seeds':'Leading torrent',leechers:'Leechers'};
   const head=Object.entries(cols).map(([key,name])=>{
@@ -800,7 +848,9 @@ function render() {
   el('out').innerHTML=total && shown.length ? '<table class="browse-table'+(usesTotals?' totals':'')+
     '"><caption class="sr">Models. Choose a model to compare its torrents. A dash means unknown.</caption><thead><tr>'+
     head+'</tr></thead><tbody>'+shown.map(item=>row(item,usesTotals)).join('')+'</tbody></table>' :
-    '<p class="empty">'+(onlyWatched?'No watched models on this page.':'No models match. Try a shorter name or reset the filters.')+'</p>';
+    // The empty state names the next action instead of leaving a bare gap.
+    '<p class="empty">'+(onlyWatched?'No watched models on this page.':'No models match. Try a shorter name or reset the filters. '+
+      '<button type="button" data-empty-reset>Reset filters</button>')+'</p>';
   if (!total && !onlyWatched && data.suggestions?.length) {
     const links=data.suggestions.map(name=>'<button type="button" data-suggestion="'+esc(name)+'">'+esc(name)+'</button>').join(' ');
     el('out').insertAdjacentHTML('beforeend','<p>Did you mean: '+links+'</p>');
@@ -812,6 +862,39 @@ function render() {
 }
 
 // The home hero was replaced by the live result count beside freshness.
+
+// Home social proof: how many models need seeders right now. One read of the
+// cached At risk view; if it is unavailable the intro line simply stays empty.
+let homeRisk;
+(async()=> {
+  if (view!=='browse' || !document.documentElement.classList.contains('home')) return;
+  try {
+    const res=await fetch('/api/catalog?view=at-risk',{signal:AbortSignal.timeout(9000)});
+    if (!res.ok) return;
+    const next=await res.json();
+    if (!Number.isFinite(next?.total) || next.total<0) return;
+    homeRisk=next.total;
+    if (!query) el('intro').innerHTML='<a href="/at-risk">'+count(homeRisk)+' '+(homeRisk===1?'model is':'models are')+
+      ' at risk right now</a> &middot; seeders welcome';
+  } catch { /* the intro line is optional */ }
+})();
+
+// Visit metrics: one cookieless ping per tab per five minutes, so the
+// auto-refresh, pagination and detail expansions never inflate the count.
+// Counted only as daily aggregates; see /privacy for exactly what that means.
+(function visitPing() {
+  try {
+    const last=Number(sessionStorage.getItem('sf-visit-ping'));
+    if (Number.isFinite(last) && Date.now()-last<300000) return;
+    sessionStorage.setItem('sf-visit-ping',String(Date.now()));
+  } catch { /* private mode: the server-side cap is the throttle here */ }
+  // keepalive survives the page going away; the same-origin JSON POST is the
+  // same shape the vote and view calls use, so nothing new is reachable.
+  try {
+    fetch('/api/visit',{method:'POST',headers:{'content-type':'application/json'},
+      body:'{}',keepalive:true}).catch(()=>{});
+  } catch { /* metrics are optional */ }
+})();
 
 // The footer's daily dump: upgrade the magnet link from the plain-text fallback
 // to a clickable magnet URI. Silent no-op if the endpoint is unavailable.
@@ -946,6 +1029,9 @@ async function load({automatic=false,focus}={}) {
     history.replaceState(history.state,'',location.pathname+(browserUrl.size?'?'+browserUrl:'')+location.hash);
     el('status').textContent=query && view==='browse' ? 'Checking sources…' : 'Loading…';
     el('out').setAttribute('aria-busy','true');
+    // A first visit starts from a blank page: a calm line beats an empty hole while
+    // the catalogue arrives. Results already on screen are never covered up.
+    if (!el('out').children.length) el('out').innerHTML='<p class="empty">Loading the catalogue…</p>';
   }
   try {
     const res=await fetch('/api/catalog?'+url,{signal:current.signal});
@@ -968,6 +1054,9 @@ async function load({automatic=false,focus}={}) {
     el('status').textContent='Refresh failed';
     el('refresh').textContent='Retry';
     el('warning').textContent=data?'Showing the previous results. Select Retry.':'The catalogue could not load. Select Retry.';
+    // With nothing to fall back on, the failure is stated in place with its action.
+    if (!data && !el('out').querySelector('.entry,.source-table,.pick'))
+      el('out').innerHTML='<p class="empty">The catalogue could not load just now. Select Retry above, or refresh the page.</p>';
   } finally {
     if (!current.signal.aborted) el('out').removeAttribute('aria-busy');
   }
@@ -1145,6 +1234,8 @@ el('reset').onclick=()=>{
   el('watched').checked=false;
   query='';el('sort').options[0].textContent=view==='browse'?'Most viewed':'Default order';page=1;load();
 };
+// The empty state's Reset filters button does exactly what the controls' Reset does.
+document.addEventListener('click',e=>{ if (e.target.closest('[data-empty-reset]')) el('reset').click(); });
 el('refresh').onclick=()=>view==='model'?loadModel():load();
 // A details panel opening is one view of that model; counted once per page load,
 // the server keeps it to one per person per model per day.
@@ -1263,6 +1354,7 @@ async function loadModel({automatic=false}={}) {
     clearUpdate();
     el('status').textContent='Loading…';
     el('out').setAttribute('aria-busy','true');
+    if (!el('out').children.length) el('out').innerHTML='<p class="empty">Loading the catalogue…</p>';
   }
   try {
     const url=new URLSearchParams({model});
@@ -1289,6 +1381,7 @@ async function loadModel({automatic=false}={}) {
     el('status').textContent='Refresh failed';
     el('refresh').textContent='Retry';
     el('warning').textContent=modelItem?'Showing the previous results. Select Retry.':'The catalogue could not load. Select Retry.';
+    if (!modelItem) el('out').innerHTML='<p class="empty">The model could not load just now. Select Retry above, or refresh the page.</p>';
   } finally {
     if (!current.signal.aborted) el('out').removeAttribute('aria-busy');
   }
@@ -1354,9 +1447,13 @@ function paintHistory(history, open = false) {
   const graphic=sparkline(history);
   const box=el('modelHistory');
   if (!box || !graphic) return;
+  // The direction is words first (the sparkline only echoes it), so the label
+  // reads cleanly beside the chart instead of hiding in a tooltip.
+  const word=history.direction==='rising'?'Rising':history.direction==='falling'?'Falling':
+    history.direction==='steady'?'Steady':'Too early to tell';
   box.innerHTML='<details data-disclosure="history"'+(open?' open':'')+'><summary>History</summary>'+
     '<div class="history"><strong>Best observed count</strong>'+graphic+
-    '<span>Last '+count(history.days.length)+' days</span></div></details>';
+    '<span class="trend '+esc(history.direction||'')+'">'+word+' · last '+count(history.days.length)+' days</span></div></details>';
 }
 async function loadModelHistory(repo) {
   try {

@@ -13,6 +13,9 @@ import feed from '../endpoints/feed.js';
 import sitemap from '../endpoints/sitemap.js';
 import {views, viewHtml} from '../lib/views.mjs';
 import page from '../endpoints/page.js';
+import visit from '../endpoints/visit.js';
+import visits from '../endpoints/visits.js';
+import status from '../endpoints/status.js';
 
 const here = fileURLToPath(new URL('..', import.meta.url));
 const PORT = Number(process.env.PORT || 8787);
@@ -25,6 +28,25 @@ const server = http.createServer(async (req, res) => {
   if (url.pathname === '/api/view') return view(req,res);
   if (url.pathname === '/api/dump') return dump(req,res);
   if (url.pathname === '/api/history') return history(req,res);
+  // /recent.json is build output in production; locally it is generated from
+  // the changelog on the fly so the Sources page is testable without a build.
+  if (url.pathname === '/recent.json') {
+    const changelog = await readFile(path.join(here, 'CHANGELOG.md'), 'utf8');
+    const entries = changelog.split(/^## /m).slice(1, 6).map(block => {
+      const [title, ...rest] = block.split('\n');
+      return { title: title.trim(), text: rest.join('\n').trim().split(/\n\n/)[0].slice(0, 320) };
+    });
+    res.setHeader('content-type', 'application/json; charset=utf-8');
+    return res.end(JSON.stringify({ generatedAt: new Date().toISOString(), entries }));
+  }
+  if (url.pathname === '/api/visit') return visit(req,res);
+  if (url.pathname === '/api/visits') return visits(req,res);
+  if (url.pathname === '/api/status') return status(req,res);
+  if (url.pathname === '/privacy' || url.pathname === '/privacy/') {
+    const body = await readFile(path.join(here, 'public', 'privacy.html'));
+    res.setHeader('content-type', 'text/html; charset=utf-8');
+    return res.end(body);
+  }
   const feedMatch = url.pathname.match(/^\/feeds\/(popular|at-risk|worth-saving)\.(atom|json)$/);
   if (feedMatch) {
     url.searchParams.set('view', feedMatch[1]);
