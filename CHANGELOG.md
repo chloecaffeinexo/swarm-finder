@@ -4,17 +4,13 @@ Keep only the ten most recent entries. Move older entries to Backups/CHANGELOG-a
 
 ## 23 December 2026 · The other listings read like Worth saving's (also v0.9.7)
 
-Chloe's word on the mobile pass: the other pages were meant to follow the
-Worth saving page's neat, simple model list, because it looks good. The
-first pass had kept the in-row labels ("Torrents", "Size", "Reported
-seeds") and given the seeds figure its own labelled full-width line, so
-Browse, Popular and At risk read as three busy lines against Worth
-saving's clean one. On phones they now follow its anatomy exactly: the
-model's name on its own line, then one row of three bare aligned figures
-in equal columns, then the freshness note full width beneath. The labels
-stay in the markup for a screen reader, visually hidden, so nothing loses
-its name; At risk's leechers figure keeps its place in the value row
-ahead of its notes, and the alert and trend colours are unchanged.
+On phones, the Browse, Popular and At risk listings now use the same clean
+layout as the Worth saving page: the model's name on its own line, one row
+of three aligned figures in equal columns, and the freshness note in full
+width beneath. The small column labels are gone from the row itself but
+stay in the page for screen readers, so every figure keeps its name. At
+risk rows keep the leechers figure in the value row ahead of the notes,
+and the alert and trend colours are unchanged.
 
 ## 23 December 2026 · A crawler's read is counted, because a crawler never runs the script (also v0.9.6)
 
