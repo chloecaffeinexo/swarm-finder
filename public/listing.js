@@ -618,12 +618,6 @@ function row(item, usesTotals, seedsLabel) {
     trendText='<small class="trend '+dir+'" title="'+esc(note)+'">'+label+
       '<span class="sr">. '+esc(note)+'</span></small>';
   }
-  // Consecutive days at two seeders or fewer: the difference between a fresh
-  // drop and a week-long decline. Words, never colour alone; the threshold
-  // rides along as hidden text for the same reason as the trend note.
-  if (item.streak) trendText+='<small class="trend" title="Consecutive days at two seeders or fewer"> · '+
-    count(item.streak)+(item.streak===1?' day':' days')+' at risk'+
-    '<span class="sr"> at two seeders or fewer</span></small>';
   const target = new URLSearchParams();
   if (item.searchScope) target.set('match', item.searchScope);
   if (usesTotals) target.set('reported', String(item.reportedSeeds));
@@ -634,16 +628,16 @@ function row(item, usesTotals, seedsLabel) {
   // a range (23 December 2026 mobile feedback).
   const maxSize = bytes(item.maxSizeBytes);
   const sizeRange = size && maxSize && maxSize!==size ? size+'–'+maxSize : size;
+  const action = item.magnet ? copyButton(item.magnet,'Copy magnet',repo,true)+openButton(item.magnet,repo,true) :
+    (item.sites?.length ? torrentAction(item,repo) : '–');
   return `<tr class="entry">
-    <td class="identity"><a class="disclose" data-repo="${esc(repo)}" href="${esc(link)}">${esc(repo).replace('/','/<wbr>')}</a>
+    <td class="identity" data-col="Model"><a class="disclose" data-repo="${esc(repo)}" href="${esc(link)}">${esc(repo).replace('/','/<wbr>')}</a>
     ${item.matchingPacks?'<small class="scope">Matching torrents</small>':''}</td>
-    ${usesTotals ? '<td><span class="mobile">Torrents</span>'+count(item.packCount)+'</td>' : ''}
-    <td class="size"><span class="mobile">Size</span>${esc((usesTotals?sizeRange:bytes(item.sizeBytes)) || '–')}
-    ${usesTotals && size && item.partialSizes ? '<small>Known sizes</small>' : ''}</td>
-    <td class="seeds"><span class="mobile">${esc(seedsLabel || (usesTotals?'Reported seeds':'Torrent seeds'))}</span><strong>${count(usesTotals?item.reportedSeeds:seeders)}</strong>
-    ${usesTotals ? countNote(item) : stale ? '<small class="old" title="'+esc(checked?'Last checked '+exact(checked):'Check time unknown')+'">Stale</small>' :
-      text?'<small class="alert">'+text+'</small>':''}${trendText}</td>
-    ${usesTotals ? '' : '<td class="leeches"><span class="mobile">Leechers</span>'+count(leechers)+'</td>'}
+    <td data-col="Downloads">${count(item.downloads)}</td>
+    <td data-col="Size">${esc((usesTotals?sizeRange:bytes(item.sizeBytes)) || '–')}${usesTotals && size && item.partialSizes ? '<small>Known sizes</small>' : ''}</td>
+    <td data-col="Seeders"><strong>${count(usesTotals?item.reportedSeeds:seeders)}</strong>${usesTotals ? countNote(item) : stale ? '<small class="old">Stale</small>' : text?'<small class="alert">'+text+'</small>':''}${trendText}</td>
+    ${risk ? '<td data-col="Days at risk" title="Consecutive days at two seeders or fewer">'+count(item.streak)+'<span class="sr"> days at risk</span><span class="sr"> at two seeders or fewer</span></td>' : ''}
+    <td data-col="Get torrent">${action}</td><td data-col="Rate">${voteCell(repo,item.votes)}</td>
     </tr>`;
 }
 const narrow=matchMedia('(max-width:680px)');
@@ -677,7 +671,7 @@ function renderWorth() {
       credit:'Shortlist by Pirate Face, read from their Worth rescuing page every cycle.',
       head:['Model','Downloads','Size','Seeders','Get torrent','Rate'],
       row:r=>cells(r,[
-        {col:'Model',html:model(r)},
+        {col:'Model',html:model(r)+(r.rank != null ? '<small>Rank '+count(r.rank)+(r.score != null ? ' · Index '+esc(String(Math.round(r.score*10)/10)) : '')+'</small>' : '')+(r.downloading != null ? '<small>'+count(r.downloading)+' downloading</small>' : '')},
         {col:'Downloads',html:count(r.downloads)},
         {col:'Size',html:esc(bytes(r.sizeBytes) || '–')},
         {col:'Seeders',html:count(r.seeders)},
@@ -686,22 +680,22 @@ function renderWorth() {
     {key:'ranking',title:'Ranked by capability',sr:'Artificial Analysis ranking as shown on Pirate Face',
       credit:'Intelligence Index'+(meta.indexVersion?' v'+esc(meta.indexVersion):'')+
         ' by Artificial Analysis, the same ranking Pirate Face\'s page shows.',
-      head:['#','Model','Index','Size','Seeders','Get torrent','Rate'],
+      head:['Model','Downloads','Size','Seeders','Get torrent','Rate'],
       row:r=>cells(r,[
-        {col:'Rank',html:count(r.rank)},
-        {col:'Model',html:model(r)},
-        {col:'Index',html:r.score==null?'–':esc(String(Math.round(r.score*10)/10))},
+        {col:'Model',html:model(r)+(r.rank != null ? '<small>Rank '+count(r.rank)+(r.score != null ? ' · Index '+esc(String(Math.round(r.score*10)/10)) : '')+'</small>' : '')+(r.downloading != null ? '<small>'+count(r.downloading)+' downloading</small>' : '')},
+        {col:'Downloads',html:count(r.downloads)},
         {col:'Size',html:esc(bytes(r.sizeBytes) || '–')},
         {col:'Seeders',html:count(r.seeders)},
         {col:'Get torrent',html:getTorrent(r)},
         {col:'Rate',html:voteCell(r.repo,r.votes)}])},
     {key:'needs',title:'Needs seeders',sr:'Models being downloaded with no seeders',
       credit:'Models people are downloading with no seeders, listed by Pirate Face.',
-      head:['Model','Downloading','Size','Get torrent','Rate'],
+      head:['Model','Downloads','Size','Seeders','Get torrent','Rate'],
       row:r=>cells(r,[
-        {col:'Model',html:model(r)},
-        {col:'Downloading',html:count(r.downloading)},
+        {col:'Model',html:model(r)+(r.rank != null ? '<small>Rank '+count(r.rank)+(r.score != null ? ' · Index '+esc(String(Math.round(r.score*10)/10)) : '')+'</small>' : '')+(r.downloading != null ? '<small>'+count(r.downloading)+' downloading</small>' : '')},
+        {col:'Downloads',html:count(r.downloads)},
         {col:'Size',html:esc(bytes(r.sizeBytes) || '–')},
+        {col:'Seeders',html:count(r.seeders)},
         {col:'Get torrent',html:getTorrent(r)},
         {col:'Rate',html:voteCell(r.repo,r.votes)}])},
   ];
@@ -864,25 +858,10 @@ function render() {
     view==='browse' ? (homeRisk!=null && !query ? '<a href="/at-risk">'+count(homeRisk)+' '+(homeRisk===1?'model is':'models are')+
       ' at risk right now</a> &middot; seeders welcome' : '') :
     introServed;
-  const cols=usesTotals ? {repo:'Model',packCount:'Torrents',minSizeBytes:'Size',reportedSeeds:'Reported seeds'} :
-    {repo:'Model',sizeBytes:'Size',seeders:risk?'Risk torrent seeds':popular?'Leading torrent seeds':'Leading torrent',leechers:'Leechers'};
-  // The row's in-row label is the same words the column heading uses, so the
-  // stacked phone layout and the desktop header never describe the figure
-  // differently (23 December 2026 mobile feedback).
-  const seedsLabel=cols.reportedSeeds || cols.seeders;
-  const head=Object.entries(cols).map(([key,name])=>{
-    const selected=sort===key;
-    const direction=dir==='asc'?'ascending':'descending';
-    const marker=key==='minSizeBytes'?'size':key==='reportedSeeds'?'seeds':key==='leechers'?'leechers':null;
-    return '<th scope="col"'+(selected?' aria-sort="'+direction+'"':'')+'>'+
-      (key==='packCount'?name:'<button data-sort="'+key+'">'+name+
-        '<span aria-hidden="true">'+(selected?(dir==='asc'?' ↑':' ↓'):' ↕')+'</span></button>')+
-      (marker?help(marker):'')+'</th>';
-  }).join('');
-  el('out').innerHTML=total && shown.length ? '<table class="browse-table'+(usesTotals?' totals':'')+
-    '"><caption class="sr">Models. Choose a model to compare its torrents. A dash means unknown.</caption><thead><tr>'+
-    head+'</tr></thead><tbody>'+shown.map(item=>row(item,usesTotals,seedsLabel)).join('')+'</tbody></table>' :
-    // The empty state names the next action instead of leaving a bare gap.
+  el('intro').innerHTML+=' <span class="count-note">'+(usesTotals?'Seeders add reported counts across torrents and sources; the same seeder can appear more than once.':risk?'Seeders are from the at-risk torrent.':'Seeders are from the leading torrent.')+' Downloads are shown where available.</span>';
+  const head=['Model','Downloads','Size','Seeders',...(risk?['Days at risk']:[]),'Get torrent','Rate']
+    .map(name=>'<th scope="col" data-col="'+esc(name)+'">'+esc(name)+'</th>').join('');
+  el('out').innerHTML=total && shown.length ? '<div class="pick"><table class="browse-table"><caption class="sr">Models. Choose a model to compare its torrents. A dash means unknown. Seeders are '+(usesTotals?'summed reports':'from the leading torrent')+'.</caption><thead><tr>'+head+'</tr></thead><tbody>'+shown.map(item=>row(item,usesTotals)).join('')+'</tbody></table></div>' :
     '<p class="empty">'+(onlyWatched?'No watched models on this page.':'No models match. Try a shorter name or reset the filters. '+
       '<button type="button" data-empty-reset>Reset filters</button>')+'</p>';
   if (!total && !onlyWatched && data.suggestions?.length) {

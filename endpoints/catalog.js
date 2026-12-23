@@ -175,7 +175,11 @@ export default async function handler(req,res) {
     }
     if (!detail) for (const item of result.items) for (const pack of item.packs) delete pack.contributions;
     const suggested=(q || opts.model) && !result.total ? suggestions(indexRows,q || opts.model) : [];
-    for (const item of result.items) item.votes=votes[item.repo] || null;
+    const worthDownloads = new Map(worth.rows.filter(row=>row.repo && Number.isFinite(row.downloads)).map(row=>[row.repo.toLowerCase(),row.downloads]));
+    for (const item of result.items) {
+      item.votes=votes[item.repo] || null;
+      item.downloads=worthDownloads.get(item.repo.toLowerCase()) ?? null;
+    }
     // At risk rows carry the seven-day direction, so a rescue can be aimed at
     // a model that is actually falling rather than one resting at a floor.
     if (opts.view==='at-risk') {

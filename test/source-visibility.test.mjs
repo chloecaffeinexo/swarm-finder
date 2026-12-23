@@ -24,14 +24,16 @@ test('a last-known report is shown but kept out of the total',()=>{
   assert.match(html,/Not counted · last known: nostrface 258 seeds/);
 });
 
-test('Browse uses the total and shows torrent count and unknown sizes separately',()=>{
+test('Browse uses reported totals and shows unavailable downloads as unknown',()=>{
   const html=renderer().row({repo:'org/model',seeders:5,reportedSeeds:19,packCount:2},true);
   assert.match(html,/href="\/model\/org%2Fmodel\?reported=19"/);
   // The name carries a <wbr> after the owner slash so a long repo id breaks
   // there before it breaks mid-word (23 December 2026 mobile feedback).
   assert.match(html,/>org\/(<wbr>)?model</);
   assert.match(html,/>19<\/strong>/);
-  assert.match(html,/>Torrents<\/span>2/);
+  assert.match(html,/data-col="Downloads">–/);
+  assert.match(html,/data-col="Get torrent"/);
+  assert.match(html,/data-col="Rate"/);
   assert.doesNotMatch(html,/aria-expanded|class="expanded"/);
 });
 
@@ -59,6 +61,6 @@ test('At risk names the streak and targets the qualifying torrent',()=>{
   assert.match(html,new RegExp('#torrent-'+hash));
   assert.match(html,/>0<\/strong>/);
   assert.match(html,/↓ Falling/);
-  assert.match(html,/5 days at risk/);
+  assert.match(html,/data-col="Days at risk"[^>]*>5<span/);
   assert.match(html,/Consecutive days at two seeders or fewer/);
 });
