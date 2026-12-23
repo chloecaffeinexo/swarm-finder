@@ -2,6 +2,100 @@
 
 Keep only the ten most recent entries. Move older entries to Backups/CHANGELOG-archive.md.
 
+## 23 December 2026 · Sustainability round: contributing, privacy, llms.txt, status, visit numbers (also v0.9.1)
+
+The second Grok conversation of the day (sustainability; kept verbatim in
+`feedback-grok-20261223-sustainability.md`) ended with Chloe wanting six
+things: a contribution path, an honest privacy policy, visit numbers she can
+keep an eye on without collecting anything, an llms.txt so agents (hers and
+everyone else's) can orient themselves, light social proof without accounts or
+comments, and a visible online/cached indicator. All six are in.
+
+`CONTRIBUTING.md` sets the standards: ways to help without an account, an
+explicit welcome for agent-assisted PRs, PR and issue standards, forks and
+mirrors invited, and a private-security-advisory route for vulnerabilities.
+The README and the site footer link it and the help-wanted issue list.
+`/privacy` states the stance in plain words: no accounts, no tracking cookies,
+no selling, handover only under compulsion, and exactly what is kept, including
+the new visit counting. `/llms.txt` orients agents in one copyable file, and
+the docs page gained a Copy agent instructions button beside it.
+
+Visit numbers are counted server-side, cookieless (`lib/visits.mjs`): one
+throttled ping per page view, daily aggregates only. A visitor is a one-way
+hash of the network address and browser family, rotated monthly, so repeat
+visits are visible within a month and unlinkable across months; known AI
+agents (GPTBot, ClaudeBot and friends) and other bots get their own columns
+and are never counted as people. `GET /api/visits?days=N` publishes the
+aggregates, `node tools/cli.mjs visits` reads them, and the privacy policy
+describes the mechanism without euphemism. `GET /api/status` answers
+live/stale/cached in JSON for monitors and the new `cli status` command, and
+the freshness line now says "Serving cached data" when that is the truth.
+
+Social proof stays data-only: the home page carries a live at-risk count
+(1,867 models rendered against the stored snapshot), the Sources page lists
+the newest changelog entries from a build-generated `recent.json`, and nothing
+asks anyone to comment or register. Verified: 204 tests pass (thirteen new,
+covering the visit counters, the month rotation, the LLM share, the status
+rendering and the static surface), and home, Sources, docs and privacy pages
+plus all five new endpoints were exercised against `tools/local.mjs` in
+headless Chrome with no console errors. Chloe reviewed the privacy policy's
+wording before release.
+
+## 23 December 2026 · Grok's 23 December feedback: polish, states and a status strip (v0.9.1)
+
+The second Grok review of the week (kept verbatim in `feedback-grok-20261223.md`)
+said the remaining gap to flawless is mostly polish: visual hierarchy and
+spacing, calm empty/loading/error states, a visible operational status, and
+discoverability of the open data. Each was resolved within the qcai signature
+style, so no hue, font or structure changed.
+
+The visual pass touches only CSS: desktop rows breathe a little more
+(`.72rem` block padding, desktop only, so the mobile card layouts keep their
+own rhythm), the search and controls get more room, and button hovers shift
+colour and edge instead of underlining, while links keep the underline. Seeds
+keep their gold `<strong>` emphasis and everything stays tabular-numeric; no
+second accent was introduced, because the style guide already reserves gold
+for exactly the jobs Grok named.
+
+States are now said in place. A first visit shows "Loading the catalogue…"
+instead of a blank hole; a failed first load states itself and points at
+Retry; the zero-result browse view ends with a Reset filters button that runs
+the controls' own reset. The Sources page opens with a one-line status strip:
+catalogue age, refresh target, DHT publication state and (fetched once from
+the cached `/api/dump`) the daily dump's date, with degraded states named in
+words. The model page's history label now states its direction in words beside
+the sparkline, and DHT figures are labelled "DHT peer estimate · separate
+from the tracker counts" in both the row and its help text. The footer's Data
+& feeds section is open by default and names the CLI.
+
+Verified: 191 tests pass (six new in `test/frontend-polish.test.mjs` covering
+the empty state's action, the status strip's healthy and degraded shapes, the
+history direction label, the calm-state wording and the open footer);
+`tools/contrast-check.mjs` passes unchanged; the home, Sources and model pages
+and the zero-result search were rendered in headless Chrome against
+`tools/local.mjs` (3,653-model snapshot) with no console errors. A full
+Lighthouse mobile pass remains deploy-day work: no lighthouse binary is
+installed here and the review itself said to avoid new dependencies.
+
+## 23 December 2026 · Pirate Face packs[] adapted: twin packs in every lookup path, real magnets (issue #467)
+
+Pirate Face closed issue #467 as fixed on 22 December: the per-repo Torrents
+response now carries a `packs[]` array (spec, infohash, magnet, .torrent path,
+seeders, revision) plus a bulk `v11-map` endpoint, verified live before
+adapting. The Pirate Face adapter now reads `packs[]` through a new exported
+`pfPackRows` helper: every non-served pack gets its own row with Pirate Face's
+own magnet instead of the DHT-only one the old two-endpoint chain had to
+compose. Because `packs[]` rides in the same response, the twin rows cost no
+extra request and now appear in interactive search too, not only the scheduled
+import; the old chain (`v11Infohash` plus `seedersBySpec`) stays as a fallback
+the scheduled import alone can take. A licence-gated repo never gets pack rows,
+and Pirate Face withholds infohash and magnet in gated `packs[]` entries as
+well (measured on the Gemma repos), so the gate holds at both layers. The
+symmetric case works too: once a repo serves v1.1, its v1.0 sibling is listed.
+185 tests pass, including three new `pfPackRows` tests built from the measured
+live response. The `v11-map` endpoint is noted for the seeding fleet but not
+used by the site.
+
 ## 22 December 2026 · Sources readability, the audit's eleven fixes, and honest count ages (v0.9.0)
 
 Sources is now dedicated to source status and coverage: model search, results
@@ -223,39 +317,4 @@ up; only a timeout or a network failure is a miss. The tracker is UDP, so no
 HTTP ping can ask it anything: its state comes from the cycle's own scrape.
 Each ping keeps its site's most recent answer and most recent miss, so an
 outage stays visible after the site recovers.
-
-## 21 December 2026 · The refresh schedule restored (v0.8.3)
-
-The schedule guard added in v0.8.0 refused every real firing: it checked
-VERCEL_SCHEDULE_* environment variables that this platform never sets, because
-the schedule dispatch arrives as CloudEvent headers, so the catalogue stopped
-publishing the moment it deployed. The guard is removed; the endpoint stays
-unrouted, which was always the control that matters, and nothing else changes.
-The metadata enrichment from v0.8.2 runs in the restored cycle.
-
-## 21 December 2026 · Unknown details filled from the model repository (v0.8.2)
-
-Where every pack of a model lacked a quantisation, size or licence, the row said
-Unknown, and the measurement was stark: quant unknown on 3278 of 3753 models,
-size on 558, licence on 131. The refresh cycle now enriches those rows from the
-model repository itself: a single quantisation tag in the weight filenames, or
-the dominant safetensors dtype, names the quantisation; a lone weight file gives
-the size; the card names the licence. Only unambiguous facts are taken: a repo
-holding several quantisations claims none, because which one this torrent holds
-cannot be known from here, and a size only comes from a single weight file.
-Filled rows carry a marker, every fact is cached per repository for a week, and
-the batch is capped at forty repositories per cycle, so a cold catalogue fills
-over about a day of cycles and the steady state costs a handful of requests.
-Measured on a live sample: 58 percent of unknown quantisations, 45 percent of
-unknown sizes and 78 percent of unknown licences resolve; what remains is
-genuinely unknowable from the repository, and stays unknown rather than guessed.
-
-## 21 December 2026 · Icon buttons in the torrent row (v0.8.1)
-
-Watch torrent, Copy magnet and Open magnet are now icon buttons instead of worded
-buttons, so each torrent row stays compact. A bell watches the torrent and fills
-when it is watched, twin squares copy the magnet, and an arrow leaving a box
-hands the magnet to your torrent app. Every button keeps its full label for
-screen readers and a tooltip on hover, the shapes follow the widely recognised
-stroke-icon set, and touch targets return to full size on phones.
 
