@@ -13,6 +13,7 @@ import history from '../endpoints/history.js';
 import feed from '../endpoints/feed.js';
 import sitemap from '../endpoints/sitemap.js';
 import {views, viewHtml} from '../lib/views.mjs';
+import {bundledListing} from './bundle-listing.mjs';
 import page from '../endpoints/page.js';
 import visit from '../endpoints/visit.js';
 import visits from '../endpoints/visits.js';
@@ -116,6 +117,13 @@ const server = http.createServer(async (req, res) => {
     return res.end(body);
   }
   const rel = ['/', '/popular', '/at-risk'].includes(url.pathname) ? '/index.html' : url.pathname;
+  // The page script is served from the same emit the build writes, so the
+  // local server exercises the self-contained copy rather than the source
+  // module (the module import breaks archived replay; see bundle-listing.mjs).
+  if (rel === '/listing.js') {
+    res.setHeader('content-type', 'text/javascript; charset=utf-8');
+    return res.end(bundledListing());
+  }
   // Static assets live in public/, which is also the directory Vercel serves.
   const file = path.join(here, 'public', path.normalize(rel).replace(/^(\.\.[/\\])+/, ''));
   // The guard is anchored at public/, not the repo root: a future refactor of

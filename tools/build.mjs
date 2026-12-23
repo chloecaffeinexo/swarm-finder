@@ -2,6 +2,7 @@
 // from the build output even with experimentalTriggers set in vercel.json.
 import {cpSync, mkdirSync, writeFileSync, readFileSync, rmSync} from 'node:fs';
 import {views, viewHtml} from '../lib/views.mjs';
+import {bundledListing} from './bundle-listing.mjs';
 
 const out='.vercel/output';
 const json=(path,data)=>writeFileSync(path,JSON.stringify(data,null,2));
@@ -11,6 +12,10 @@ const json=(path,data)=>writeFileSync(path,JSON.stringify(data,null,2));
 rmSync(out,{recursive:true,force:true});
 mkdirSync(out,{recursive:true});
 cpSync('public',out+'/static',{recursive:true});
+// The page script ships self-contained: the module import it used to carry
+// broke every archived copy (see tools/bundle-listing.mjs). Writing it over
+// the copied file keeps the emitted site's one script path unchanged.
+writeFileSync(out+'/static/listing.js',bundledListing());
 // Per-route static pages so scrapers see each view's own title, description,
 // canonical and social card without running JavaScript.
 const page=readFileSync('public/index.html','utf8');

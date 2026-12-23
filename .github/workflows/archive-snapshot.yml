@@ -1,18 +1,43 @@
-# Weekly Wayback Machine snapshot of the site's public pages, every Tuesday
-# at 03:00 UTC (14:00 AEDT). If the site is ever down, the Internet Archive
-# still serves the last capture: check https://web.archive.org/web/*/swarm.qcai.uk
-# Anonymous Save Page Now is rate-limited, so the pages are spaced 20 seconds
-# apart and any failure fails the run, which emails the repo owner.
+# Weekly Wayback Machine snapshot of the site, every Tuesday at 03:00 UTC
+# (14:00 AEDT). If the site is ever down, the Internet Archive still serves the
+# last capture: check https://web.archive.org/web/*/swarm.qcai.uk
+#
+# Two things have to be captured for a replay to be worth anything, and the
+# first version of this workflow only did the first:
+#
+#  1. The pages. Without them there is no document to open.
+#  2. The data the pages fetch. Every view loads /api/catalog and paints its
+#     rows from it, so a captured page with no captured JSON replays as an
+#     empty table stuck on "Checking catalogue…". Measured on the 23 December
+#     2026 capture, which had the pages and no data.
+#
+# The JSON endpoints are saved explicitly, with their query strings, because
+# Save Page Now only captures what it is asked for. `/api/catalog?view=browse`,
+# `?view=popular`, `?view=at-risk` and `?view=worth-saving` are separate
+# archive keys: a capture of one is not a capture of another.
+#
+# Anonymous Save Page Now is rate-limited, so pages are spaced 20 seconds apart
+# and data 5 seconds apart, and each save is retried on a 429 or 5xx rather
+# than failing the run on the Internet Archive's own throttling. A save that
+# still fails after its retries fails the run, which emails the repo owner.
 name: Weekly archive.org snapshot
+
 on:
   schedule:
     - cron: "0 3 * * 2"
   workflow_dispatch: {}
+
 permissions:
   contents: read
+
+concurrency:
+  group: archive-snapshot
+  cancel-in-progress: false
+
 jobs:
   snapshot:
     runs-on: ubuntu-latest
+    timeout-minutes: 45
     steps:
       - name: Save the site's pages to the Wayback Machine
         run: |
@@ -20,12 +45,81 @@ jobs:
           fail=0
           for path in "" "popular" "at-risk" "worth-saving" "sources" "docs" "llms.txt" "privacy"; do
             url="https://swarm.qcai.uk/$path"
-            if curl -fsSL --max-time 300 "https://web.archive.org/save/$url" -o /dev/null; then
-              echo "saved $url"
-            else
-              echo "FAILED to save $url" >&2
-              fail=1
-            fi
+            ok=0
+            for attempt in 1 2 3 4; do
+              if curl -fsSL --max-time 300 "https://web.archive.org/save/$url" -o /dev/null; then
+                echo "saved $url (attempt $attempt)"
+                ok=1
+                break
+              fi
+              # 429 and 503 are the Internet Archive throttling its own anonymous
+              # save queue, not a fault in this repo. Back off and try again.
+              sleep $((attempt * 20))
+            done
+            [ "$ok" = 1 ] || { echo "FAILED to save $url" >&2; fail=1; }
             sleep 20
           done
           exit $fail
+
+      - name: Save the catalogue data the pages read
+        run: |
+          set -u
+          fail=0
+          # Each of these is a distinct archive key. The page cannot render a
+          # single row without at least the first, and the model pages embed
+          # their own item server-side, so the views plus the export cover the
+          # whole catalogue.
+          for q in \
+            "api/catalog?view=browse" \
+            "api/catalog?view=popular" \
+            "api/catalog?view=at-risk" \
+            "api/catalog?view=worth-saving" \
+            "api/catalog?export=1" \
+            "api/status" \
+            "api/visits" \
+            "recent.json" \
+            "sitemap-models.xml" \
+            "feeds/popular.atom" \
+            "feeds/at-risk.atom" \
+            "feeds/popular.json"
+          do
+            url="https://swarm.qcai.uk/$q"
+            ok=0
+            for attempt in 1 2 3 5; do
+              code=$(curl -sSL --max-time 300 -o /dev/null -w '%{http_code}' "https://web.archive.org/save/$url" || echo 000)
+              if [ "$code" = "200" ]; then
+                echo "saved $url (attempt $attempt)"
+                ok=1
+                break
+              fi
+              echo "  $url -> $code, retrying" >&2
+              sleep $((attempt * 15))
+            done
+            [ "$ok" = 1 ] || { echo "FAILED to save $url" >&2; fail=1; }
+            sleep 5
+          done
+          exit $fail
+
+      - name: Confirm the captures answer
+        run: |
+          set -u
+          # A save that returned 200 is a queued capture, not a readable one.
+          # Read the newest capture back and prove it carries rows, so a run
+          # that "succeeded" while archiving an error page is not mistaken for
+          # a good backup.
+          sleep 30
+          url="https://web.archive.org/web/2026id_/https://swarm.qcai.uk/api/catalog?export=1"
+          out=$(curl -fsSL --max-time 120 "$url" || true)
+          if [ -z "$out" ]; then
+            echo "the archived export did not answer" >&2
+            exit 1
+          fi
+          rows=$(printf '%s' "$out" | node -e '
+            let s=""; process.stdin.on("data",d=>s+=d).on("end",()=>{
+              try { const j=JSON.parse(s); console.log((j.rows||[]).length); }
+              catch { console.log(-1); }
+            });')
+          echo "archived export carries $rows rows"
+          case "$rows" in
+            ''|-1|0) echo "the archived export is empty or unreadable" >&2; exit 1 ;;
+          esac

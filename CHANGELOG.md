@@ -2,6 +2,32 @@
 
 Keep only the ten most recent entries. Move older entries to Backups/CHANGELOG-archive.md.
 
+## 23 December 2026 · The archived copy works, and the weekly job saves the data (also v0.9.4)
+
+The weekly Wayback job captured the pages and not the data the pages read, so
+every replay was an empty table stuck on "Checking catalogue…": the views all
+paint from `/api/catalog`, and Save Page Now only captures what it is asked
+for. It now saves the four view responses, the full export, status, visits,
+`recent.json`, the model sitemap and the feeds, each with its query string,
+because a capture of `?view=browse` is not a capture of `?view=popular`. Saves
+retry on a 429 or 5xx instead of failing the run on the Internet Archive's own
+throttling (measured: 6 of 20 saves hit a 429 at least once and all six
+succeeded on a later attempt), and a final step reads the newest export
+capture back and fails if it carries no rows, so a queued capture of an error
+page cannot pass as a backup.
+
+A replay also could not run the page at all, data or no data. `listing.js`
+was a module importing `/alerts.mjs` by absolute path, and the Wayback Machine
+serves a module wrapped in a block with its `export` statements intact, so the
+browser threw `Unexpected token 'export'` and nothing ran. Measured on the 23
+December capture, whose replay showed the shell and no rows while the archived
+JSON sat beside it unreachable. The page script now ships self-contained
+(`tools/bundle-listing.mjs`, emitted by the build and served by the local dev
+server), tagged as a classic script, and `alerts.mjs` stays the source of
+truth that `test/alerts.test.mjs` still tests directly. Proven by injecting
+the emitted file into the 23 December capture: 50 rows painted, where the
+module had painted none.
+
 ## 23 December 2026 · Mobile listings and a first paint that holds (also v0.9.3)
 
 The mobile listing pass follows Worth saving's own compact anatomy: Browse,
@@ -389,9 +415,4 @@ demo-scale entries), Tensorseed (still revision 4, nine embedding-scale
 entries), haulr (still no public instance) and DuckWeights (every model page
 now serves `torrent: null`, so the magnets found there on 18 December are
 gone; recorded as a gap rather than integrated as a dead adapter).
-
-## 21 December 2026 · Compact donation footer (v0.8.7)
-
-Move the free-use notice and Monero address below the FAQs and credits.
-Use an accessible copy icon for the address.
 
