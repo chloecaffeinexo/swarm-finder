@@ -30,7 +30,7 @@ test('Browse uses reported totals and shows unavailable downloads as unknown',()
   // The name carries a <wbr> after the owner slash so a long repo id breaks
   // there before it breaks mid-word (23 December 2026 mobile feedback).
   assert.match(html,/>org\/(<wbr>)?model</);
-  assert.match(html,/>19<\/strong>/);
+  assert.match(html,/data-col="Seeders">19/);
   assert.match(html,/data-col="Downloads">–/);
   assert.match(html,/data-col="Get torrent"/);
   assert.match(html,/data-col="Rate"/);
@@ -59,7 +59,7 @@ test('At risk names the streak and targets the qualifying torrent',()=>{
   const html=renderer(true).row({repo:'org/model',hash,seeders:0,reportedSeeds:200,leechers:0,packCount:1,
     trend:{direction:'falling',delta:-4},streak:5});
   assert.match(html,new RegExp('#torrent-'+hash));
-  assert.match(html,/>0<\/strong>/);
+  assert.match(html,/data-col="Seeders">0/);
   assert.match(html,/↓ Falling/);
   assert.match(html,/data-col="Days at risk"[^>]*>5<span/);
   assert.match(html,/Consecutive days at two seeders or fewer/);

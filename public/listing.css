@@ -91,7 +91,6 @@ td small { display:block; color:var(--muted); font-size:.7rem }
 .rowButtons .icon svg,.rowButtons .watch-pack svg { width:14px; height:14px }
 .watch-pack { color:var(--muted) }
 .watch-pack.on { color:var(--fg) }
-.entry .vote { border-color:var(--line); color:var(--muted); background:var(--card) }
 .watch { min-width:30px; font-family:system-ui,sans-serif; border:0; background:none; color:var(--muted); min-height:30px; padding:0 .25rem; font-size:1.3rem; line-height:1 }
 .watch.on { color:var(--gold) }
 .watchToggle { display:flex; gap:.45rem; align-items:center; font-size:.8rem; font-weight:600; color:var(--muted) }
@@ -664,16 +663,14 @@ html.home .fresh #status { min-width:8.5em }
    line exactly, gap included. */
 html:not(.home) .fresh > #status:first-child { display:none }
 
-/* Catalogue lists use the same table and responsive layout as Worth saving. */
-.browse-table { border:0; border-radius:0; border-collapse:collapse }
-.browse-table thead th { border:0; border-radius:0!important }
-.browse-table thead { position:static }
-.browse-table .identity .disclose { text-decoration:underline; text-underline-offset:.2em }
-.browse-table td[data-col="Get torrent"] .icon + .icon { margin-left:.25rem }
+/* The catalogue and Worth saving use the same table styles. */
+@media (min-width:941px) {
+  .pick tr.entry td { padding-block:.18rem }
+  .pick td[data-col="Seeders"] { min-width:7rem }
+  .pick th[data-col="Days at risk"] { white-space:nowrap }
+}
 @media (max-width:940px) {
-  .pick .browse-table tr.entry { grid-template-columns:repeat(6,minmax(0,1fr)); gap:.5rem .6rem; padding:.8rem 0 }
-  .pick .browse-table td,.pick .browse-table td.seeds { display:block; grid-column:span 2; font:.85rem/1.45 var(--mono) }
-  .pick .browse-table td.identity { grid-column:1/-1 }
-  .pick .browse-table td[data-col="Get torrent"],.pick .browse-table td[data-col="Rate"] { grid-column:span 3 }
-  .pick .browse-table td[data-col="Get torrent"] { grid-column:1 / span 3 }
+  .pick tr.entry { grid-template-columns:repeat(6,minmax(0,1fr)); gap:.5rem .6rem; padding:.8rem 0; align-items:normal }
+  .pick tr.entry td { padding:0; align-self:auto; white-space:normal }
+  .pick tr.entry td small { white-space:normal }
 }

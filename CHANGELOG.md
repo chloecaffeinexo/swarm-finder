@@ -8,7 +8,8 @@ Browse, Popular and At risk now use the Worth saving table layout, with
 magnet actions and ratings. At risk has a separate days-at-risk column.
 Download counts are shown where the Worth saving mirror provides them.
 Rankings and downloading counts remain alongside model names, and the
-seed counts retain their context and freshness notes.
+seed counts retain their context and freshness notes. Desktop and mobile
+rows now use the same typography, spacing and rating buttons throughout.
 
 ## 23 December 2026 · A crawler's read is counted, because a crawler never runs the script (also v0.9.6)
 

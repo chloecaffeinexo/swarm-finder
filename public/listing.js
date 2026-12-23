@@ -635,7 +635,7 @@ function row(item, usesTotals, seedsLabel) {
     ${item.matchingPacks?'<small class="scope">Matching torrents</small>':''}</td>
     <td data-col="Downloads">${count(item.downloads)}</td>
     <td data-col="Size">${esc((usesTotals?sizeRange:bytes(item.sizeBytes)) || '–')}${usesTotals && size && item.partialSizes ? '<small>Known sizes</small>' : ''}</td>
-    <td data-col="Seeders"><strong>${count(usesTotals?item.reportedSeeds:seeders)}</strong>${usesTotals ? countNote(item) : stale ? '<small class="old">Stale</small>' : text?'<small class="alert">'+text+'</small>':''}${trendText}</td>
+    <td data-col="Seeders">${count(usesTotals?item.reportedSeeds:seeders)}${usesTotals ? countNote(item) : stale ? '<small class="old">Stale</small>' : text?'<small class="alert">'+text+'</small>':''}${trendText}</td>
     ${risk ? '<td data-col="Days at risk" title="Consecutive days at two seeders or fewer">'+count(item.streak)+'<span class="sr"> days at risk</span><span class="sr"> at two seeders or fewer</span></td>' : ''}
     <td data-col="Get torrent">${action}</td><td data-col="Rate">${voteCell(repo,item.votes)}</td>
     </tr>`;
@@ -861,7 +861,7 @@ function render() {
   el('intro').innerHTML+=' <span class="count-note">'+(usesTotals?'Seeders add reported counts across torrents and sources; the same seeder can appear more than once.':risk?'Seeders are from the at-risk torrent.':'Seeders are from the leading torrent.')+' Downloads are shown where available.</span>';
   const head=['Model','Downloads','Size','Seeders',...(risk?['Days at risk']:[]),'Get torrent','Rate']
     .map(name=>'<th scope="col" data-col="'+esc(name)+'">'+esc(name)+'</th>').join('');
-  el('out').innerHTML=total && shown.length ? '<div class="pick"><table class="browse-table"><caption class="sr">Models. Choose a model to compare its torrents. A dash means unknown. Seeders are '+(usesTotals?'summed reports':'from the leading torrent')+'.</caption><thead><tr>'+head+'</tr></thead><tbody>'+shown.map(item=>row(item,usesTotals)).join('')+'</tbody></table></div>' :
+  el('out').innerHTML=total && shown.length ? '<div class="pick"><table class="model-list"><caption class="sr">Models. Choose a model to compare its torrents. A dash means unknown. Seeders are '+(usesTotals?'summed reports':'from the leading torrent')+'.</caption><thead><tr>'+head+'</tr></thead><tbody>'+shown.map(item=>row(item,usesTotals)).join('')+'</tbody></table></div>' :
     '<p class="empty">'+(onlyWatched?'No watched models on this page.':'No models match. Try a shorter name or reset the filters. '+
       '<button type="button" data-empty-reset>Reset filters</button>')+'</p>';
   if (!total && !onlyWatched && data.suggestions?.length) {
@@ -887,8 +887,8 @@ let homeRisk;
     const next=await res.json();
     if (!Number.isFinite(next?.total) || next.total<0) return;
     homeRisk=next.total;
-    if (!query) el('intro').innerHTML='<a href="/at-risk">'+count(homeRisk)+' '+(homeRisk===1?'model is':'models are')+
-      ' at risk right now</a> &middot; seeders welcome';
+    if (!query) el('intro').insertAdjacentHTML('afterbegin','<a href="/at-risk">'+count(homeRisk)+' '+(homeRisk===1?'model is':'models are')+
+      ' at risk right now</a> &middot; seeders welcome');
   } catch { /* the intro line is optional */ }
 })();
 
