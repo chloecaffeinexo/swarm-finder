@@ -109,7 +109,10 @@ jobs:
           # a good backup.
           sleep 30
           url="https://web.archive.org/web/2026id_/https://swarm.qcai.uk/api/catalog?export=1"
-          out=$(curl -fsSL --max-time 120 "$url" || true)
+          # The API serves its JSON gzipped, and the replay hands the bytes
+          # back without the Content-Encoding header, so --compressed is what
+          # turns the capture into readable JSON instead of a null-byte blob.
+          out=$(curl -fsSL --compressed --max-time 120 "$url" || true)
           if [ -z "$out" ]; then
             echo "the archived export did not answer" >&2
             exit 1

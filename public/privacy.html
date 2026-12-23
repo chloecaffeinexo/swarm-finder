@@ -54,10 +54,10 @@
 
   <h2>The short version</h2>
   <p>Swarm Finder does not collect personal data. There are no accounts, no logins,
-  no tracking cookies, no advertising, no analytics scripts from other companies,
-  and nothing is sold or shared. I am not watching what you do on this site and I
-  have no interest in starting. Data is handed over only if I am compelled to
-  under applicable law.</p>
+  no tracking cookies, no advertising, no analytics from anyone whose business
+  is tracking people, and nothing is sold or shared. I am not watching what you
+  do on this site and I have no interest in starting. Data is handed over only
+  if I am compelled to under applicable law.</p>
 
   <h2>What the site keeps, and why</h2>
   <ul>
@@ -69,6 +69,12 @@
     into an address. No addresses, no user agents, no per-person records are kept,
     and nothing about you leaves the aggregate counts, which are public at
     <a href="/api/visits?days=30"><code>/api/visits</code></a>.</li>
+    <li><strong>Host page-view counts.</strong> Since 23 December 2026 the site's own
+    host, Vercel, also counts page views in aggregate through its cookieless
+    analytics script (<code>/_vercel/insights/script.js</code>). It carries no
+    cookies and no identifiers, receives no addresses, and is used for the
+    traffic graphs in the Vercel dashboard and nothing else. The site's own
+    aggregate ping above remains the public record.</li>
     <li><strong>Model views and votes.</strong> Which models are being looked at and how
     people rate them. A view or vote is counted once per network address per day,
     again only as a hashed daily value and only per model. These are about the
@@ -112,5 +118,6 @@
   <a href="https://github.com/chloecaffeinexo/swarm-finder/issues" rel="noopener">Open an issue</a>.</p>
   <a class="back" href="/">&larr; Back to Swarm Finder</a>
 </main>
+<script defer src="/_vercel/insights/script.js"></script>
 </body>
 </html>
