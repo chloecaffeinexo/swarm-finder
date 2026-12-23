@@ -68,7 +68,10 @@ import { publish, unpack } from '../lib/store.mjs';
 test('timeouts, empty and truncated feeds keep the original successful fetch', async () => {
   const previous = {rows:[1,2,3],fetchedAt:42};
   for (const load of [()=>{throw Error('offline');},()=>[],()=>[1]]) {
-    assert.deepEqual(await collect(previous,load,()=>51),{...previous,failed:true,attemptedAt:51});
+    const { failureReason, ...result } = await collect(previous,load,()=>51);
+    assert.deepEqual(result,{...previous,failed:true,attemptedAt:51});
+    // The reason rides alongside without changing the retained rows or timestamp.
+    assert.ok(failureReason, 'every failure says why');
   }
 });
 
@@ -281,6 +284,36 @@ test('stale, partial and unknown stay distinct; a confirmed zero replaces an old
   assert.equal(unknownAge.oldestReportAt,null);
   const replacement = await collect({rows:[previous]},async()=>[row('openface','b',null,null)],()=>now);
   assert.equal(replacement.rows[0].savedCounts,undefined);
+});
+
+// Issue #1, 23 December 2026: the refresh read the OpenFace snapshot through the
+// 8 MiB page default instead of the snapshot budget, so every cycle threw while the
+// feed still held all of its rows. The fetch has to be allowed the snapshot limit,
+// and a failure has to say why instead of only "failed".
+test('the openface refresh reads the snapshot under the snapshot budget', async () => {
+  const { readFileSync } = await import('node:fs');
+  const source = readFileSync(new URL('../lib/sources.mjs', import.meta.url), 'utf8');
+  // The refresh path must not inherit the small default: a bare getText(url, timeout)
+  // on a snapshot is the exact call that failed.
+  const snapshotReads = [...source.matchAll(/getText\(\s*OF_SNAPSHOT[^)]*\)/g)].map(m => m[0]);
+  assert.ok(snapshotReads.length > 0, 'the OpenFace snapshot is still read somewhere');
+  for (const call of snapshotReads) {
+    assert.match(call, /TEXT_LIMIT_SNAPSHOT/,
+      `every snapshot read names the snapshot budget, got: ${call}`);
+  }
+});
+
+test('a failed fetch records why, and a later success clears it', async () => {
+  const failed = await collect({rows:[1,2,3],fetchedAt:42},
+    () => { throw Error('upstream body too large'); }, () => 51);
+  assert.equal(failed.failed, true);
+  assert.equal(failed.failureReason, 'upstream body too large');
+  assert.deepEqual(failed.rows, [1,2,3]);
+  // The reason is bookkeeping, not content: a recovery must not carry it forward.
+  const recovered = await collect(failed, async () => [1,2,3,4], () => 60);
+  assert.equal(recovered.failed, undefined);
+  assert.equal(recovered.failureReason, undefined);
+  assert.equal(recovered.rows.length, 4);
 });
 
 test('hybrid aliases count once while twins, bundles and unrelated repos stay distinct', () => {

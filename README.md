@@ -47,23 +47,34 @@ Browse leads with the best-seeded torrent, Popular with the busiest, and At risk
 the qualifying torrent. Stale counts are marked. Every model name links to its own page,
 like `swarm.qcai.uk/model/org/model`, which shows its sources and the individual torrents.
 
+### Model pages
+
 A model page compares quantisations, revisions, formats, sizes, short hashes, availability
-and check times. Unknown means neither the site's sources nor the model repository supplied
-the detail: where a model's every pack lacks a quantisation, size or licence and the
-repository states it unambiguously, the refresh cycle fills it from the repository itself,
-and the row keeps an enrichment marker. Where Pirate Face's own API exposes a repository's
-packs per quantisation, each one is resolved and listed as its own torrent with its
-quantisation read from that pack's own file manifest; elsewhere a repository holding
-several quantisations claims none, because which one a given torrent holds cannot be known
-from here. Each torrent has
-its own actions. Expand one for source reports, file counts, licence, full hashes and
-tracker details where available. A pack whose torrent file list the site holds also
-carries a **Files vs Hugging Face** line: whether the pack's files match the repository
-exactly, are a subset of it (one quantisation's own files, which is healthy), or name
-files that are not in the repository at all. Different hashes do not necessarily mean different model
-files, but peers sharing different torrents do not share pieces. Listings without a
-verified hash stay separate. Searches with no results can suggest nearby model names;
-hashes are never fuzzy matched.
+and check times, and arrives whole with the document: the model's own data rides in the
+page, so the listing paints immediately instead of waiting on the catalogue.
+
+Unknown means neither the site's sources nor the model repository supplied a detail. Where
+a model's every pack lacks a quantisation, size or licence and the repository states it
+unambiguously, the refresh cycle fills it in from the repository itself, and the row keeps
+an enrichment marker.
+
+Pirate Face's API can expose a repository's packs per quantisation. Where it does, each
+pack is resolved and listed as its own torrent, its quantisation read from that pack's
+own file manifest. Where it does not, a repository holding several quantisations claims
+none, because which one a given torrent holds cannot be known from here.
+
+### Pack details and verification
+
+Each torrent has its own actions. Expand one for source reports, file counts, licence,
+full hashes and tracker details where available. A pack whose torrent file list the site
+holds also carries a **Files vs Hugging Face** badge: its files either match the
+repository exactly, are a subset of it (one quantisation's own files, which is healthy),
+or name files that are not in the repository at all. Different hashes do not necessarily
+mean different model files, but peers sharing different torrents do not share pieces.
+Listings without a verified hash stay separate. Searches with no results can suggest
+nearby model names; hashes are never fuzzy matched.
+
+### Torrent actions
 
 Each torrent row carries three icon buttons with labels for screen readers and tooltips on
 hover: a bell that watches the torrent and fills when watched, twin squares that
@@ -122,8 +133,10 @@ every refresh cycle; only the presentation, live counts and magnets are ours.
 Every torrent site Swarm Finder reads has its own page: [Sources](https://swarm.qcai.uk/sources)
 opens with each site's listing count, how many listings carry live counts, when the site was
 last read successfully and when it was last attempted, plus the notes on how each feed is
-treated — the same coverage panel every page carries, already open, with its own search
-listing and social card. Each site also shows whether it answered the refresh cycle's ping
+treated — the same coverage panel every page carries, with its own search
+listing and social card. A feed that failed its last refresh also names why, so
+"the snapshot outgrew our body cap" reads differently from "the site went away".
+Each site also shows whether it answered the refresh cycle's ping
 and when it last did: a gold dot with the age of its last answer while it is up, a red one
 with that age while it is down. Any HTTP response counts as answering, whatever status it
 carries; only a timeout or a network failure is a miss. The UDP tracker has no HTTP ping,
@@ -201,9 +214,10 @@ Coverage depends on public catalogues. Pirate Face has no complete bulk feed ver
 and the sample and live search do not enumerate all quantisations. Hugging Face hosts files
 and helps discover names. It supplies no swarm counts. Datasets are excluded from model feeds.
 Candidate sources are measured before anything is added: LibreAI, Open Model Index, Meridian,
-Tensorseed and haulr were each re-checked live on 18 December 2026 and none carries swarms the
-existing sources do not already cover, so each is listed under Other sources with the measured
-reason it is not a feed.
+Tensorseed, modeltorrent.org, DuckWeights and haulr were re-checked live on 18 and 22 December
+2026, and the PyroSoft Model Archive on 23 December; none carries swarms the existing sources
+do not already cover, and PyroSoft's magnets are differently packed copies of models the
+site already lists. Each is recorded with the measured reason it is not a feed.
 
 The **Pirate Face + opentrackr** filter requires an exact Pirate Face hash with a recent
 opentrackr report. A report is evidence of tracker coverage only. The tracker cannot tell
@@ -390,7 +404,8 @@ advertises its JSON alternate with `link rel="alternate" type="application/json"
 Model pages embed one schema.org `Dataset` per model as JSON-LD, with one `DataDownload` per
 pack (magnet, infohash, size, quant, licence, seeders, leechers, sources, DHT peer estimate),
 read from the same live snapshot the catalogue serves, so the data is extractable without
-running JavaScript. `GET /sitemap-models.xml` lists every current model page plus the three
+running JavaScript. The same item is embedded as plain JSON beside it, which is what lets
+the page render its own listing with the document instead of after it. `GET /sitemap-models.xml` lists every current model page plus the three
 feeds, regenerated from the snapshot; `robots.txt` points at it beside the static sitemap of
 site routes. `/docs` documents the whole public surface with copyable examples, and
 `/llms.txt` gives agents the same orientation in one copyable file.
@@ -435,7 +450,9 @@ The watchlist stays in the browser. Search terms, sort order and catalogue filte
 are sent to the API to fetch results. Opening a model and voting send separate requests.
 
 The interface uses labelled controls, keyboard disclosures, sortable table headers, text
-status and visible focus. Phone layouts show labelled values in reading order. Light and
+status and visible focus. Every expandable section starts closed, opens only by your
+choice, and never remembers an open state: returning to the site shows everything
+compacted again. Phone layouts show labelled values in reading order. Light and
 dark themes share a contrast audit. The saved theme persists in local storage.
 
 Publish each software update with a new package version, changelog entry and matching GitHub

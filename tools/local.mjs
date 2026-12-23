@@ -4,6 +4,7 @@ import http from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
+import zlib from 'node:zlib';
 import catalog from '../endpoints/catalog.js';
 import vote from '../endpoints/vote.js';
 import view from '../endpoints/view.js';
@@ -21,7 +22,34 @@ const here = fileURLToPath(new URL('..', import.meta.url));
 const PORT = Number(process.env.PORT || 8787);
 const TYPES = { '.html': 'text/html; charset=utf-8', '.css': 'text/css', '.js': 'text/javascript', '.mjs': 'text/javascript', '.svg': 'image/svg+xml' };
 
+// Production compresses every text response, and the timings depend on it: the
+// browse catalogue is ~0.5 MB raw and ~10x smaller gzipped, which is the
+// difference between the page painting its results before or after the first
+// paint. Serving the same bytes uncompressed made the local server slower than
+// production and its layout-shift readings wrong (measured 23 December 2026),
+// so gzip text responses here too, exactly like the deployed edge.
+function gzipText(req, res) {
+  if (!/\bgzip\b/.test(String(req.headers['accept-encoding'] || ''))) return;
+  const rawEnd = res.end.bind(res);
+  res.end = (body, ...rest) => {
+    // The content type is only known once the handler sets it, so the check
+    // happens here rather than when the wrapper is installed.
+    const type = String(res.getHeader('content-type') || '');
+    if (body == null || res.getHeader('content-encoding') ||
+        !/^(text\/|application\/(json|ld\+json|atom+xml|xml|javascript))/.test(type))
+      return rawEnd(body, ...rest);
+    const buf = typeof body === 'string' ? Buffer.from(body) : Buffer.isBuffer(body) ? body : null;
+    if (!buf || !buf.length) return rawEnd(body, ...rest);
+    const gz = zlib.gzipSync(buf, { level: 6 });
+    if (gz.length >= buf.length) return rawEnd(body, ...rest);
+    res.setHeader('content-encoding', 'gzip');
+    res.removeHeader('content-length');
+    return rawEnd(gz, ...rest);
+  };
+}
+
 const server = http.createServer(async (req, res) => {
+  gzipText(req, res);
   const url = new URL(req.url, `http://${req.headers.host}`);
   if (url.pathname === '/api/catalog') return catalog(req,res);
   if (url.pathname === '/api/vote') return vote(req,res);
@@ -75,7 +103,10 @@ const server = http.createServer(async (req, res) => {
     // structured data production serves. The handler reads ?name=, so rewrite
     // the URL; it has no Runtime Cache locally, so the snapshot falls back to
     // SWARM_SNAPSHOT or the mirror and DHT estimates are skipped.
-    req.url = '/?name=' + encodeURIComponent(model[1]);
+    // The path keeps %2F encoded (a URL pathname never decodes it), so decode
+    // first: production's rewrite hands the handler the decoded name, and
+    // double-encoding here left local model pages without data.
+    req.url = '/?name=' + encodeURIComponent(decodeURIComponent(model[1]));
     return page(req,res);
   }
   const viewKey = url.pathname.replace(/\/+$/, '').slice(1);

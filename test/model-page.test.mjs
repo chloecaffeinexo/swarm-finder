@@ -140,6 +140,20 @@ test('modelJsonLd stays null without valid packs and can never close its own scr
   JSON.parse(raw); // escapes round-trip to valid JSON
 });
 
+test('the embedded model item can never close its own script element',()=>{
+  const item={repo:'evil</script>',packs:[{repo:'evil</script>',
+    hash:INFO,magnet:'magnet:?xt=urn:btih:'+INFO,sites:[{site:'openface'}],seeders:1}]};
+  const body=modelHtml(shell,'evil</script>',{item,fetchedAt:0});
+  assert.match(body,/<script type="application\/json" id="modelData">/);
+  const raw=body.split('<script type="application/json" id="modelData">')[1].split('</script>')[0];
+  assert.ok(!raw.includes('</script>'),'no literal close tag');
+  assert.ok(raw.includes('\\u003c'),'angle brackets escaped');
+  // The escapes round-trip: the client reads the original value back.
+  const embed=JSON.parse(raw);
+  assert.equal(embed.item.repo,'evil</script>');
+  assert.equal(embed.fetchedAt,0);
+});
+
 test('the page handler embeds JSON-LD from the snapshot and omits it for unknown models',async()=>{
   const cwd=process.cwd();
   process.chdir('/tmp');
@@ -159,8 +173,17 @@ test('the page handler embeds JSON-LD from the snapshot and omits it for unknown
     assert.equal(ld.distribution.length,1);
     assert.equal(ld.distribution[0].identifier,INFO);
     assert.equal(ld.distribution[0].seeders,5);
+    // The same item rides as plain JSON so the first paint needs no fetch:
+    // the client paints the model with the page (the CLS fix, 23 December 2026).
+    assert.match(body,/<script type="application\/json" id="modelData">/);
+    const embed=JSON.parse(body.split('<script type="application/json" id="modelData">')[1].split('</script>')[0]);
+    assert.equal(embed.item.repo,'org/model');
+    assert.equal(typeof embed.fetchedAt,'number');
+    assert.equal(embed.item.packs.length,1);
+    assert.equal(embed.item.packs[0].hash,INFO);
     const absent=await serve('org/absent');
     assert.doesNotMatch(absent,/ld\+json/);
+    assert.doesNotMatch(absent,/id="modelData"/);
   } finally {
     rmSync('page.html');
     process.chdir(cwd);

@@ -95,8 +95,70 @@ test('Loading, failure and DHT wording are calm and labelled (source checks)',()
   assert.match(js,/closest\('\[data-empty-reset\]'\)/);
 });
 
-test('The footer Data and feeds section is open by default and names the CLI',()=>{
+test('The footer Data and feeds section is closed by default and names the CLI',()=>{
   const html=readFileSync(new URL('../public/index.html',import.meta.url),'utf8');
-  assert.match(html,/<details id="data-feeds" open>/);
+  // Every expandable opens only by the visitor's choice, for as long as they
+  // stay; nothing ships open and nothing remembers an open state.
+  assert.match(html,/<details id="data-feeds"><summary>/);
+  assert.doesNotMatch(html,/<details[^>]* open>/);
   assert.match(html,/node tools\/cli\.mjs health/);
+});
+
+test('The verification summary wears the shared badge treatment, words first',()=>{
+  const start=js.indexOf('function verifyLine(');
+  const code=js.slice(start,js.indexOf('function sourceDetails',start));
+  const ctx={esc:s=>String(s),count:String};
+  vm.createContext(ctx);
+  vm.runInContext(code,ctx);
+  const match=vm.runInContext('verifyBadge({status:"match",packFiles:12})',ctx);
+  assert.match(match,/class="vbadge ok"/);
+  assert.match(match,/<span aria-hidden="true">✓<\/span>/);
+  assert.match(match,/Files match the Hugging Face repo \(12 files\)/);
+  const subset=vm.runInContext('verifyBadge({status:"subset",packFiles:12})',ctx);
+  assert.match(subset,/class="vbadge ok"/);
+  assert.match(subset,/All 12 pack files are in the Hugging Face repo/);
+  const foreign=vm.runInContext('verifyBadge({status:"foreign",packFiles:12,extraCount:2,extra:["x.bin"]})',ctx);
+  assert.match(foreign,/class="vbadge warn"/);
+  assert.match(foreign,/<span aria-hidden="true">⚠<\/span>/);
+  assert.match(foreign,/2 of 12 pack files are not in the Hugging Face repo/);
+  // The glyph only echoes the words: it is hidden from screen readers, and no
+  // verification still renders nothing.
+  assert.equal(vm.runInContext('verifyBadge(null)',ctx),'');
+});
+
+test('Trend and streak notes reach screen readers, not only hover',()=>{
+  // The seven-day delta and the streak threshold stay in title attributes for
+  // hover users and are duplicated as screen-reader-only text in the row.
+  assert.match(js,/<span class="sr">\. '\+esc\(note\)\+'<\/span>/);
+  assert.match(js,/<span class="sr"> at two seeders or fewer<\/span>/);
+});
+
+test('The model page paints from the embedded item before any fetch',()=>{
+  assert.match(js,/getElementById\('modelData'\)/);
+  // The embed is trusted only when it names the model the URL asks for.
+  assert.match(js,/parsed\.item\?\.repo\?\.toLowerCase\(\)===model\.toLowerCase\(\)/);
+  // A ?match URL still fetches: that filter narrows packs server-side.
+  assert.match(js,/!automatic && !modelItem && !params\.get\('match'\)/);
+});
+
+test('Form controls carry the modern radius and rows ease their hover tint',()=>{
+  const css=readFileSync(new URL('../public/listing.css',import.meta.url),'utf8');
+  assert.match(css,/border:1px solid var\(--muted\); border-radius:6px/);
+  // The search bar is one rounded card: field and gold button inside it, the
+  // card's own focus ring as the keyboard indicator.
+  assert.match(css,/#f \{ border:1px solid var\(--muted\); border-radius:10px; padding:\.3rem; background:var\(--card\); gap:\.35rem \}/);
+  assert.match(css,/#f:focus-within \{ outline:3px solid var\(--gold\); outline-offset:2px \}/);
+  assert.match(css,/#f button \{ border-radius:8px \}/);
+  assert.match(css,/transition:background-color 80ms ease/);
+  assert.match(css,/\.vbadge \{/);
+  // Row hover is a warm wash, not the 2006 pixel dither.
+  assert.match(css,/tr\.entry:hover,tr\.entry:focus-within \{ background:color-mix\(in srgb, var\(--gold\) 7%, var\(--paper\)\) \}/);
+  // The results table is one rounded card with the header rules on its cells.
+  assert.match(css,/\.browse-table,\.source-table \{ border:1px solid var\(--line\); border-radius:12px; border-collapse:separate; border-spacing:0 \}/);
+  // First-paint reserves: the loading state holds the first screenful, and the
+  // home intro line and controls pager hold their height until their content
+  // arrives, so nothing above the results grows under the visitor.
+  assert.match(css,/#out:empty,#out:has\(> \.empty\.loading\) \{ min-height:60vh \}/);
+  assert.match(css,/html\.home #intro:empty \{ display:block!important; min-height:1\.5em \}/);
+  assert.match(css,/html\.home \.controls \.pager:empty \{ display:block!important; min-height:42px \}/);
 });

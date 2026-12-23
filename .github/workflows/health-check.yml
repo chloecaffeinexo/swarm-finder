@@ -57,6 +57,12 @@ jobs:
             echo '```'
             echo
             echo "What to do when this fires, in order:"
+            echo "- **A source serving retained rows with a full listing count is usually ours, not theirs.**"
+            echo "  Check the reason in the brackets above and the source's own site before touching an"
+            echo "  adapter. A \`upstream body too large\` reason means the source outgrew a body cap in"
+            echo "  \`lib/sources.mjs\` and no amount of re-dispatching will fix it (issue #1, 23 December 2026:"
+            echo "  the OpenFace snapshot passed the 8 MiB default and the feed reported itself failed every"
+            echo "  cycle while holding all 2,081 rows)."
             echo "- Catalogue stale or missing: dispatch **OpenFace snapshot mirror**"
             echo "  (\`gh workflow run openface-snapshot.yml\`). That rebuilds the rolling"
             echo "  snapshot the site reads when its own cache is missing or overdue, and it"

@@ -2,6 +2,73 @@
 
 Keep only the ten most recent entries. Move older entries to Backups/CHANGELOG-archive.md.
 
+## 23 December 2026 · The deferred audit pass: model pages arrive whole, a modern touch-up, badges and closed disclosures (also v0.9.2)
+
+The accessibility and performance audit deferred from deploy day ran against the
+live site: Lighthouse mobile on home, model pages and Sources scored 100 for
+accessibility, SEO and best practices everywhere, but model pages measured a
+layout shift of 0.599 on a simulated phone, the whole listing popping in after a
+loading line once the catalogue answered. The server already held each model's
+item when it built the page, so the page now carries it as JSON beside the
+structured data and paints it immediately; the manual and five-minute refreshes
+still fetch live. Model pages measure 0.99 performance with zero shift, and the
+same reserves now hold the home page's loading state, intro line and pager
+steady from the first paint, so nothing above the results grows under a visitor.
+
+The screen-reader pass folded its findings in: the seven-day delta and the
+streak threshold on At risk rows are now read out as text instead of living
+only in hover tooltips, and the docs page's copy button announces its result.
+The verification summary a pack carries, previously a plain line inside its
+source details, wears the page's shared badge treatment — words first, a check
+or warning glyph echoing them, the status colours, a hairline edge — so a
+checked pack reads at a glance. It renders when the verification helper has
+actually checked a pack; none of today's packs carry one yet.
+
+The visual touch-up keeps the layout, the colours and every typeface and
+softens the dated edges: the search bar is one rounded card holding the field
+and the gold button, the results and Sources tables sit inside rounded bordered
+cards, row hover is a warm gold wash instead of the pixel dither, controls and
+the active nav tab pick up matching radius and washes, and everything eases in
+under a tenth of a second. Every expandable section now starts closed, opens
+only by choice and never remembers an open state; the PyroSoft Model Archive
+was measured and recorded as a non-feed (its magnets are differently packed
+copies of models already listed), and the README was restructured around it.
+
+The local dev server gained the parity it claimed: model names are decoded the
+way the deployed rewrite decodes them, and text responses are gzipped like the
+edge, so local timings and layout-shift readings match production.
+
+## 23 December 2026 · OpenFace served retained rows for a day: a body cap, not an outage (also v0.9.2)
+
+The hourly health check fired four times on 22 and 23 December with the same line:
+`openface failed its last fetch and is serving retained rows` (issue #1). The
+count beside it was the tell: 2,081 listings, every one of them present. A source
+that has gone dark serves nothing. This one was serving everything, a day old.
+
+The cause was ours. The 22 December audit added capped upstream body reads to
+`lib/sources.mjs` to stop a hostile upstream buffering gigabytes into a function,
+and left the OpenFace refresh reading the snapshot through the 8 MiB page
+default. The slim snapshot measures 11.83 MiB, so every 15-minute cycle threw
+`upstream body too large`, `collect()` retained the previous rows as designed,
+and the feed reported itself failed while holding the whole catalogue. The
+trimmed hourly mirror, which is 3.6 MB and was sitting right there, was never
+tried on that path. OpenFace itself was fine throughout.
+
+The refresh now names the snapshot budget explicitly, and `openFaceSnapshot()`
+in `lib/sources.mjs` falls back to the hourly trimmed mirror when the live
+snapshot fails, so an OpenFace problem costs one cycle of freshness instead of a
+failed feed. A failure now records `failureReason`, which the health check prints
+in brackets and the Sources page shows in place of "failed or was incomplete":
+`upstream body too large` sends you to this repo, not to OpenFace. The reason
+clears on recovery rather than lingering. The health check's issue template also
+gained a first instruction, because the old one opened with "check the site named
+above by hand", which was the wrong place to look for a day.
+
+Measured after the fix: `openFaceSnapshot()` returns 2,812 entries and 2,082
+model rows in 3.0 seconds. 212 tests pass (three new: the snapshot budget is
+named on every snapshot read, a failure records why and a recovery clears it, and
+the problem line carries the reason).
+
 ## 23 December 2026 · Sustainability round: contributing, privacy, llms.txt, status, visit numbers (also v0.9.1)
 
 The second Grok conversation of the day (sustainability; kept verbatim in
@@ -296,25 +363,4 @@ Use an accessible copy icon for the address.
 Align page headings and responsive Worth saving tables with the catalogue.
 Restore model links and size torrent icons consistently. Add a site-wide notice
 that Swarm Finder will always be free, with voluntary Monero donations only.
-
-## 21 December 2026 · README caught up with the releases (v0.8.5)
-
-No behaviour changes. The README now describes the icon buttons and their
-labels, the repository enrichment behind filled quantisation, size and licence
-details, one rating per address per day, the Sources page ping indicators and
-their meaning, the eight-repository Pirate Face sample, the enrichment and
-pings in each refresh cycle, and the pings field in the public API. The
-Sources page copy and its server-rendered intro match the indicators.
-
-## 21 December 2026 · Online indicators on the Sources page (v0.8.4)
-
-Every source site now shows whether it answered the refresh cycle's ping and
-when it last did: a gold dot with the age of its last answer while it is up, a
-red one with the age of its last answer when it is not, and an honest note for
-a site that has never answered. Any HTTP response counts as answering,
-whatever status it carries, so an origin that is up but broken still shows as
-up; only a timeout or a network failure is a miss. The tracker is UDP, so no
-HTTP ping can ask it anything: its state comes from the cycle's own scrape.
-Each ping keeps its site's most recent answer and most recent miss, so an
-outage stays visible after the site recovers.
 

@@ -59,6 +59,32 @@ about the site depends on the metrics working. The aggregates are public and
 the privacy page describes the mechanism; if the mechanism ever changes, that
 page changes with it.
 
+## A source is serving retained rows with its full listing count
+
+Symptom: `check` prints `<site> failed its last fetch and is serving retained rows
+(<reason>)` and the Sources page shows Partial, but the listing count is the
+site's normal full count.
+
+That combination is a local fault, not an outage. A dark site serves no rows; a
+feed that kept every row it had simply failed to refresh. Read the reason in the
+brackets first:
+
+- **`upstream body too large`** means the source outgrew a body cap in
+  `lib/sources.mjs`. No re-dispatch fixes it. Raise the cap that read names, or
+  point the read at a smaller endpoint, and check every other reader of the same
+  document while you are there. This is issue #1, 23 December 2026: the OpenFace
+  slim snapshot passed the 8 MiB page default, so every 15-minute refresh threw
+  while the feed held all 2,081 rows and OpenFace itself was healthy the whole
+  time.
+- **`incomplete`** means the fetch succeeded but returned under 70% of the rows
+  the previous cycle had, so `collect()` refused it. Look for a truncated
+  response or an upstream shape change.
+- **Anything else** is worth checking the site by hand before touching an
+  adapter.
+
+Reason is carried on the feed as `failureReason` and cleared when a cycle
+succeeds, so a stale reason cannot outlive the fault it describes.
+
 ## The Vercel schedule has stopped
 
 Symptom: `check` reports the catalogue has not refreshed for 45 minutes or more,

@@ -12,6 +12,10 @@ const worth = view === 'worth-saving';
 const sourcesView = view === 'sources';
 const titles = { browse:'Model torrents', popular:'Popular models', 'at-risk':'At risk', 'worth-saving':'Worth saving', sources:'Sources' };
 const params = new URLSearchParams(location.search);
+// The intro paragraph each view is served with. Render keeps it unless the
+// view has something live to say, so the page never shrinks under a visitor
+// (the touch-up pass measured that swap as a whole-screen layout shift).
+const introServed = el('intro').innerHTML;
 const label = site => SITE_LABEL[site] || site;
 const count = n => Number.isSafeInteger(n) && n >= 0 ? n.toLocaleString('en-AU') : '–';
 const format = new Intl.DateTimeFormat('en-AU',{day:'numeric',month:'short',year:'numeric',hour:'numeric',minute:'2-digit',timeZoneName:'short'});
@@ -107,6 +111,17 @@ function verifyLine(v) {
   return count(v.extraCount)+' of '+count(v.packFiles)+' pack files are not in the Hugging Face repo'+
     (v.extra && v.extra.length ? ' — e.g. <code>'+esc(v.extra[0])+'</code>' : '');
 }
+// The verification badge (parked in HANDOFF-reliability until this pass set
+// the visual language): the same words the line always carried, now wearing
+// the page's shared treatment, hairline edge and status colour, so a checked
+// pack reads at a glance without expanding further. Words carry the meaning;
+// the glyph and colour only echo them.
+function verifyBadge(v) {
+  if (!v) return '';
+  const foreign=v.status==='foreign';
+  return '<p class="vbadge '+(foreign?'warn':'ok')+'"><span aria-hidden="true">'+(foreign?'⚠':'✓')+
+    '</span>'+verifyLine(v)+'</p>';
+}
 function sourceDetails(s) {
   const title=s.origin || (s.gated ? 'Licence required' : s.site==='libreagi' ? 'Members only' :
     s.site==='huggingface' ? 'Files only' : s.site==='mistral' ? 'Publisher link' :
@@ -135,7 +150,7 @@ function sourceDetails(s) {
     ${s.termsName?'<div>'+esc(s.termsName)+'</div>':''}</div>
     <div>${clock}${observation}${safety}
     ${s.quantId?'<div>Quant ID <code>'+esc(s.quantId)+'</code></div>':''}
-    ${s.verification?'<div>'+verifyLine(s.verification)+'</div>':''}
+    ${s.verification?verifyBadge(s.verification):''}
     </div>
   </div>`;
 }
@@ -568,7 +583,7 @@ function details(item, next, open) {
     '<div class="torrent-grid torrent-head"><span>Variant '+help('variant')+'</span><span>Size '+help('size')+'</span>'+
       '<span>Reported seeds '+help('seeds')+'</span><span>Leechers '+help('leechers')+'</span></div>'+
     choices.slice(0,eligible.length).map(packRow).join('')+
-    (separate.length ? '<details class="other-listings" data-disclosure="other"'+(!eligible.length || open.has('other')?' open':'')+
+    (separate.length ? '<details class="other-listings" data-disclosure="other"'+(open.has('other')?' open':'')+
       '><summary>Other listings · '+count(separate.length)+'</summary><p class="count-note">Excluded from the reported total.</p>'+
       choices.slice(eligible.length).map(packRow).join('')+'</details>' : '')+
     relatedVersions(item,open)+'<div id="modelHistory"></div>'+
@@ -587,18 +602,24 @@ function row(item, usesTotals) {
   const text=seeders===0 ? 'No seeders' : seeders>0 && seeders<3 ? 'At risk' : '';
   // The server attaches the seven-day direction on At risk rows; the words
   // carry the meaning, the colour only echoes them, as with the ping dots.
+  // The hover note is also read out as hidden text: a title alone never
+  // reaches a screen reader on an unfocusable element, or a phone without
+  // hover (the accessibility pass, 23 December 2026).
   let trendText='';
   if (item.trend) {
     const dir=item.trend.direction;
     const label=dir==='rising'?'↑ Rising':dir==='falling'?'↓ Falling':'→ Steady';
     const note=item.trend.delta ? 'Seeders '+(item.trend.delta>0?'up ':'down ')+
       'by '+count(Math.abs(item.trend.delta))+' over the last 7 days' : 'No seeder change over the last 7 days';
-    trendText='<small class="trend '+dir+'" title="'+esc(note)+'">'+label+'</small>';
+    trendText='<small class="trend '+dir+'" title="'+esc(note)+'">'+label+
+      '<span class="sr">. '+esc(note)+'</span></small>';
   }
   // Consecutive days at two seeders or fewer: the difference between a fresh
-  // drop and a week-long decline. Words, never colour alone.
+  // drop and a week-long decline. Words, never colour alone; the threshold
+  // rides along as hidden text for the same reason as the trend note.
   if (item.streak) trendText+='<small class="trend" title="Consecutive days at two seeders or fewer"> · '+
-    count(item.streak)+(item.streak===1?' day':' days')+' at risk</small>';
+    count(item.streak)+(item.streak===1?' day':' days')+' at risk'+
+    '<span class="sr"> at two seeders or fewer</span></small>';
   const target = new URLSearchParams();
   if (item.searchScope) target.set('match', item.searchScope);
   if (usesTotals) target.set('reported', String(item.reportedSeeds));
@@ -831,9 +852,10 @@ function render() {
   notice.className=delayed.some(s=>s.state==='offline')?'ping offline':
     delayed.some(s=>s.state==='partial')?'ping partial':'ping unchecked';
   el('intro').innerHTML=popular ? 'Ranked by activity from one recent torrent report.' :
-    risk ? (el('availability').value==='low'?'One or two seeds observed in six hours.':'No seeds observed in six hours.') :
-    (homeRisk!=null && !query ? '<a href="/at-risk">'+count(homeRisk)+' '+(homeRisk===1?'model is':'models are')+
-      ' at risk right now</a> &middot; seeders welcome' : '');
+    risk ? (el('availability').value==='low'?'One or two seeds observed in six hours.':introServed) :
+    view==='browse' ? (homeRisk!=null && !query ? '<a href="/at-risk">'+count(homeRisk)+' '+(homeRisk===1?'model is':'models are')+
+      ' at risk right now</a> &middot; seeders welcome' : '') :
+    introServed;
   const cols=usesTotals ? {repo:'Model',packCount:'Torrents',minSizeBytes:'Size',reportedSeeds:'Reported seeds'} :
     {repo:'Model',sizeBytes:'Size',seeders:risk?'Risk torrent seeds':popular?'Leading torrent seeds':'Leading torrent',leechers:'Leechers'};
   const head=Object.entries(cols).map(([key,name])=>{
@@ -1031,7 +1053,7 @@ async function load({automatic=false,focus}={}) {
     el('out').setAttribute('aria-busy','true');
     // A first visit starts from a blank page: a calm line beats an empty hole while
     // the catalogue arrives. Results already on screen are never covered up.
-    if (!el('out').children.length) el('out').innerHTML='<p class="empty">Loading the catalogue…</p>';
+    if (!el('out').children.length) el('out').innerHTML='<p class="empty loading">Loading the catalogue…</p>';
   }
   try {
     const res=await fetch('/api/catalog?'+url,{signal:current.signal});
@@ -1348,13 +1370,33 @@ function paintModel(item,next) {
   }
 }
 async function loadModel({automatic=false}={}) {
+  // First paint without the network: the page function embeds this model's own
+  // item as JSON (lib/views.mjs), so the page arrives whole instead of showing
+  // a loading line that the full listing then replaces (the mobile audit put
+  // the model page's layout shift at 0.599 from exactly that swap). The ?match
+  // filter narrows packs server-side, so it still takes the fetch path, as do
+  // the manual refresh and the five-minute refresh.
+  if (!automatic && !modelItem && !params.get('match')) {
+    const inline=document.getElementById('modelData');
+    if (inline) {
+      inline.remove();
+      try {
+        const parsed=JSON.parse(inline.textContent);
+        if (parsed.item?.repo?.toLowerCase()===model.toLowerCase()) {
+          paintModel(parsed.item,{items:[parsed.item],total:1,
+            lastFetch:parsed.fetchedAt,mirror:false,degraded:false,partial:false});
+          return;
+        }
+      } catch { /* A corrupt embed falls through to the fetch. */ }
+    }
+  }
   controller?.abort();
   const current=controller=new AbortController();
   if (!automatic) {
     clearUpdate();
     el('status').textContent='Loading…';
     el('out').setAttribute('aria-busy','true');
-    if (!el('out').children.length) el('out').innerHTML='<p class="empty">Loading the catalogue…</p>';
+    if (!el('out').children.length) el('out').innerHTML='<p class="empty loading">Loading the catalogue…</p>';
   }
   try {
     const url=new URLSearchParams({model});

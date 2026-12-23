@@ -7,7 +7,7 @@ summary,button,select { cursor:pointer }
 .skip { position:absolute; top:-10em; padding:1em; background:var(--paper); z-index:2 }
 .skip:focus { top:.4rem }
 [hidden],:empty:is(#warning,.pager,#intro) { display:none!important }
-button,input,select,.btn { border:1px solid var(--muted); border-radius:0; color:var(--fg); background:var(--card); font:inherit; min-height:42px; padding:6px 12px }
+button,input,select,.btn { border:1px solid var(--muted); border-radius:6px; color:var(--fg); background:var(--card); font:inherit; min-height:42px; padding:6px 12px }
 button,.btn { display:inline-flex; justify-content:center; align-items:center; gap:.45rem; font:600 .83rem/1.4 var(--mono); text-decoration:none }
 button:hover:not(:disabled),a:hover,summary:hover { color:var(--gold); text-decoration:underline; text-underline-offset:.22em }
 button:disabled { opacity:.55; cursor:default }
@@ -23,13 +23,23 @@ button:disabled { opacity:.55; cursor:default }
 nav { gap:2rem; border-block:1px solid var(--line); position:relative }
 nav::before { content:""; position:absolute; inset:-5px 0 auto; height:4px; background:var(--dither) }
 nav a { color:var(--fg); text-decoration:none; padding:.58rem .2rem; font-weight:600; border-bottom:3px solid transparent }
-nav [aria-current] { color:var(--gold); border-color:currentColor }
+nav [aria-current] { color:var(--gold); border-color:currentColor; background:color-mix(in srgb, var(--gold) 9%, transparent) }
+nav a:hover { color:var(--gold); text-decoration:none }
 #coverage { margin-left:auto }
 form { margin-top:1.2rem; gap:0 }
-input { flex:1; min-width:0; font:1rem var(--mono); padding:.8rem 1rem; border-right:0 }
+input { flex:1; min-width:0; font:1rem var(--mono); padding:.8rem 1rem }
+/* The search bar is the page's one signature surface: a rounded card holding
+   the field and the gold button as one instrument. The card's gold focus ring
+   is the keyboard indicator for the whole bar, so the inner field carries no
+   second outline of its own. */
+#f { border:1px solid var(--muted); border-radius:10px; padding:.3rem; background:var(--card); gap:.35rem }
+#f:focus-within { outline:3px solid var(--gold); outline-offset:2px }
+#f input { border:0; background:transparent; border-radius:6px; min-height:44px; padding:.65rem .8rem }
+#f input:focus-visible { outline:none }
+#f button { border-radius:8px }
 input::placeholder { color:var(--muted); opacity:1 }
-form button { min-height:48px; padding-inline:2rem; text-transform:uppercase; letter-spacing:.06em; font-size:.95rem }
-form input { min-height:48px }
+form button { min-height:44px; padding-inline:1.6rem; text-transform:uppercase; letter-spacing:.06em; font-size:.95rem }
+form input { min-height:44px }
 .fresh,#sources,footer,.sources,.meta,#intro,#status,.empty { font-size:.875rem; color:var(--muted) }
 .fresh { margin:.45rem 0 0; gap:0 1rem }
 #freshness { margin-right:0 }
@@ -56,7 +66,11 @@ th:first-child,td:first-child { text-align:left }
 .action { width:1% }
 .entry td { padding-block:.42rem }
 td { border-bottom:1px solid var(--line); white-space:nowrap }
-tr.entry:hover,tr.entry:focus-within,.selected { background:var(--dither) }
+/* Row hover is a warm gold wash, not the old pixel dither: the dither stays on
+   the brand surfaces (the ornament, the nav edge), while rows lighten visibly
+   in both themes. */
+tr.entry:hover,tr.entry:focus-within { background:color-mix(in srgb, var(--gold) 7%, var(--paper)) }
+.selected { background:color-mix(in srgb, var(--gold) 11%, var(--paper)) }
 td:first-child,.model-page { white-space:normal; overflow-wrap:anywhere }
 /* Compact rows: a model is two lines, its name and its info line, with the actions
    sitting inline at that height rather than stacking into their own block. */
@@ -233,7 +247,7 @@ footer p,#sources p { max-width:80ch }
 html.home form { margin-top:.55rem }
 /* The results heading is an <h2> on the home page (the hero carries the <h1>) and an
    <h1> once viewHtml promotes it on the other three routes. */
-.heading :is(h1,h2) { margin:0; font:800 clamp(1.85rem,3vw,2.3rem)/1.15 "Big Shoulders Display",Impact,sans-serif; text-transform:uppercase; overflow-wrap:anywhere }
+.heading :is(h1,h2) { margin:0; font:800 clamp(1.85rem,3vw,2.3rem)/1.15 "Big Shoulders Display",Impact,sans-serif; text-transform:uppercase; letter-spacing:.02em; overflow-wrap:anywhere }
 @media(max-width:680px) { .heading :is(h1,h2) { font-size:2rem } .hero h1 { letter-spacing:-.01em } }
 @media(forced-colors:active) { .hero h1 { color:CanvasText; background:none } }
 
@@ -309,7 +323,11 @@ button,.btn,input,select { font-family:Inter,system-ui,sans-serif }
 .fresh,#status,.count-note,td small,.torrent-row small,footer,.support { font-size:.875rem }
 .fresh #status { color:var(--fg) }
 .fresh #status:not(:empty)::after { content:" ·"; color:var(--muted) }
-.entry:hover,.entry:focus-within,.torrent-row:hover,.torrent-row:focus-within { background:var(--card) }
+.entry:hover,.entry:focus-within,.torrent-row:hover,.torrent-row:focus-within { background:color-mix(in srgb, var(--gold) 7%, var(--paper)) }
+/* Rows ease into their hover tint instead of snapping; the reduced-motion rule
+   at the top of the file still removes every transition for those visitors. */
+.entry,.torrent-row { transition:background-color 80ms ease }
+button,.btn,input,select { transition:border-color 80ms ease, background-color 80ms ease, color 80ms ease }
 .browse-table th,.browse-table td,.source-table th,.source-table td,
 .contributions th,.contributions td { font:inherit; font-variant-numeric:tabular-nums }
 .browse-table td,.source-table td,.source-table tbody th,.contributions td,.contributions tbody th {
@@ -383,7 +401,7 @@ button,.btn,input,select { font-family:Inter,system-ui,sans-serif }
 .help-button { display:inline-flex; width:44px; min-height:44px; padding:0; color:var(--gold); border:0;
   background:none; font-weight:700; vertical-align:middle }
 .help-popover { position:fixed; z-index:5; width:min(21rem,calc(100vw - 16px)); padding:.65rem .8rem;
-  background:var(--card); color:var(--fg); border:1px solid var(--muted); font-size:.875rem }
+  background:var(--card); color:var(--fg); border:1px solid var(--muted); border-radius:6px; font-size:.875rem }
 footer > details.support { border:0 }
 .model-view footer { margin-top:1rem }
 .model-view footer .titles { display:none }
@@ -459,3 +477,42 @@ button:hover:not(:disabled):not(.primary) { text-decoration:none; border-color:v
 /* The history label: direction word beside the sparkline, colour only echoing. */
 .history .trend.unknown { color:var(--muted) }
 
+/* ---- Accessibility and performance pass (23 December 2026 audit): the
+   verification badge, parked in HANDOFF-reliability until this pass set the
+   page's shared visual language. Same words the plain line always carried,
+   hairline edge, 4px radius, status colour: words carry the meaning, the
+   glyph and colour only echo it, exactly like the ping dots and trends. ---- */
+.vbadge { display:inline-flex; align-items:baseline; gap:.35rem; margin:.35rem 0 0; padding:.18rem .55rem;
+  border:1px solid var(--line); border-radius:6px; font:600 .75rem/1.5 var(--mono); max-width:100%; overflow-wrap:anywhere }
+.vbadge.ok { color:var(--status-healthy) }
+.vbadge.warn { color:var(--status-offline) }
+.vbadge code { font-size:.94em }
+
+
+/* ---- Touch-up pass (23 December 2026): the results land in one rounded
+   card. The table itself carries the border and radius, so the sticky header
+   and every row sit inside a single raised surface instead of lying flat on
+   the page. border-collapse:separate is what lets a table paint its own
+   rounded corners; the header's gold rules move onto its cells, which is
+   where they render under separate collapse. ---- */
+.browse-table,.source-table { border:1px solid var(--line); border-radius:12px; border-collapse:separate; border-spacing:0 }
+.browse-table thead th,.source-table thead th { border-block:1px solid var(--gold) }
+.browse-table thead th:first-child,.source-table thead th:first-child { border-top-left-radius:11px }
+.browse-table thead th:last-child,.source-table thead th:last-child { border-top-right-radius:11px }
+.browse-table tbody tr:last-child td,.source-table tbody tr:last-child td { border-bottom:0 }
+
+/* The first screenful is held open from the very first paint (an empty #out)
+   and only while the loading line shows, so the results' arrival cannot shove
+   the pager and footer down the page: they wait below the fold instead of
+   leaping. Real results and real empty states never reserve anything. */
+#out:empty,#out:has(> .empty.loading) { min-height:60vh }
+
+/* The home intro line fills from a second fetch (the at-risk count), after the
+   catalogue lands. Holding its height from the first paint stops that late
+   line from shoving the search, controls and results down the page. */
+html.home #intro:empty { display:block!important; min-height:1.5em }
+
+/* The pager above the results always fills on the home page (thousands of
+   models), so its height is held from the first paint too: the Previous /
+   Next buttons arrive into the space instead of growing the controls row. */
+html.home .controls .pager:empty { display:block!important; min-height:42px }

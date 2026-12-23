@@ -124,7 +124,8 @@ export function evaluateHealth(data, now = Date.now()) {
   else if (age > 45) problems.push(`The catalogue is ${age} minutes old, past its 30-minute freshness flag.`);
   for (const s of data.sources || []) {
     if (!s.count) problems.push(`${s.site} returned no listings.`);
-    else if (s.failed) problems.push(`${s.site} failed its last fetch and is serving retained rows.`);
+    else if (s.failed) problems.push(`${s.site} failed its last fetch and is serving retained rows` +
+      `${s.failureReason ? ` (${s.failureReason})` : ''}.`);
   }
   for (const p of data.pings || []) {
     if (!p.ok) problems.push(`${p.name} did not answer its last ping${p.lastOk ? '' : ' and never has'}.`);
