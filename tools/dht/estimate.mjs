@@ -19,14 +19,21 @@
 // Usage:
 //   node estimate.mjs --out <dir> [--catalog <url-or-file>] [--limit N]
 //                     [--concurrency N] [--budget-minutes N] [--fresh-hours N]
+//                     [--risky-fresh-hours N] [--only all|at-risk]
+//
+// --risky-fresh-hours sets how soon an at-risk hash is re-measured (six by
+// default, against twenty for everything else). --only at-risk walks that set
+// alone and merges into the previous publication; with no previous file it
+// refuses to publish rather than blanking every other estimate on the site.
 //
 // Exit 0: the run finished or hit its budget with at least one measurement.
 // Exit 1: nothing was measured (the workflow then pushes nothing).
 
-import { readFile, writeFile, readdir, rm } from 'node:fs/promises';
+import { readFile, writeFile, readdir, rm, mkdir } from 'node:fs/promises';
 import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import DHT from 'bittorrent-dht';
+import { planWalk } from './plan.mjs';
 
 const args = process.argv.slice(2);
 const arg = (name, fallback) => {
@@ -39,6 +46,14 @@ const limit = Number(arg('limit', 0)) || 0;
 const concurrency = Math.max(1, Number(arg('concurrency', 100)) || 100);
 const budgetMinutes = Math.max(1, Number(arg('budget-minutes', 240)) || 240);
 const freshHours = Math.max(1, Number(arg('fresh-hours', 20)) || 20);
+// At-risk hashes are re-walked far sooner than the rest. A pack with no seeders
+// can gain or lose its last one inside a day, so a stale estimate is worst
+// exactly where it matters most; everything else keeps the plain daily cycle.
+const riskyFreshHours = Math.max(1, Number(arg('risky-fresh-hours', 6)) || 6);
+// 'all' walks the full catalogue, 'at-risk' walks only hashes at or below the
+// at-risk band, which is what the second, shorter daily run uses.
+const only = arg('only', 'all');
+const RISKY_MAX_SEEDERS = 2;
 const lookupTimeoutMs = 30000;
 const checkpointEvery = 500;
 
@@ -58,13 +73,19 @@ async function loadCatalog(source) {
   const rows = Array.isArray(data.rows) ? data.rows : [];
   if (!rows.length) throw Error('catalogue export is empty');
   const hashes = new Set();
+  // Highest seeder count reported for each hash, so the risky set can be
+  // ordered and filtered without a second pass over the export.
+  const seeders = new Map();
   let skippedV2 = 0;
   for (const row of rows) {
     const hash = String(row.hash || '').toLowerCase();
-    if (/^[0-9a-f]{40}$/.test(hash)) hashes.add(hash);
-    else if (/^[0-9a-f]{64}$/.test(hash)) skippedV2++;
+    if (/^[0-9a-f]{40}$/.test(hash)) {
+      hashes.add(hash);
+      const n = Number(row.seeders);
+      if (Number.isFinite(n)) seeders.set(hash, Math.max(seeders.get(hash) ?? -1, n));
+    } else if (/^[0-9a-f]{64}$/.test(hash)) skippedV2++;
   }
-  return { hashes: [...hashes], skippedV2 };
+  return { hashes: [...hashes], seeders, skippedV2 };
 }
 
 function loadPrevious() {
@@ -110,24 +131,44 @@ function lookupPeers(dht, hash) {
 
 async function main() {
   const startedAt = Date.now();
+  // The output directory is created rather than assumed: a run into a fresh
+  // checkout or a throwaway directory must work the same as one into the repo
+  // root, and a checkpoint write is the last place to discover it is missing.
+  await mkdir(outDir, { recursive: true });
   const deadline = startedAt + budgetMinutes * 60000;
-  console.log(`DHT estimator starting ${nowIso()}; catalogue: ${catalog}`);
-  const { hashes, skippedV2 } = await loadCatalog(catalog);
+  console.log(`DHT estimator starting ${nowIso()}; catalogue: ${catalog}; only: ${only}`);
+  const { hashes, seeders, skippedV2 } = await loadCatalog(catalog);
   const previous = loadPrevious();
-  const freshWindow = freshHours * 3600000;
   const results = { ...(previous?.hashes || {}) };
-  const todo = [];
-  let fresh = 0;
-  for (const hash of hashes) {
-    const prior = results[hash];
-    if (prior && Date.now() - prior.at < freshWindow) { fresh++; continue; }
-    todo.push(hash);
+  // A hash that has left the catalogue is dropped rather than carried forever,
+  // so the publication stays the size of the catalogue instead of growing.
+  const inCatalogue = new Set(hashes);
+  const dropped = Object.keys(results).filter(h => !inCatalogue.has(h));
+  for (const hash of dropped) delete results[hash];
+  if (dropped.length) console.log(`${dropped.length} hashes left the catalogue, dropped from the publication`);
+  // A partial run ('only: at-risk') merges into the previous publication. With
+  // no previous file it would publish an at-risk-only set and blank every other
+  // estimate on the site, so it publishes nothing instead: a missing run is
+  // honest, a wiped one is not.
+  if (only !== 'all' && !previous) {
+    console.error(`refusing to publish: --only ${only} needs a previous dht-latest.json to merge into`);
+    process.exit(1);
   }
-  if (limit > 0) todo.splice(limit);
-  console.log(`${hashes.length} unique v1 hashes (${skippedV2} v2-only skipped), ${fresh} fresh carried forward, ${todo.length} to walk`);
+  const plan = planWalk({ hashes, seeders, results, now: startedAt, freshHours,
+    riskyFreshHours, only, limit, riskyMax: RISKY_MAX_SEEDERS });
+  const todo = plan.todo.slice();
+  console.log(`${hashes.length} unique v1 hashes (${skippedV2} v2-only skipped), ` +
+    `${plan.risky} at risk, ${plan.carried} fresh carried forward, ${plan.total} due, ${todo.length} to walk`);
   if (!todo.length && !Object.keys(results).length) {
     console.error('nothing to measure and nothing carried forward');
     process.exit(1);
+  }
+
+  if (!todo.length) {
+    // Nothing due: republishing the same numbers with a new timestamp would put
+    // a contentless commit on the data branch every run, so stop here.
+    console.log(`nothing due: ${plan.carried} fresh carried forward, ${Object.keys(results).length} already published`);
+    process.exit(0);
   }
 
   const dht = new DHT({ bootstrap: true });
@@ -172,4 +213,8 @@ async function main() {
   console.log(`done ${nowIso()}: ${measured} walked this run, ${payload.count} total, ${Math.round((Date.now() - startedAt) / 60000)} min`);
 }
 
-main().catch((error) => { console.error(String(error)); process.exit(1); });
+// Only run when invoked directly, so planWalk and the loaders stay testable
+// without touching a DHT or the network.
+if (process.argv[1] && import.meta.url === new URL(`file://${process.argv[1]}`).href) {
+  main().catch((error) => { console.error(String(error)); process.exit(1); });
+}

@@ -5,6 +5,6 @@
   "type": "module",
   "description": "DHT peer estimation for the Swarm Finder catalogue. Runs only inside the scheduled GitHub Action; the site itself stays zero-dependency.",
   "dependencies": {
-    "bittorrent-dht": "^9.0.0"
+    "bittorrent-dht": "9.0.3"
   }
 }
