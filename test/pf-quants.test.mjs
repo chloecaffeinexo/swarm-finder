@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { pfQuantIds, pfQuantLabel, pfQuantRow } from '../lib/sources.mjs';
+import { pfPackRows, pfQuantIds, pfQuantLabel, pfQuantRow } from '../lib/sources.mjs';
 import { planQuantWork } from '../lib/import.mjs';
 
 // The measured shape of a multi-quant repo (22 December 2026,
@@ -93,4 +93,74 @@ test('planQuantWork spends the per-cycle budget on listed repos only', () => {
   // A repo whose lookup failed or is unlisted contributes nothing even when the
   // quant list survived on its value.
   assert.equal(planQuantWork([{ rows: null, quantIds: [{ quant: 'q1' }] }]).length, 0);
+});
+
+// The measured shape of the packs[] array, live since 22 December 2026 (issue #467,
+// closed as fixed): the served pack's own entry plus one entry per other live pack,
+// each with spec, infohash, magnet, torrent, seeders and revision.
+const packsResponse = {
+  infohash: '3cde64a976b4935500d86ba090b14cd47ffebfa7',
+  servedSpec: 'v1.0',
+  revision: 'c1899de289a04d12100db370d81485cdf75e47ca',
+  license: 'apache-2.0',
+  files: [{ path: 'model.safetensors' }],
+  packs: [
+    { spec: 'v1.0', infohash: '3cde64a976b4935500d86ba090b14cd47ffebfa7',
+      magnet: 'magnet:?xt=urn:btih:3cde64a976b4935500d86ba090b14cd47ffebfa7', seeders: 13,
+      revision: 'c1899de289a04d12100db370d81485cdf75e47ca' },
+    { spec: 'v1.1', infohash: 'f14bb230e35572a3d62ade8ae28074853acfe969',
+      magnet: 'magnet:?xt=urn:btih:f14bb230e35572a3d62ade8ae28074853acfe969&tr=udp%3A%2F%2Ftracker.pirateface.co%3A6969%2Fannounce',
+      seeders: 1, revision: 'c1899de289a04d12100db370d81485cdf75e47ca' },
+  ],
+};
+
+test('pfPackRows lists every packs[] entry except the served one, with Pirate Face magnets', () => {
+  const rows = pfPackRows('Qwen/Qwen3-0.6B', packsResponse);
+  assert.equal(rows.length, 1);
+  const [v11] = rows;
+  assert.equal(v11.site, 'pirateface');
+  assert.equal(v11.repo, 'Qwen/Qwen3-0.6B');
+  assert.equal(v11.spec, 'v1.1');
+  assert.equal(v11.infohash, 'f14bb230e35572a3d62ade8ae28074853acfe969');
+  assert.equal(v11.magnet, 'magnet:?xt=urn:btih:f14bb230e35572a3d62ade8ae28074853acfe969&tr=udp%3A%2F%2Ftracker.pirateface.co%3A6969%2Fannounce');
+  assert.equal(v11.seeders, 1);
+  assert.equal(v11.revision, 'c1899de289a04d12100db370d81485cdf75e47ca');
+  assert.equal(v11.license, 'apache-2.0');
+  assert.equal(v11.fileCount, 1);
+  assert.equal(v11.listed, true);
+  assert.equal(v11.gated, false);
+  assert.equal(v11.seedersSource, 'pirateface packs');
+});
+
+test('pfPackRows invents nothing: absent or malformed packs, missing seeders, missing magnet', () => {
+  assert.deepEqual(pfPackRows('org/a', {}), []);
+  assert.deepEqual(pfPackRows('org/a', null), []);
+  assert.deepEqual(pfPackRows('org/a', { packs: [] }), []);
+  // An entry without a 40-hex infohash is not a swarm and is skipped whole.
+  assert.deepEqual(pfPackRows('org/a', { packs: [{ infohash: 'not-a-hash', spec: 'v1.1' }] }), []);
+  // An entry without a magnet falls back to its own published infohash, no tracker invented.
+  const [bare] = pfPackRows('org/a', {
+    infohash: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
+    servedSpec: 'v1.0',
+    packs: [{ spec: 'v1.1', infohash: 'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb' }],
+  });
+  assert.equal(bare.magnet, 'magnet:?xt=urn:btih:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb&dn=org%2Fa');
+  assert.equal(bare.seeders, null);
+  assert.equal(bare.revision, null);
+  assert.equal(bare.spec, 'v1.1');
+});
+
+test('pfPackRows is symmetric: a v1.1-served repo lists its v1.0 sibling', () => {
+  const rows = pfPackRows('org/a', {
+    infohash: 'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb',
+    servedSpec: 'v1.1',
+    packs: [
+      { spec: 'v1.1', infohash: 'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb', seeders: 2 },
+      { spec: 'v1.0', infohash: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa', seeders: 7 },
+    ],
+  });
+  assert.equal(rows.length, 1);
+  assert.equal(rows[0].spec, 'v1.0');
+  assert.equal(rows[0].seeders, 7);
+  assert.match(rows[0].note, /served v1\.1 pack/);
 });

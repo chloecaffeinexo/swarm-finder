@@ -24,8 +24,9 @@ async function resolve(rows,q) {
   const liveHashes = new Set(live.map(identity).filter(Boolean));
   const merged = rows.filter(r => {
     if (r.site !== 'pirateface' || !checked.has(r.repo?.toLowerCase())) return true;
-    // A live repo lookup returns the served pack only. Keep listed twins and
-    // quant packs from the scheduled snapshot unless absence was confirmed.
+    // A live repo lookup returns the served pack plus every pack its packs[]
+    // array names. Keep any other snapshot rows (quant packs, twins a live
+    // response left out) unless absence was confirmed.
     return listed.has(r.repo.toLowerCase()) && identity(r) && !liveHashes.has(identity(r));
   }).concat(keepLastCounts(live, rows.filter(r => r.site === 'pirateface')));
   const carried = new Set(merged.map(r=>r.repo?.toLowerCase()));
