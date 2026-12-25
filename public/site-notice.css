@@ -1,0 +1,27 @@
+#site-notice {
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:.75rem;
+  padding:0 3%;
+  background:color-mix(in srgb, var(--gold) 9%, var(--paper));
+  border-bottom:1px solid var(--line);
+  color:var(--fg);
+  font-size:.875rem;
+  line-height:1.4;
+}
+#site-notice span { padding:.45rem 0 }
+#site-notice strong { color:var(--gold) }
+#site-notice button {
+  flex:none;
+  width:42px;
+  min-height:42px;
+  padding:0;
+  background:transparent;
+  border:0;
+  color:inherit;
+  cursor:pointer;
+  font:1.4rem/1 system-ui,sans-serif;
+}
+#site-notice button:hover { color:var(--gold); text-decoration:none }
+#site-notice button:focus-visible { outline:2px solid var(--gold); outline-offset:-4px }

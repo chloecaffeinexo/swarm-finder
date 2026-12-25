@@ -8,6 +8,12 @@ This file is the manual fallback the site depends on. It lives in the runbook
 rather than in a page on the site for one reason: a page explaining how to get
 the catalogue when the site is down is useless on the site that is down.
 
+## Site notice
+
+[Edit public/notices.json](https://github.com/chloecaffeinexo/swarm-finder/edit/main/public/notices.json) and commit to main. Vercel deploys the change automatically. No version bump or release is needed.
+
+Set `"active": null` to hide the banner or use a message name such as `"active": "dump"`. Each message contains a bold heading and a short explanation in plain text. Keep all entries public and free of operational details. Check the result on a fresh page load after deployment. Dismissal lasts for the tab session, and a different message appears even after dismissal.
+
 ## The three things that are actually independent
 
 The site is the convenience layer. Three things sit behind it and none of them
