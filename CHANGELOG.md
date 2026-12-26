@@ -131,6 +131,21 @@ preserved focus across model-page controls on refresh, and raised undersized tou
 targets and mobile model links to at least 40px. Atom feeds now include
 `<author><name>Swarm Finder</name></author>` for RFC 4287 compliance.
 
+## 26 December 2026 · The model page reads cleanly on a phone (also v0.10.0)
+
+On a phone, the magnet button, the shared hash and the revision note were drawn
+over the seed and leecher figures. The hash and revision note now sit in the
+row's own flow beneath the figures, so they can wrap onto as many lines as they
+need without covering a count or the next row, and only the Copy magnet button
+is placed over the row's corner.
+
+The four column headings no longer scatter. Each label sits on one line with its
+help button directly beneath it, the same way in all four columns, because side
+by side the three inline pairs need about fifty pixels more than a 320px screen
+has and the browser answered by breaking "Leechers" mid-word. Size, reported
+seeds and leechers now share a baseline in every row, so a freshness note under
+one figure no longer shifts that number out of line with its neighbours.
+
 ## 23 December 2026 · The other listings read like Worth saving's (also v0.9.7)
 
 Browse, Popular and At risk now use the Worth saving table layout, with
@@ -367,58 +382,4 @@ rendering and the static surface), and home, Sources, docs and privacy pages
 plus all five new endpoints were exercised against `tools/local.mjs` in
 headless Chrome with no console errors. Chloe reviewed the privacy policy's
 wording before release.
-
-## 23 December 2026 · Grok's 23 December feedback: polish, states and a status strip (v0.9.1)
-
-The second Grok review of the week (kept verbatim in `feedback-grok-20261223.md`)
-said the remaining gap to flawless is mostly polish: visual hierarchy and
-spacing, calm empty/loading/error states, a visible operational status, and
-discoverability of the open data. Each was resolved within the qcai signature
-style, so no hue, font or structure changed.
-
-The visual pass touches only CSS: desktop rows breathe a little more
-(`.72rem` block padding, desktop only, so the mobile card layouts keep their
-own rhythm), the search and controls get more room, and button hovers shift
-colour and edge instead of underlining, while links keep the underline. Seeds
-keep their gold `<strong>` emphasis and everything stays tabular-numeric; no
-second accent was introduced, because the style guide already reserves gold
-for exactly the jobs Grok named.
-
-States are now said in place. A first visit shows "Loading the catalogue…"
-instead of a blank hole; a failed first load states itself and points at
-Retry; the zero-result browse view ends with a Reset filters button that runs
-the controls' own reset. The Sources page opens with a one-line status strip:
-catalogue age, refresh target, DHT publication state and (fetched once from
-the cached `/api/dump`) the daily dump's date, with degraded states named in
-words. The model page's history label now states its direction in words beside
-the sparkline, and DHT figures are labelled "DHT peer estimate · separate
-from the tracker counts" in both the row and its help text. The footer's Data
-& feeds section is open by default and names the CLI.
-
-Verified: 191 tests pass (six new in `test/frontend-polish.test.mjs` covering
-the empty state's action, the status strip's healthy and degraded shapes, the
-history direction label, the calm-state wording and the open footer);
-`tools/contrast-check.mjs` passes unchanged; the home, Sources and model pages
-and the zero-result search were rendered in headless Chrome against
-`tools/local.mjs` (3,653-model snapshot) with no console errors. A full
-Lighthouse mobile pass remains deploy-day work: no lighthouse binary is
-installed here and the review itself said to avoid new dependencies.
-
-Added a portable offline/read-only mirror builder (`tools/build-mirror.mjs`)
-that turns a feed snapshot into a self-contained local site (`index.html` with
-embedded search, script-free `owners/` pages, `status.json` and
-`recovery.txt`) with zero network calls, bounded gzip decompression, strict
-HTML/URL sanitisation and staged output replacement.
-
-Added signed release provenance tooling (`public/origin.json` unsigned schema
-awaiting offline signing, `docs/provenance.md`, `lib/provenance.mjs` and
-`tools/verify-release.mjs`) using built-in Ed25519 and SHA-256 verification
-to report data, code, freshness and address separately across five distinct
-labels with rollback, revocation, rotation and historical-read support.
-
-Added a public mirror directory (`public/mirrors.json`) and bounded fallback
-helper (`lib/mirrors.mjs`) that separates verified, stale and unverified
-mirrors, rejects arbitrary user-supplied URLs, and exposes verified mirror
-alternatives in `/api/status`, `/api/dump`, `tools/cli.mjs` (`status` and
-`mirrors`), `/docs` and `/llms.txt`.
 

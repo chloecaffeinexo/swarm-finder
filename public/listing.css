@@ -489,6 +489,21 @@ footer > details.support { border:0 }
   .torrent-grid > :nth-child(2) { text-align:left }
   .torrent-head > :first-child { grid-column:1/-1 }
   .torrent-head > span { text-align:left; white-space:normal }
+  /* Label over its help button, the same way in all four columns. Side by
+     side they do not fit: at 320px three inline pairs need about 50px more
+     than the header has, which broke "Leechers" mid-word, and "Reported
+     seeds" wrapped with its ? stranded beside half the label. Stacked, every
+     label keeps whole words and the four buttons form one tidy line. */
+  .torrent-head { align-items:start }
+  .torrent-head > span { display:flex; flex-direction:column; align-items:flex-start; gap:0 }
+  .torrent-head > span:not(:first-child) { align-items:flex-end }
+  /* Figures start at the top of their cell, so size, seeds and leechers share
+     a baseline and a note under one of them cannot shift its number out of
+     line with the others. */
+  .torrent-grid { align-items:start }
+  /* Keep the variant line at least as tall as the Copy magnet button beside it. */
+  .torrent-grid > .variant { min-height:44px; align-content:center }
+  .torrent-row > .pack-id-meta { padding:.1rem .25rem .6rem }
   .torrent-copy { max-width:7.65rem; right:0 }
   .torrent-copy .copy,.torrent-copy .btn { padding-inline:.45rem }
   .torrent-details { padding-inline:.15rem }
@@ -676,7 +691,10 @@ html:not(.home) .fresh > #status:first-child { display:none }
 .alert-recovery { color:var(--alert); font-weight:600 }
 
 /* Shared hash, revision note and filename-only verification caveat */
-.pack-id-meta { margin-top:.3rem; font-size:.76rem; color:var(--muted); overflow-wrap:anywhere }
+/* The hash and revision note sits in the row's normal flow, under the figures,
+   so it can wrap onto as many lines as it needs without covering the counts or
+   the next row. Only the Copy magnet button is placed over the row's corner. */
+.pack-id-meta { padding:.1rem .55rem .55rem; font-size:.76rem; line-height:1.45; color:var(--muted); overflow-wrap:anywhere }
 .pack-id-meta code { font-family:var(--mono); font-size:.74rem }
 .verify-note { display:block; font-size:.78rem; color:var(--muted); font-weight:400 }
 /* The delayed-source link is a standalone control, so it keeps a full touch target. */

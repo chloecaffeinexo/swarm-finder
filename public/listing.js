@@ -617,8 +617,7 @@ function details(item, next, open) {
       (p.magnet ? openButton(p.magnet,variant) : '')+'</div>'+
       '<details data-disclosure="'+esc(id)+'-technical"'+(open.has(id+'-technical')?' open':'')+'><summary>Technical details</summary>'+
       (p.dht ? '<p>DHT peer estimate '+help('dht')+' '+count(p.dht.peers)+' · separate from the tracker counts</p>' : '')+
-      packDetails(p,variant)+'</details></div></details><div class="torrent-copy">'+
-      (p.magnet ? copyButton(p.magnet,'Copy magnet',variant) : torrentAction(p,variant))+
+      packDetails(p,variant)+'</details></div></details>'+
       (()=>{
         const revs=[...new Set((p.sites||[]).map(s=>s.revision).filter(Boolean))];
         const specs=[...new Set([p.spec,...(p.sites||[]).map(s=>s.spec)].filter(Boolean))];
@@ -629,6 +628,8 @@ function details(item, next, open) {
         else if (revs.length>1) bits.push('<span class="alert">Different revisions reported ('+revs.map(r=>esc(r.slice(0,9))).join(', ')+')</span>');
         return bits.length ? '<div class="pack-id-meta">'+bits.join(' · ')+'</div>' : '';
       })()+
+      '<div class="torrent-copy">'+
+      (p.magnet ? copyButton(p.magnet,'Copy magnet',variant) : torrentAction(p,variant))+
       '</div></div>';
   };
   const isLegacy = item.reportedSeeds === undefined;
