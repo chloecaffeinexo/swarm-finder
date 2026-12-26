@@ -14,16 +14,17 @@
 <meta property="og:title" content="Swarm Finder - One Model, One Swarm">
 <meta property="og:description" content="Find where open-weight AI models are actually seeded. One search across every torrent site, with real seeder counts and one swarm per model.">
 <meta property="og:url" content="https://swarm.qcai.uk/">
-<meta property="og:image" content="https://swarm.qcai.uk/og-1200x630.png">
+<meta property="og:image" content="https://swarm.qcai.uk/og-home-1200x630.png">
 <meta property="og:image:type" content="image/png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="Swarm Finder: black and gold dithered swarm of peers around the heading Swarm Finder">
+<meta property="og:image:alt" content="Swarm Finder: gold peer network beside the Swarm Finder heading">
+<meta name="twitter:site" content="@_QCAI">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Swarm Finder - One Model, One Swarm">
 <meta name="twitter:description" content="Find where open-weight AI models are actually seeded. One search across every torrent site, with real seeder counts and one swarm per model.">
-<meta name="twitter:image" content="https://swarm.qcai.uk/og-1200x630.png">
-<meta name="twitter:image:alt" content="Swarm Finder: black and gold dithered swarm of peers around the heading Swarm Finder">
+<meta name="twitter:image" content="https://swarm.qcai.uk/og-home-1200x630.png">
+<meta name="twitter:image:alt" content="Swarm Finder: gold peer network beside the Swarm Finder heading">
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -111,7 +112,7 @@ try { if (location.pathname.replace(/\/+$/, '') === '') document.documentElement
 </head>
 <body>
 <a href="#results" class="skip">Skip to listings</a>
-<script src="/site-notice.js" defer></script>
+<script src="/site-notice.js"></script>
 <header class="shell">
   <div class="brand">
     <a href="/" class="wordmark"><img width="54" height="54" src="/favicon-64.png" alt=""><span>Swarm Finder.</span></a>
@@ -139,7 +140,7 @@ try { if (location.pathname.replace(/\/+$/, '') === '') document.documentElement
     <button id="applyUpdate" hidden>Show updated order</button>
   </div>
   <div class="heading">
-    <h2 id="results" tabindex="-1">Results</h2>
+    <h1 id="results" tabindex="-1">Open-weight AI model torrents</h1>
   </div>
   <p id="intro"></p>
   <div class="controls" id="controls">
@@ -149,7 +150,11 @@ try { if (location.pathname.replace(/\/+$/, '') === '') document.documentElement
       <label>Source<select id="source"><option value="">All sources</option></select></label>
       <label id="availabilityLabel">Availability<select id="availability"></select></label>
       <label>Licence<select id="license"><option value="">Any licence</option></select></label>
+      <label>Owner<input type="text" id="owner" placeholder="e.g. Qwen" autocomplete="off"></label>
+      <label>Format<select id="format"><option value="">Any format</option></select></label>
       <label>Quantisation<select id="quant"><option value="">Any quant</option></select></label>
+      <label>Shared hash<input type="text" id="hash" placeholder="40 or 64 hex chars" autocomplete="off" spellcheck="false"></label>
+      <label>Min recent seeders<input type="number" id="minSeeders" min="0" step="1" inputmode="numeric" placeholder="any"></label>
       <label>Size from (GiB)<input type="number" id="sizeMin" min="0" step="any" inputmode="decimal" placeholder="any"></label>
       <label>Size to (GiB)<input type="number" id="sizeMax" min="0" step="any" inputmode="decimal" placeholder="any"></label>
     </div>
@@ -162,6 +167,13 @@ try { if (location.pathname.replace(/\/+$/, '') === '') document.documentElement
         <button id="watchImport">Import list</button>
         <button id="watchClear">Clear</button>
         <button id="watchAlerts" aria-pressed="false" title="Browser alerts for watched models: fading swarms and stale observations">Alerts</button>
+        <button id="watchAlertsOff" type="button" hidden>Turn alerts off</button>
+      </div>
+      <div id="alertPanel" class="alert-panel" aria-live="polite">
+        <span id="alertStatus"></span>
+        <span id="alertLastCheck"></span>
+        <span id="alertTriggers"></span>
+        <span id="alertRecovery" class="alert-recovery" hidden></span>
       </div>
       <div class="exporter">
         <label>Export<select id="exportFormat"><option value="json">JSON</option><option value="csv">CSV</option></select></label>
@@ -178,14 +190,13 @@ try { if (location.pathname.replace(/\/+$/, '') === '') document.documentElement
   <div class="pager bottom"></div>
   <footer>
     <!-- catalogue-help -->
-    <!-- Open by default so the dump magnet, feeds and API are found without
-         hunting (23 December 2026 feedback: discoverability of the open data). -->
     <details id="data-feeds"><summary>Data &amp; feeds</summary>
     <p class="lede">
-      The whole catalogue, every day, as a dated torrent:
+      <span id="dumpLinks">The whole catalogue, every day, as a dated torrent:
       <a id="dumpMagnet" href="https://data.qcai.uk/latest-magnet.txt" rel="noopener">dump magnet</a>
       &middot; <a id="dumpTorrent" href="https://data.qcai.uk/latest.torrent" rel="noopener">torrent file</a><span id="dumpDate"></span>.
-      If this site is ever down, the dump still has everything.
+      If this site is ever down, the dump still has everything.</span>
+      <span id="dumpUnavailable" hidden>Daily data dumps are temporarily unavailable.</span>
       Subscribe to
       <a href="/feeds/popular.atom">Popular</a>,
       <a href="/feeds/at-risk.atom">At risk</a> or
@@ -198,7 +209,7 @@ try { if (location.pathname.replace(/\/+$/, '') === '') document.documentElement
     <details id="help"><summary>Help &amp; FAQs</summary>
     <div class="faq">
       <details id="sources"><summary>Refresh schedule and source coverage</summary>
-        <p>Checks target every 15 minutes. A fetch may carry an older report. Pirate Face is sampled in batches and checked directly on Browse searches. The opentrackr filter requires a recent response for a public hash. See <a href="/sources">Sources</a> for current coverage.</p>
+        <p>Checks target hourly. A fetch may carry an older report. Pirate Face is sampled in batches and checked directly on Browse searches. The opentrackr filter requires a recent response for a public hash. See <a href="/sources">Sources</a> for current coverage.</p>
       </details>
       <details>
         <summary>How does Swarm Finder work?</summary>
@@ -257,7 +268,7 @@ try { if (location.pathname.replace(/\/+$/, '') === '') document.documentElement
     </details>
     <!-- /catalogue-help -->
     <p class="credit">
-      <a href="https://github.com/chloecaffeinexo/swarm-finder/releases/tag/v0.9.7">What changed in v0.9.7</a> &middot;
+      <a href="https://github.com/chloecaffeinexo/swarm-finder/releases/tag/v0.10.0">What changed in v0.10.0</a> &middot;
       Built by Chloe. &middot; <a href="https://dev.qcai.uk" rel="noopener">dev.qcai.uk</a>
       &middot; <a href="/feeds/popular.atom">Atom feeds</a>
       &middot; <a href="https://github.com/chloecaffeinexo/swarm-finder" rel="noopener">Source on GitHub</a>

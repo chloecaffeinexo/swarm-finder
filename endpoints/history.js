@@ -2,6 +2,7 @@ import { getCache } from '@vercel/functions';
 import { readHistory, windowSeries, atRiskStreak } from '../lib/history.mjs';
 import { allowRead, READ_LIMITS } from '../lib/ratelimit.mjs';
 import { clientIp } from '../lib/client-ip.mjs';
+import { sendCached } from '../lib/hot-cache.mjs';
 
 // One model's seeder history: the best known seeder count per UTC day, kept
 // for thirty days. Read-only; the refresh cycle does the writing.
@@ -42,9 +43,12 @@ export default async function handler(req,res) {
     const history=stored && (stored.state ?? stored);
     const result=history && windowSeries(history,repo,Date.now(),days);
     if (!result || !result.seeders.some(v=>v!=null)) return fail(404,'No history for that model yet.');
-    res.setHeader('Cache-Control','public, max-age=0, s-maxage=900');
-    res.end(JSON.stringify({repo,window:days,days:result.days,seeders:result.seeders,
-      observed:result.observed,direction:result.direction,delta:result.delta,
-      streak:atRiskStreak(history,repo)}));
+    return sendCached(req, res, {
+      body: JSON.stringify({repo,window:days,days:result.days,seeders:result.seeders,
+        observed:result.observed,direction:result.direction,delta:result.delta,
+        streak:atRiskStreak(history,repo)}),
+      contentType: 'application/json; charset=utf-8',
+      cacheControl: 'public, max-age=0, s-maxage=900, stale-while-revalidate=300',
+    });
   } catch {return fail(503,'History temporarily unavailable. Try again shortly.');}
 }

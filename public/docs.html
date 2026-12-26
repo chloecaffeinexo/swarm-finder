@@ -7,10 +7,22 @@
 <meta name="description" content="Swarm Finder's public API, feeds, daily dump and CLI, documented with copyable examples. No login, no keys, no tracking.">
 <meta name="color-scheme" content="dark light">
 <link rel="canonical" href="https://swarm.qcai.uk/docs">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Swarm Finder">
 <meta property="og:title" content="API &amp; data | Swarm Finder">
 <meta property="og:description" content="Swarm Finder's public API, feeds, daily dump and CLI, documented with copyable examples. No login, no keys, no tracking.">
 <meta property="og:url" content="https://swarm.qcai.uk/docs">
-<meta property="og:image" content="https://swarm.qcai.uk/og-1200x630.png">
+<meta property="og:image" content="https://swarm.qcai.uk/og-docs-1200x630.png">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Swarm Finder: API and data with a gold pair of code brackets">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:site" content="@_QCAI">
+<meta name="twitter:title" content="API &amp; data | Swarm Finder">
+<meta name="twitter:description" content="Swarm Finder's public API, feeds, daily dump and CLI, documented with copyable examples. No login, no keys, no tracking.">
+<meta name="twitter:image" content="https://swarm.qcai.uk/og-docs-1200x630.png">
+<meta name="twitter:image:alt" content="Swarm Finder: API and data with a gold pair of code brackets">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <script>try { if (localStorage.getItem('theme') === 'light') document.documentElement.setAttribute('data-theme', 'light'); } catch (e) {}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -34,7 +46,7 @@
   h3 { font-size:1rem; margin:1.4rem 0 .3rem; }
   nav { display:flex; gap:1.6rem; flex-wrap:wrap; border-block:1px solid var(--line);
     padding:.6rem 0; margin:.8rem 0 1.6rem; font-weight:600; }
-  nav a { color:var(--fg); text-decoration:none; border-bottom:3px solid transparent; padding:.3rem 0; }
+  nav a { color:var(--fg); text-decoration:none; border-bottom:3px solid transparent; padding:.3rem 0; min-height:40px; min-width:40px; justify-content:center; display:inline-flex; align-items:center; }
   nav a[aria-current] { color:var(--gold); border-color:currentColor; }
   code, pre { font-family:"JetBrains Mono",monospace; }
   code { font-size:.92em; background:var(--card); padding:.08em .35em; border:1px solid var(--line); }
@@ -43,7 +55,7 @@
   table { border-collapse:collapse; width:100%; font-variant-numeric:tabular-nums; font-size:.9rem; }
   th, td { text-align:left; border-block:1px solid var(--line); padding:.45rem .5rem; vertical-align:top; }
   th { border-bottom:1px solid var(--gold); }
-  td code { white-space:nowrap; }
+  :not(pre) > code { overflow-wrap:anywhere; }
   .lede { color:var(--muted); }
   .back { display:inline-block; margin-top:.8rem; }
   :focus-visible { outline:3px solid var(--gold); outline-offset:3px; }
@@ -55,13 +67,13 @@
 </head>
 <body>
 <a class="skip" href="#content">Skip to content</a>
-<script src="/site-notice.js" defer></script>
+<script src="/site-notice.js"></script>
 <main id="content">
   <p><a href="/">Swarm Finder</a> &middot; API &amp; data</p>
   <h1>API &amp; data</h1>
   <p class="lede">Everything on this site is public and unauthenticated: no login, no API keys,
   no per-user tracking. All endpoints are read-only <code>GET</code> (or <code>HEAD</code>) and
-  read the cached catalogue, which refreshes on its own 15-minute schedule; a request never
+  read the cached catalogue, which refreshes on its own hourly schedule; a request never
   triggers a fresh crawl. This page is plain HTML: read it in a browser, with curl, or with any
   agent.</p>
   <nav aria-label="Sections">
@@ -108,7 +120,7 @@
   <code>hasStaleReports</code>, <code>unknownReportAge</code> and <code>partialCounts</code>
   describe their coverage. The existing <code>seeders</code>, <code>leechers</code> and export
   fields keep their leading-observation meanings.</p>
-  <pre><code>curl -s "https://swarm.qcai.uk/api/catalog?q=Qwen4-35B-A3B"
+  <pre tabindex="0"><code>curl -s "https://swarm.qcai.uk/api/catalog?q=Qwen4-35B-A3B"
 
 # one row per pack, all results from one snapshot
 curl -s "https://swarm.qcai.uk/api/catalog?view=at-risk&amp;export=1"</code></pre>
@@ -120,7 +132,7 @@ curl -s "https://swarm.qcai.uk/api/catalog?view=at-risk&amp;export=1"</code></pr
   carries <code>days</code>, <code>seeders</code> (<code>null</code> when no count exists),
   <code>direction</code>, <code>delta</code> and <code>streak</code> (consecutive days at two
   seeders or fewer). Cached for 15 minutes; <code>404</code> when the model has no history yet.</p>
-  <pre><code>curl -s "https://swarm.qcai.uk/api/history?repo=Qwen/Qwen4-35B-A3B"</code></pre>
+  <pre tabindex="0"><code>curl -s "https://swarm.qcai.uk/api/history?repo=Qwen/Qwen4-35B-A3B"</code></pre>
 
   <h2 id="status">Status: <code>GET /api/status</code></h2>
   <p>The machine-readable answer to "is this thing alive": <code>live</code> (the catalogue
@@ -131,7 +143,7 @@ curl -s "https://swarm.qcai.uk/api/catalog?view=at-risk&amp;export=1"</code></pr
   estimator's own publication state. When the catalogue is unavailable the endpoint
   answers 503 with the daily dump and release snapshot URLs, because those keep
   working when this site does not. Cached for a minute.</p>
-  <pre><code>curl -s "https://swarm.qcai.uk/api/status"</code></pre>
+  <pre tabindex="0"><code>curl -s "https://swarm.qcai.uk/api/status"</code></pre>
 
   <h2 id="visits">Visits: <code>GET /api/visits?days=N</code></h2>
   <p>Aggregate visit counts, 1 to 30 days. Daily (<code>days=1</code>), weekly
@@ -145,14 +157,14 @@ curl -s "https://swarm.qcai.uk/api/catalog?view=at-risk&amp;export=1"</code></pr
   family, rotated monthly, so the visitor column counts the clients that ran the
   script, and <a href="/privacy">the privacy policy</a> states exactly what that means.
   A missing or <code>null</code> figure means unknown, never zero.</p>
-  <pre><code>curl -s "https://swarm.qcai.uk/api/visits?days=7"</code></pre>
+  <pre tabindex="0"><code>curl -s "https://swarm.qcai.uk/api/visits?days=7"</code></pre>
 
   <h2 id="feeds">Feeds</h2>
   <p>Three views, two formats each: <code>popular</code>, <code>at-risk</code> and
   <code>worth-saving</code>, as Atom for feed readers and as JSON for scripts and agents. Each
   lists up to 50 models in the site's own ordering; an entry keeps its publish time while it
   stays in the list. Cached for 15 minutes.</p>
-  <pre><code>curl -s "https://swarm.qcai.uk/feeds/at-risk.atom"
+  <pre tabindex="0"><code>curl -s "https://swarm.qcai.uk/feeds/at-risk.atom"
 curl -s "https://swarm.qcai.uk/feeds/at-risk.json"</code></pre>
 
   <h2 id="dump">Daily dump</h2>
@@ -166,36 +178,95 @@ curl -s "https://swarm.qcai.uk/feeds/at-risk.json"</code></pre>
   </table>
 
   <h2 id="pages">Model pages</h2>
-  <p>Every model has a page at <code>/model/&lt;owner/name&gt;</code> with its torrents,
-  quantisations, sources and watch controls. The served HTML embeds the model's structured data
+  <p>Look up a model at <code>/model/&lt;owner/name&gt;</code> with its torrents,
+  quantisations, sources and watch controls. When the catalogue snapshot contains torrent data, the served HTML embeds it
   as schema.org JSON-LD (a <code>Dataset</code> with one <code>DataDownload</code> per pack:
   magnet, infohash, size, quant, licence, seeders, leechers and the DHT estimate), so crawlers
-  and agents read the model without JavaScript. The full list of model pages is in
+  and agents read the model without JavaScript. Model pages in the current catalogue snapshot are listed in
   <a href="/sitemap-models.xml">the dynamic sitemap</a>.</p>
 
   <h2 id="agents">For agents</h2>
   <p><code>/llms.txt</code> gives an agent the same orientation as this page in one
-  copyable file: what the site is, the endpoints, and how to help. Fetch it
+  copyable file: what the site is, the endpoints, and how to help. For strict schema
+  clients and validators, the machine-readable OpenAPI 3.1 contract lives at
+  <a href="/openapi.json"><code>/openapi.json</code></a>. Fetch it
   directly, or copy it here to hand to an agent acting on your behalf.</p>
-  <p><button type="button" id="copyAgents" aria-live="polite" style="font:600 .9rem 'JetBrains Mono',monospace; padding:.55rem .9rem; color:var(--gold); background:var(--card); border:1px solid var(--muted); cursor:pointer">Copy agent instructions</button>
+  <p><button type="button" id="copyAgents" aria-live="polite" style="font:600 .9rem 'JetBrains Mono',monospace; padding:.55rem .9rem; color:var(--gold); background:var(--card); border:1px solid var(--muted); cursor:pointer; min-height:40px">Copy agent instructions</button>
   <code>https://swarm.qcai.uk/llms.txt</code></p>
   <p>Agent-assisted contributions are welcome; see
   <a href="https://github.com/chloecaffeinexo/swarm-finder/blob/main/CONTRIBUTING.md" rel="noopener">CONTRIBUTING.md</a>
   for the standards (small, tested, clearly described).</p>
 
+  <h2 id="filters">Discovery filters and model history</h2>
+  <p><code>/api/catalog</code> accepts <code>owner</code> (exact repository owner), <code>format</code>
+  (such as <code>gguf</code>, <code>safetensors</code>, <code>mlx</code>, <code>exl2</code>, <code>awq</code>,
+  <code>gptq</code>, <code>fp8</code>, <code>nvfp4</code> or <code>unknown</code>), <code>hash</code>
+  (exact 40- or 64-character infohash) and <code>minSeeders</code> (minimum recent seeder count within the last hour).
+  When pack filters are combined, the same torrent pack must satisfy every active filter across both catalogue pages and
+  <code>export=1</code> exports. Unknown counts are never treated as zero.</p>
+  <p>Model pages include a 7-day and 30-day history selector backed by <code>/api/history?repo=&lt;owner/name&gt;&amp;days=30</code>.
+  Missing days remain visible gaps rather than synthetic zeros, and sparse histories stay labelled unknown.
+  Local browser alerts run only while the page is open, use no accounts or push servers, and trigger only on two conditions:
+  seeders falling for two or more consecutive days, or no fresh observation for over 24 hours.</p>
+
+  <h2 id="packing">Packing, verification and seeding guide</h2>
+  <ul>
+    <li><strong>Separate packs, separate swarms.</strong> A single model can have multiple torrents with different
+    quantisations, revisions or packings. Each distinct infohash is a separate swarm. Swarm Finder only merges trackers
+    and webseeds for listings that share the exact same infohash, and displays the exact hash and known packing or
+    revision details beside each magnet action.</li>
+    <li><strong>File-list checks and their limits.</strong> Verification badges compare a pack's torrent file list against
+    the Hugging Face repository file list: <em>match</em> means every filename matches, <em>subset</em> means every pack
+    file appears in the repository (normal for a single quantisation), <em>foreign</em> flags filenames not in the
+    repository, and unchecked packs stay unknown. A filename match never proves file contents, weights or safety, and
+    Swarm Finder does not issue blanket packing compliance badges.</li>
+    <li><strong>Tracker overlap and counts.</strong> Reported totals, best single-source observations, DHT peer estimates
+    and unknown counts are labelled separately and never added together.</li>
+    <li><strong>Seeding and submissions.</strong> To help preserve an at-risk model, download and keep seeding an existing
+    pack from its magnet so peers stay in one swarm. To suggest a source or report a broken listing, open an issue using
+    <a href="https://github.com/chloecaffeinexo/swarm-finder/blob/main/CONTRIBUTING.md" rel="noopener">CONTRIBUTING.md</a>.</li>
+    <li><strong>Publisher rights and licences.</strong> Each model page links back to its upstream repository and licence
+    metadata where known. Check the publisher's licence and access terms before downloading or redistributing weights;
+    Swarm Finder does not accept terms on your behalf and makes no blanket legal claims.</li>
+    <li><strong>Published examples.</strong> Inspect live responses at
+    <a href="/api/catalog?view=popular&amp;page=1"><code>/api/catalog?view=popular&amp;page=1</code></a>,
+    <a href="/api/status"><code>/api/status</code></a> or the daily catalogue dump at
+    <a href="https://data.qcai.uk/latest-magnet.txt" rel="noopener"><code>https://data.qcai.uk/latest-magnet.txt</code></a>.</li>
+  </ul>
+
+  <h2 id="mirrors">Mirrors &amp; provenance</h2>
+  <p><code>GET /mirrors.json</code> lists known Swarm Finder addresses with operator labels,
+  roles (<code>original</code>, <code>official-mirror</code>, <code>web3-mirror</code>,
+  <code>independent-mirror</code>), verification dates, expiry dates and fingerprints. Stale or
+  unverified entries are always separated from verified mirrors. <code>GET /origin.json</code>
+  publishes the canonical origin provenance schema (see <code>docs/provenance.md</code> and
+  <code>tools/verify-release.mjs</code>). <code>GET /api/status</code> includes the verified mirror
+  summary alongside offline dump links.</p>
+
   <h2 id="cli">CLI</h2>
   <p><code>tools/cli.mjs</code> in <a href="https://github.com/chloecaffeinexo/swarm-finder" rel="noopener">the
   repository</a> is a zero-dependency Node CLI over this API: health, search, show, bulk magnets,
   history, dump and watchlist rendering. Run it from a checkout:</p>
-  <pre><code>node tools/cli.mjs health
+  <pre tabindex="0"><code>node tools/cli.mjs health
 node tools/cli.mjs search "Qwen4-35B-A3B"
 node tools/cli.mjs show Qwen/Qwen4-35B-A3B
-node tools/cli.mjs magnets --view at-risk
+node tools/cli.mjs magnets --view at-risk --limit 50
+node tools/cli.mjs magnets --view worth-saving --limit 25
+node tools/cli.mjs magnets --view at-risk --owner Qwen --format gguf --min-seeders 1 --all-pages
 node tools/cli.mjs history Qwen/Qwen4-35B-A3B
-node tools/cli.mjs dump</code></pre>
+node tools/cli.mjs watchlist --file sf-watch.json
+node tools/cli.mjs dump
+node tools/cli.mjs mirrors</code></pre>
+  <p><code>watchlist --file</code> reads the browser's version 2 JSON export (<code>watches</code> and
+  <code>packs</code>), older repo arrays, catalogue exports or one <code>owner/name</code> per line.
+  Unknown or malformed JSON is rejected locally before any request is sent, only individual validated
+  model IDs are queried, and pack-only hashes are preserved and reported explicitly.</p>
 
   <p class="lede">Something missing or wrong?
-  <a href="https://github.com/chloecaffeinexo/swarm-finder/issues" rel="noopener">Open an issue</a>.</p>
+  <a href="https://github.com/chloecaffeinexo/swarm-finder/issues" rel="noopener">Open an issue</a>,
+  or report security issues and sensitive bugs privately via a
+  <a href="https://github.com/chloecaffeinexo/swarm-finder/security/advisories/new" rel="noopener">GitHub security advisory</a>
+  (see <a href="https://github.com/chloecaffeinexo/swarm-finder/blob/main/SECURITY.md" rel="noopener">SECURITY.md</a>).</p>
   <a class="back" href="/">&larr; Back to Swarm Finder</a>
 </main>
 <script>

@@ -13,6 +13,7 @@ import history from '../endpoints/history.js';
 import feed from '../endpoints/feed.js';
 import sitemap from '../endpoints/sitemap.js';
 import {views, viewHtml} from '../lib/views.mjs';
+import {noticeScript} from './site-notice.mjs';
 import {bundledListing} from './bundle-listing.mjs';
 import page from '../endpoints/page.js';
 import visit from '../endpoints/visit.js';
@@ -120,6 +121,10 @@ const server = http.createServer(async (req, res) => {
   // The page script is served from the same emit the build writes, so the
   // local server exercises the self-contained copy rather than the source
   // module (the module import breaks archived replay; see bundle-listing.mjs).
+  if (rel === '/site-notice.js') {
+    res.setHeader('content-type', 'text/javascript; charset=utf-8');
+    return res.end(noticeScript());
+  }
   if (rel === '/listing.js') {
     res.setHeader('content-type', 'text/javascript; charset=utf-8');
     return res.end(bundledListing());

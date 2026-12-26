@@ -68,10 +68,11 @@ import { publish, unpack } from '../lib/store.mjs';
 test('timeouts, empty and truncated feeds keep the original successful fetch', async () => {
   const previous = {rows:[1,2,3],fetchedAt:42};
   for (const load of [()=>{throw Error('offline');},()=>[],()=>[1]]) {
-    const { failureReason, ...result } = await collect(previous,load,()=>51);
+    const { failureReason, retainedAt, ...result } = await collect(previous,load,()=>51);
     assert.deepEqual(result,{...previous,failed:true,attemptedAt:51});
-    // The reason rides alongside without changing the retained rows or timestamp.
+    // The reason and retention timestamp ride alongside without changing the retained rows or fetchedAt.
     assert.ok(failureReason, 'every failure says why');
+    assert.equal(retainedAt, 51, 'retained rows record when they were retained');
   }
 });
 
@@ -341,4 +342,38 @@ test('reported seed and minimum size sorting run across the 50-model boundary', 
   assert.deepEqual(listing(rows,{...opts,sort:'minSizeBytes'},now).items.map(m=>m.minSizeBytes),[51*1048576,53*1048576,null]);
   const [item] = listing(rows,{model:'org/model-52'},now).items;
   assert.equal(item.repo,'org/model-52');
+});
+
+test('same pack must satisfy combined owner, format, shared hash, quant and minSeeders filters', () => {
+  const hashA = 'a'.repeat(40);
+  const hashB = 'b'.repeat(40);
+  const hashC = 'c'.repeat(40);
+  const rows = [
+    // Model 1: pack A is GGUF Q4_K_M with 1 seed; pack B is safetensors with 10 seeds.
+    { ...row('openface', 'a', 1, 0), repo: 'Qwen/Qwen3-8B', infohash: hashA, quant: 'Q4_K_M', format: 'gguf', license: 'apache-2.0' },
+    { ...row('openface', 'b', 10, 0), repo: 'Qwen/Qwen3-8B', infohash: hashB, quant: 'BF16', format: 'safetensors', license: 'apache-2.0' },
+    // Model 2: different owner, GGUF with unknown seeders (null) and stale seeders.
+    { ...row('openface', 'c', null, 0), repo: 'Other/Model-GGUF', infohash: hashC, quant: 'Q4_K_M', format: 'gguf' },
+    { ...row('openface', 'd', 20, 0, 7200000), repo: 'Qwen/Qwen3-Stale', infohash: 'd'.repeat(40), quant: 'Q4_K_M', format: 'gguf' },
+  ];
+
+  // Combined format=gguf + minSeeders=5 must NOT match Qwen/Qwen3-8B (pack A has gguf but 1 seed; pack B has 10 seeds but safetensors).
+  assert.equal(list(rows, 'browse', { owner: 'Qwen', format: 'gguf', minSeeders: 5 }).length, 0);
+
+  // format=safetensors + minSeeders=5 matches ONLY pack B of Qwen/Qwen3-8B.
+  const matched = list(rows, 'browse', { owner: 'qwen', format: 'safetensors', minSeeders: 5 });
+  assert.equal(matched.length, 1);
+  assert.equal(matched[0].repo, 'Qwen/Qwen3-8B');
+  assert.equal(matched[0].packs.length, 1);
+  assert.equal(matched[0].packs[0].hash, hashB);
+
+  // Shared hash filter isolates the exact pack.
+  const byHash = list(rows, 'browse', { hash: hashA.toUpperCase() });
+  assert.equal(byHash.length, 1);
+  assert.equal(byHash[0].packs.length, 1);
+  assert.equal(byHash[0].packs[0].hash, hashA);
+
+  // Unknown and stale counts are strictly distinct from zero: minSeeders=0 excludes null and stale.
+  const withZero = list(rows, 'browse', { minSeeders: 0 });
+  assert.deepEqual(withZero.map(x => x.repo), ['Qwen/Qwen3-8B']);
 });

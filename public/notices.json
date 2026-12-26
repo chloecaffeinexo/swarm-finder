@@ -1,9 +1,26 @@
 {
-  "active": "dump",
+  "active": "dump-fixed",
+  "expiresAt": "2026-12-28T09:25:00Z",
   "messages": {
-    "dump": ["Daily data dumps are unavailable.", "We’re investigating."],
-    "catalogue": ["Catalogue updates are delayed.", "Some results may be out of date."],
-    "search": ["Search is experiencing problems.", "We’re investigating."],
-    "maintenance": ["Maintenance is underway.", "Some features may be unavailable."]
+    "dump": [
+      "Daily data dumps are unavailable.",
+      "We’re investigating."
+    ],
+    "dump-fixed": [
+      "Daily data dumps have now been fixed.",
+      "They are working as normal."
+    ],
+    "catalogue": [
+      "Catalogue updates are delayed.",
+      "Some results may be out of date."
+    ],
+    "search": [
+      "Search is experiencing problems.",
+      "We’re investigating."
+    ],
+    "maintenance": [
+      "Maintenance is underway.",
+      "Some features may be unavailable."
+    ]
   }
 }

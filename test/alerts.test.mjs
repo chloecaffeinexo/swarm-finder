@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { fallingRun, staleChecked, evaluateAlerts } from '../public/alerts.mjs';
+import { fallingRun, staleChecked, evaluateAlerts, describeAlertState } from '../public/alerts.mjs';
 
 const day = 86400000;
 const date = (offset) => new Date(Date.now() - offset * day).toISOString().slice(0, 10);
@@ -58,4 +58,23 @@ test('evaluateAlerts produces the two chosen triggers with their details', () =>
   // Healthy: no alert.
   assert.deepEqual(evaluateAlerts(
     { days: [date(1), date(0)], seeders: [4, 5] }, { checked: Date.now() }), []);
+});
+
+test('describeAlertState explains denied permission recovery, opt-out and triggers', () => {
+  const denied = describeAlertState({ alertsOn: false, permission: 'denied', supported: true, lastChecked: null, watchedCount: 2 });
+  assert.equal(denied.active, false);
+  assert.equal(denied.permissionLabel, 'Blocked in browser');
+  assert.match(denied.recoveryText, /browser site settings/);
+  assert.match(denied.triggersText, /2\+ consecutive days/);
+  assert.match(denied.triggersText, /24 hours/);
+
+  const active = describeAlertState({ alertsOn: true, permission: 'granted', supported: true, lastChecked: Date.parse('2026-12-26T06:00:00Z'), watchedCount: 3 });
+  assert.equal(active.active, true);
+  assert.equal(active.statusText, 'Alerts on');
+  assert.equal(active.recoveryText, '');
+  assert.match(active.lastCheckedText, /2026-12-26 06:00 UTC/);
+
+  const optedOut = describeAlertState({ alertsOn: false, permission: 'granted', supported: true, lastChecked: Date.parse('2026-12-26T06:00:00Z'), watchedCount: 3 });
+  assert.equal(optedOut.active, false);
+  assert.equal(optedOut.statusText, 'Alerts off');
 });

@@ -14,9 +14,8 @@ name: Swarm Finder health check
 
 on:
   schedule:
-    # Hourly, ten past, so it never races the 15-minute refresh or the hourly
-    # snapshot mirror.
-    - cron: '10 * * * *'
+    # After the refresh's 15-minute delivery window and before the :23 mirror.
+    - cron: '20 * * * *'
   workflow_dispatch:
 
 permissions:
@@ -70,6 +69,7 @@ jobs:
             echo "- Estimator stopped: dispatch **DHT peer estimates**"
             echo "  (\`gh workflow run dht-estimate.yml\`). Estimates withdraw themselves after"
             echo "  two days, so a dead estimator looks like an absence of peer counts."
+            echo "- Daily dump delayed or unavailable (>36 hours): check https://data.qcai.uk/latest.json and the seedbox swarmfinder-daily.timer."
             echo "- Source dark: check the site named above by hand before changing an adapter."
           } > "$body_file"
           existing=$(gh issue list --search "\"$title\" in:title" --state open --json number --jq '.[0].number // empty')

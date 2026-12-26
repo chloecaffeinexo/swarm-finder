@@ -17,7 +17,7 @@ Set `"active": null` to hide the banner or use a message name such as `"active":
 ## The three things that are actually independent
 
 The site is the convenience layer. Three things sit behind it and none of them
-depends on the 15-minute Vercel schedule that does the refreshing:
+depends on the hourly Vercel schedule that does the refreshing:
 
 | Thing | Where | What it survives |
 |---|---|---|
@@ -26,7 +26,7 @@ depends on the 15-minute Vercel schedule that does the refreshing:
 | DHT estimates | `dht` branch, `dht-latest.json`, written by the daily Action | Anything on Vercel; the file is on GitHub |
 
 The site already reads the rolling snapshot by itself when its own cache is
-missing or older than 30 minutes (`lib/store.mjs`), and marks the response
+missing or older than 90 minutes (`lib/store.mjs`), and marks the response
 `mirror: true` when it does. So "the catalogue has stopped updating" and "the
 site is showing nothing" are different failures with different answers.
 
@@ -50,6 +50,39 @@ updates a single GitHub issue when it fails.
 (live/stale/cached, catalogue age, source health, DHT state) as one screen,
 and `node tools/cli.mjs visits --days 30` prints the aggregate visit counts.
 Both read only what is already published; neither triggers a crawl.
+
+## Vercel Hobby usage
+
+The Hobby team shares [4 hours of Active CPU, 360 GB-hours of memory and
+1 million function invocations](https://vercel.com/docs/plans/hobby) across its
+projects. Watch Active CPU first, then Runtime Cache reads and writes, invocations
+and origin transfer in Usage. Vercel's configurable
+[Spend Management](https://vercel.com/docs/spend-management) is available on paid plans.
+The [Runtime Cache allowance](https://vercel.com/docs/pricing#runtime-cache) is
+1 million read units and 200,000 write units per month. If writes become the
+bottleneck, review the publisher's 4,800-unit daily warning and 12,000-unit
+cut-off. At 4,800 per day, publishing uses about 149,000 units in 31 days,
+leaving about 51,000 for votes, visits, other cache writes and other projects.
+
+The catalogue budget admits up to 8,928 cache misses in a 31-day period at 12 per
+hour when the shared counter holds. At the observed mean of 0.54 CPU seconds per
+request, that is about 1.34 CPU hours. Allow separate headroom for refreshes,
+other routes, rejected requests and other projects. The hourly refresh targets
+744 runs in 31 days, down from 2,976 at 15-minute intervals.
+
+If traffic still drives usage up, Hobby provides
+[one fixed-window WAF rate limit per project](https://vercel.com/docs/vercel-firewall/vercel-waf/rate-limiting).
+Start by observing traffic to `/api/catalog` and `/model/*`, then set a per-IP
+limit above ordinary browsing and below sustained crawler traffic. The rule
+counts traffic before it reaches the function, including requests the CDN could
+serve. If model pages remain a major CPU cost, serve those pages from the
+published snapshot as static files. A temporary firewall deny on affected
+dynamic routes can preserve remaining compute during a spike. The GitHub
+snapshot and seedbox dump remain available independently.
+
+After deployment, request the same healthy catalogue URL twice and check for
+`x-vercel-cache: HIT`. Check the next day's Active CPU and cache usage against
+the previous day's request volume before adjusting the limits.
 
 ## Visit counters (v0.9.1)
 
@@ -115,7 +148,7 @@ succeeds, so a stale reason cannot outlive the fault it describes.
 
 ## The Vercel schedule has stopped
 
-Symptom: `check` reports the catalogue has not refreshed for 45 minutes or more,
+Symptom: `check` reports the catalogue has not refreshed for over 90 minutes,
 or `health` reports a fetch time far in the past. The pages themselves usually
 still load, because they serve the last good snapshot.
 
@@ -131,7 +164,7 @@ failed before. There are two ways round it, and they are not equivalent:
    This rebuilds the rolling snapshot from the sources directly, on GitHub's
    runners, pushing the result to the release the site reads. The site picks it
    up on its next request, and the response reports `mirror: true`. It does not
-   restore the 15-minute freshness, and it does not write the Vercel cache, so
+   restore the hourly refresh, and it does not write the Vercel cache, so
    the site stays on snapshot data until the schedule recovers. That is the
    intended degraded state, not a broken one.
 
@@ -218,3 +251,45 @@ These are reported in `health` and in the `budgets` field of `/api/catalog`:
   construction; there is no truth to compare it against.
 - Individual model pages. They are rendered from the same snapshot as
   everything else, so a page failure is a snapshot failure.
+
+## Dump verification log
+
+### 2026-12-26T08:41Z: metadata and signature verified, torrent payload not retrieved over BitTorrent
+
+- `node tools/cli.mjs status` exited 0: live catalogue, updated 12 minutes
+  earlier, 4093 models, 5431 swarms, sources 7/11 healthy, DHT estimates 20
+  hours old. `node tools/cli.mjs check` exited 0 with no output.
+- `curl -fsSI https://swarm.qcai.uk/api/dump` returned HTTP 200 with
+  `x-swarm-dump-date: 2026-12-26` and
+  `x-swarm-dump-torrent: https://data.qcai.uk/swarmfinder-catalog-2026-12-26.torrent`.
+  The GET body matched `https://data.qcai.uk/latest-magnet.txt` and named
+  infohash `c511d6adf1d3b41ad8ccaa0ffaa827b0e2b734ea`.
+- `https://data.qcai.uk/latest.json` returned HTTP 200. The signature is
+  carried inside that file as a base64 `signature` beside the base64
+  `payload`; `latest.json.sig` returned 404. The Ed25519 signature verified
+  against `dump-public.pem` with `openssl pkeyutl -verify`. The signed
+  payload gives date 2026-12-26 and the same infohash as `/api/dump`.
+- Observed age: the origin's `Last-Modified` was 2026-12-26 02:08:32 UTC, so
+  the dump was about 6 hours 33 minutes old when checked.
+- `swarmfinder-catalog-2026-12-26.torrent` downloaded over HTTPS: 1856 bytes,
+  SHA-256 `93c61210e12f83e09875e15d3f6e2de2db87db31f3179021e2fa2add5e07875e`,
+  matching the signed torrent record. Its computed infohash matched the signed
+  infohash. It lists `README.txt` (570 bytes) and `swarm-catalog.json.gz`
+  (1,875,646 bytes, SHA-256
+  `e8ec8affccc1a3887a38fbd5c54461eec5c945ea4362eaf5242e4e560b218060`) and
+  carries no webseed.
+- BitTorrent peer retrieval: not performed. This machine has no standalone
+  BitTorrent command-line client (no aria2c, transmission-cli,
+  transmission-remote, ctorrent, qbittorrent-nox or Python libtorrent). Only
+  the qBittorrent flatpak and transmission-gtk are installed, and neither was
+  running. The payload files are not served over HTTPS by the origin (404).
+- Payload check by other means: the rolling snapshot
+  `swarm-catalog.json.gz` from the GitHub `openface-snapshot` release was
+  downloaded over HTTPS. It is 1,875,646 bytes with SHA-256
+  `e8ec8affccc1a3887a38fbd5c54461eec5c945ea4362eaf5242e4e560b218060`, identical
+  to the signed dump record. `gunzip -t` passed and the JSON parsed: a feed
+  map whose source feeds were fetched around 01:25 UTC on 26 December 2026.
+  This shows the signed payload bytes are intact and available over HTTPS from
+  GitHub. It does not show that the torrent can be downloaded from the swarm.
+- Still open: an actual BitTorrent retrieval from an authorised client, and a
+  repeat after the next scheduled publication.

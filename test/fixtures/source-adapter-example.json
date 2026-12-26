@@ -1,0 +1,34 @@
+{
+  "source": "example-tracker",
+  "generatedAt": "2026-12-26T00:00:00Z",
+  "items": [
+    {
+      "repo": "example-org/TinyModel-7B-GGUF",
+      "infohash": "A1B2C3D4E5F60718293A4B5C6D7E8F9012345678",
+      "magnet": "magnet:?xt=urn:btih:a1b2c3d4e5f60718293a4b5c6d7e8f9012345678",
+      "url": "https://example.invalid/models/tinymodel-7b-gguf",
+      "seeders": 4,
+      "leechers": 1,
+      "sizeBytes": 4294967296,
+      "quant": "Q4_K_M",
+      "license": "apache-2.0",
+      "observedAt": "2026-12-25T23:30:00Z"
+    },
+    {
+      "repo": "example-org/ArchiveModel-3B",
+      "infohash": "0123456789abcdef0123456789abcdef01234567",
+      "url": "https://example.invalid/models/archivemodel-3b",
+      "seeders": null,
+      "leechers": null,
+      "sizeBytes": 2147483648,
+      "quant": "BF16",
+      "license": "mit",
+      "observedAt": null
+    },
+    {
+      "repo": "",
+      "infohash": "not-a-valid-hash",
+      "seeders": -3
+    }
+  ]
+}

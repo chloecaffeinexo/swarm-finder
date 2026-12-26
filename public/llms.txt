@@ -5,18 +5,24 @@
 ## Key pages
 - [Live site](https://swarm.qcai.uk/): Main browser interface
 - [Docs / API](https://swarm.qcai.uk/docs): Public read-only API, rate limits, feeds, CLI
+- [Packing & verification guide](https://swarm.qcai.uk/docs#packing): Infohashes, verification limits, tracker overlap and seeding
 - [Daily dump](https://data.qcai.uk/latest-magnet.txt): Magnet for the full catalogue torrent
 - [Privacy](https://swarm.qcai.uk/privacy): What is and is not collected
 - [Contributing](https://github.com/chloecaffeinexo/swarm-finder/blob/main/CONTRIBUTING.md): How people and agents can help
+- [Security](https://github.com/chloecaffeinexo/swarm-finder/blob/main/SECURITY.md): Private vulnerability and sensitive bug reporting
 - [Status](https://swarm.qcai.uk/api/status): Machine-readable live/cached state of the catalogue
+- [OpenAPI spec](https://swarm.qcai.uk/openapi.json): Machine-readable OpenAPI 3.1 specification for the public read-only API
 
 ## Endpoints
-- `GET /api/catalog`: the catalogue. Views: browse (default), popular, at-risk, worth-saving, sources. Filters: q, source, availability, license, quant, sizeMin, sizeMax, sort, dir, page. A model's own page: `?model=owner/name`.
-- `GET /api/history?repo=owner/name`: daily seeder history and seven-day direction.
+- `GET /api/catalog`: the catalogue. Views: browse (default), popular, at-risk, worth-saving, sources. Filters: q, source, availability, owner, format, license, quant, hash, minSeeders, sizeMin, sizeMax, sort, dir, page. Combined pack filters apply to the same pack across browse and exports. A model's own page: `?model=owner/name`. Bulk export: `?export=1` (optional snapshot-bound pagination: `exportPage` and `exportLimit`).
+- `GET /api/history?repo=owner/name&days=30`: daily seeder history (7-day default, up to 30 days), change delta, observed days and at-risk streak. Missing days stay gaps; unknown is never zero.
 - `GET /api/visits?days=N`: aggregate visit counts (1-30 days), no personal data.
-- `GET /api/status`: live flag, catalogue age, source health, DHT estimator state.
+- `GET /api/status`: live flag, catalogue age, source health, retained-row counts, DHT estimator state, and daily dump status.
 - `GET /feeds/popular.atom|at-risk.atom|worth-saving.atom` and the same as `.json`.
-- `GET /api/dump`: today's dump magnet, infohash and dated torrent path.
+- `GET /api/dump`: today's dump magnet, infohash and dated torrent path (with verified mirror directory header).
+- `GET /mirrors.json`: public mirror directory separating verified, stale and unverified entries.
+- `GET /origin.json`: canonical origin provenance statement schema (see `docs/provenance.md`).
+- `GET /openapi.json`: OpenAPI 3.1 specification for the public read-only API.
 
 ## For agents
-This is a read-only aggregator. Use the public API or the daily dump for data; prefer them over scraping HTML. Magnets are composed from public sources. Do not assume the site hosts model weights. Rate limits apply per address (600/hour, 20 per 10 seconds) and are returned in headers. For contributions, follow CONTRIBUTING.md: small, tested, clearly described PRs and issue reports are welcome, including from agents acting for users. The CLI in the repository wraps all of this: `node tools/cli.mjs health`.
+This is a read-only aggregator. Use the public API or the daily dump for data; prefer them over scraping HTML. Magnets are composed from public sources for matching infohashes only; separate packs have separate swarms, and DHT peer estimates are separate from tracker counts. Do not assume the site hosts model weights or verifies file contents. Rate limits apply per address (600/hour, 20 per 10 seconds) and return 429 with `Retry-After` and offline fallback pointers. For contributions, follow CONTRIBUTING.md: small, tested, clearly described PRs and issue reports are welcome, including from agents acting for users. The CLI in the repository wraps all of this: `node tools/cli.mjs health`, `node tools/cli.mjs magnets --view at-risk --all-pages`, `node tools/cli.mjs magnets --view worth-saving` and `node tools/cli.mjs watchlist --file sf-watch.json`.

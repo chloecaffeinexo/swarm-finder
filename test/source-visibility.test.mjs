@@ -6,7 +6,7 @@ import vm from 'node:vm';
 const js=readFileSync(new URL('../public/listing.js',import.meta.url),'utf8');
 function renderer(risk=false) {
   const source=js.slice(js.indexOf('function countNote('),js.indexOf('const narrow='));
-  const context={risk,URLSearchParams,params:new URLSearchParams(),liveBaseline:null,
+  const context={risk,URLSearchParams,params:new URLSearchParams(),liveBaseline:null,openingBaseline:null,
     esc:s=>String(s??''),count:n=>String(n??'–'),bytes:n=>n ? '8 GiB' : '',
     age:()=>'',exact:()=>'',label:s=>s,linkOrText:(_url,name)=>name,
     watchButton:()=>'',watchPackButton:()=>'',voteCell:()=>'',packDetails:()=>''};
@@ -26,7 +26,7 @@ test('a last-known report is shown but kept out of the total',()=>{
 
 test('Browse uses reported totals and shows unavailable downloads as unknown',()=>{
   const html=renderer().row({repo:'org/model',seeders:5,reportedSeeds:19,packCount:2},true);
-  assert.match(html,/href="\/model\/org%2Fmodel\?reported=19"/);
+  assert.match(html,/data-reported="19" href="\/model\/org%2Fmodel"/);
   // The name carries a <wbr> after the owner slash so a long repo id breaks
   // there before it breaks mid-word (23 December 2026 mobile feedback).
   assert.match(html,/>org\/(<wbr>)?model</);

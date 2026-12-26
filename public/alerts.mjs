@@ -46,3 +46,34 @@ export function evaluateAlerts(history, item, now = Date.now()) {
   if (staleChecked(item, now)) alerts.push({ type: 'stale', checked: item.checked });
   return alerts;
 }
+
+export function describeAlertState({
+  alertsOn = false,
+  permission = 'default',
+  supported = true,
+  lastChecked = null,
+  watchedCount = 0,
+} = {}) {
+  const active = Boolean(alertsOn && supported && permission === 'granted');
+  let permissionLabel = 'Not requested yet';
+  let statusText = 'Alerts off';
+  let recoveryText = '';
+  if (!supported) {
+    permissionLabel = 'Not supported';
+    statusText = 'Notifications unavailable';
+    recoveryText = 'This browser does not support desktop notifications. Local alerts stay off.';
+  } else if (permission === 'denied') {
+    permissionLabel = 'Blocked in browser';
+    statusText = 'Notifications blocked';
+    recoveryText = 'Notifications are blocked for this site. Open your browser site settings for swarm.qcai.uk, allow notifications, then turn alerts back on here.';
+  } else if (permission === 'granted') {
+    permissionLabel = 'Allowed';
+    statusText = active ? 'Alerts on' : 'Alerts off';
+  }
+  const triggersText = 'Triggers: seeders falling 2+ consecutive days, or no fresh observation for over 24 hours. Local to this browser only.';
+  const lastCheckedText = Number.isFinite(lastChecked) && lastChecked > 0
+    ? 'Last checked: ' + new Date(lastChecked).toISOString().replace('T', ' ').slice(0, 16) + ' UTC'
+    : 'Last checked: not yet';
+  const watchNote = active && !watchedCount ? ' Watch at least one model to run checks.' : '';
+  return { active, permissionLabel, statusText, recoveryText, triggersText, lastCheckedText, watchNote };
+}

@@ -1,5 +1,5 @@
 const el = id => document.getElementById(id);
-import { evaluateAlerts } from '/alerts.mjs';
+import { evaluateAlerts, describeAlertState } from '/alerts.mjs';
 const modelMatch = location.pathname.match(/^\/model\/(.+)$/);
 // The model identifier is URL-encoded in the path, including its slash when the
 // repo carries one; the server page and this client agree on decodeURIComponent.
@@ -12,6 +12,30 @@ const worth = view === 'worth-saving';
 const sourcesView = view === 'sources';
 const titles = { browse:'Model torrents', popular:'Popular models', 'at-risk':'At risk', 'worth-saving':'Worth saving', sources:'Sources' };
 const params = new URLSearchParams(location.search);
+let catalogueRetryAt = 0;
+const RETRYABLE_HTTP = new Set([502, 503, 504]);
+async function fetchWithRetry(url, options = {}, maxRetries = 2) {
+  for (let attempt = 0; ; attempt += 1) {
+    try {
+      const response = await fetch(url, options);
+      if (!RETRYABLE_HTTP.has(response.status) || attempt >= maxRetries) return response;
+    } catch (error) {
+      if (error?.name === 'AbortError' || options?.signal?.aborted || attempt >= maxRetries) throw error;
+    }
+    await new Promise(resolve => setTimeout(resolve, Math.min(2000, 250 * (2 ** attempt))));
+  }
+}
+async function fetchCatalogue(queryString, options) {
+  if (Date.now() >= catalogueRetryAt) {
+    const response = await fetchWithRetry('/api/catalog?' + queryString, options, 2);
+    if (response.status !== 429) return response;
+    const seconds = Number(response.headers.get('Retry-After'));
+    const wait = Number.isFinite(seconds) && seconds > 0 ? seconds : 60;
+    catalogueRetryAt = Math.max(catalogueRetryAt, Date.now() + wait * 1000);
+  }
+  const retryAfter = Math.max(1, Math.ceil((catalogueRetryAt - Date.now()) / 1000));
+  throw Object.assign(Error('Catalogue busy. Try again in ' + retryAfter + ' seconds.'), { retryAfter });
+}
 // The intro paragraph each view is served with. Render keeps it unless the
 // view has something live to say, so the page never shrinks under a visitor
 // (the touch-up pass measured that swap as a whole-screen layout shift).
@@ -56,7 +80,7 @@ options('availability',risk ? [['','No seeders'],['low','1–2 seeders']] :
 options('sort',Object.entries(sortOptions));
 // ---- saved controls: the last used sort and filters come back per view on this device.
 // A URL that carries its own parameters always wins, so shared links stay exact. ----
-const CONTROLS=['source','availability','license','quant','sizeMin','sizeMax','sort'];
+const CONTROLS=['source','availability','owner','format','license','quant','hash','minSeeders','sizeMin','sizeMax','sort'];
 const savedControls=()=>{try {return JSON.parse(localStorage.getItem('sf-controls')||'{}');}catch {return {};}};
 const pendingSaved={};
 if (![...params.keys()].length) {
@@ -71,14 +95,14 @@ if (![...params.keys()].length) {
 }
 el('q').value=params.get('q') || '';
 for (const id of ['sizeMin','sizeMax']) if (params.has(id)) el(id).value=params.get(id);
-for (const id of ['license','quant']) if (params.has(id)) pendingSaved[id]=params.get(id);
+for (const id of ['format','license','quant']) if (params.has(id)) pendingSaved[id]=params.get(id);
 if (view==='model') {
   // The server page already names the model in the heading and title; the
   // catalogue controls do not apply to one model's page.
   el('controls').hidden=true;
   el('f').hidden=true;
 } else {
-  el('results').textContent=titles[view];
+  if (view!=='browse') el('results').textContent=titles[view];
   if (view==='browse') {
     el('results').classList.add('sr');
   } else {
@@ -124,7 +148,7 @@ function verifyBadge(v) {
   if (!v) return '';
   const foreign=v.status==='foreign';
   return '<p class="vbadge '+(foreign?'warn':'ok')+'"><span aria-hidden="true">'+(foreign?'⚠':'✓')+
-    '</span>'+verifyLine(v)+'</p>';
+    '</span>'+verifyLine(v)+' <small class="verify-note">Filename check only; does not prove file contents or safety.</small></p>';
 }
 function sourceDetails(s) {
   const title=s.origin || (s.gated ? 'Licence required' : s.site==='libreagi' ? 'Members only' :
@@ -208,7 +232,7 @@ function voteCell(repo,votes) {
   const mine = myVotes[repo];
   const button = (dir,glyph) => '<button class="vote '+(mine===dir?'mine':'')+'" data-rate="'+dir+
     '" data-repo="'+esc(repo)+'" data-up="'+(votes?.up||0)+'" data-down="'+(votes?.down||0)+
-    '" aria-label="Rate '+esc(repo)+' '+(dir==='up'?'good':'bad')+
+    '" aria-label="'+glyph+' '+count(dir==='up'?votes?.up||0:votes?.down||0)+' Rate '+esc(repo)+' '+(dir==='up'?'good':'bad')+
     '"'+(mine?' disabled':'')+'>'+glyph+' '+(dir==='up'?count(votes?.up||0):count(votes?.down||0))+'</button>';
   return '<span class="votes">'+button('up','▲')+button('down','▼')+'</span>';
 }
@@ -219,6 +243,7 @@ function paintVotes(repo,votes) {
     b.disabled=Boolean(myVotes[repo]);
     b.classList.toggle('mine',myVotes[repo]===dir);
     b.textContent=(dir==='up'?'▲ ':'▼ ')+count(dir==='up'?+b.dataset.up:+b.dataset.down);
+    b.setAttribute('aria-label',b.textContent+' Rate '+repo+' '+(dir==='up'?'good':'bad'));
   }
 }
 function noteRate(message) {
@@ -280,27 +305,45 @@ let alertsOn=false;
 try { alertsOn=localStorage.getItem('sf-alerts')==='1'; } catch {}
 let alertLog={};
 try { alertLog=JSON.parse(localStorage.getItem('sf-watch-alerts')||'{}'); } catch {}
+let alertLastChecked=null;
+try { const v=Number(localStorage.getItem('sf-alerts-last-check')); if (Number.isFinite(v) && v>0) alertLastChecked=v; } catch {}
 const saveAlertLog=()=>{try{localStorage.setItem('sf-watch-alerts',JSON.stringify(alertLog));}catch{}};
 function syncAlertsButton() {
   const b=el('watchAlerts'); if (!b) return;
-  const on=alertsOn && typeof Notification!=='undefined' && Notification.permission==='granted';
-  b.textContent=on?'Alerts on':'Alerts';
-  b.classList.toggle('on',on);
-  b.setAttribute('aria-pressed',String(!!on));
+  const supported=typeof Notification!=='undefined';
+  const permission=supported ? Notification.permission : 'denied';
+  const state=describeAlertState({alertsOn,permission,supported,lastChecked:alertLastChecked,watchedCount:watches.size});
+  b.textContent=state.active?'Alerts on':'Alerts';
+  b.classList.toggle('on',state.active);
+  b.setAttribute('aria-pressed',String(state.active));
+  const offBtn=el('watchAlertsOff');
+  if (offBtn) offBtn.hidden=!alertsOn;
+  const st=el('alertStatus');
+  if (st) st.textContent=state.statusText+' · Permission: '+state.permissionLabel+'.'+state.watchNote;
+  const lc=el('alertLastCheck');
+  if (lc) lc.textContent=state.lastCheckedText;
+  const tr=el('alertTriggers');
+  if (tr) tr.textContent=state.triggersText;
+  const rec=el('alertRecovery');
+  if (rec) { rec.textContent=state.recoveryText; rec.hidden=!state.recoveryText; }
+}
+function turnAlertsOff() {
+  alertsOn=false;
+  try{localStorage.setItem('sf-alerts','0');}catch{}
+  syncAlertsButton();
+  noteRate('Local browser alerts turned off.');
 }
 async function toggleAlerts() {
-  if (alertsOn) { alertsOn=false; }
-  else {
-    if (typeof Notification==='undefined') { noteRate('This browser does not support notifications.'); return; }
-    if (Notification.permission!=='granted') {
-      const granted=await Notification.requestPermission();
-      if (granted!=='granted') { noteRate('Notifications were not allowed. Enable them for this site to use alerts.'); return; }
-    }
-    alertsOn=true;
+  if (alertsOn) { turnAlertsOff(); return; }
+  if (typeof Notification==='undefined') { syncAlertsButton(); noteRate('This browser does not support notifications.'); return; }
+  if (Notification.permission!=='granted') {
+    const granted=await Notification.requestPermission();
+    if (granted!=='granted') { syncAlertsButton(); noteRate('Notifications are blocked. Open browser site settings to allow them, then try again.'); return; }
   }
-  try{localStorage.setItem('sf-alerts',alertsOn?'1':'0');}catch{}
+  alertsOn=true;
+  try{localStorage.setItem('sf-alerts','1');}catch{}
   syncAlertsButton();
-  if (alertsOn) checkWatchAlerts();
+  checkWatchAlerts();
 }
 async function checkWatchAlerts() {
   if (!alertsOn || typeof Notification==='undefined' || Notification.permission!=='granted' || !watches.size) return;
@@ -309,12 +352,15 @@ async function checkWatchAlerts() {
   for (const repo of [...watches].slice(0,25)) {
     let item=null, history=null;
     try {
-      const res=await fetch('/api/catalog?q='+encodeURIComponent(repo),{signal:AbortSignal.timeout(9000)});
+      const res=await fetchCatalogue(new URLSearchParams({model:repo}),{signal:AbortSignal.timeout(9000)});
       const data=await res.json();
       item=(data.items||[]).find(i=>String(i.repo||'').toLowerCase()===repo.toLowerCase());
       const hres=await fetch('/api/history?repo='+encodeURIComponent(repo),{signal:AbortSignal.timeout(9000)});
       if (hres.ok) history=await hres.json();
-    } catch { continue; }
+    } catch (error) {
+      if (error.retryAfter) break;
+      continue;
+    }
     for (const a of evaluateAlerts(history,item)) {
       const log=alertLog[repo] ||= {};
       if (log[a.type]===today) continue;
@@ -324,7 +370,10 @@ async function checkWatchAlerts() {
         : {title:repo+' has gone quiet',body:'No fresh seeder observation for over a day; the sources may have stopped reporting it.',tag:'swarm-'+repo+'-stale'});
     }
   }
+  alertLastChecked=Date.now();
+  try{localStorage.setItem('sf-alerts-last-check',String(alertLastChecked));}catch{}
   saveAlertLog();
+  syncAlertsButton();
   if (!notes.length) return;
   const reg=await navigator.serviceWorker?.getRegistration?.().catch(()=>null);
   for (const n of notes) {
@@ -365,10 +414,11 @@ function importWatches() {
     const parsed=JSON.parse(text);
     const list=Array.isArray(parsed) ? parsed : parsed?.watches;
     const packs=Array.isArray(parsed) ? [] : parsed?.packs || [];
-    if (!Array.isArray(list) || !list.every(x=>typeof x==='string' && x) || !Array.isArray(packs) || !packs.every(x=>typeof x==='string' && /^(?:[a-f0-9]{40}|[a-f0-9]{64})$/i.test(x))) throw 0;
+    const validRepo=x=>typeof x==='string' && x.trim().length<=200 && /^[A-Za-z0-9][A-Za-z0-9._-]*\/[A-Za-z0-9._+-]+$/.test(x.trim());
+    if (!Array.isArray(list) || !list.every(validRepo) || !Array.isArray(packs) || !packs.every(x=>typeof x==='string' && /^(?:[a-f0-9]{40}|[a-f0-9]{64})$/i.test(x.trim()))) throw 0;
     const before=watches.size+watchedPacks.size;
-    for (const repo of list) watches.add(repo);
-    for (const hash of packs) watchedPacks.add(hash.toLowerCase());
+    for (const repo of list) watches.add(repo.trim());
+    for (const hash of packs) watchedPacks.add(hash.trim().toLowerCase());
     saveWatches(); syncWatchButtons(); render();
     noteRate('Imported. '+(watches.size+watchedPacks.size-before)+' new entries.');
   } catch { noteRate('That is not a watchlist export.'); }
@@ -523,7 +573,7 @@ function relatedVersions(item, open) {
   if (!groups.length) return '';
   return '<details class="related" data-disclosure="related"'+(open.has('related')?' open':'')+'><summary>'+
     (groups.some(([,g])=>g.sampled) ? 'Available related versions' : 'Related versions')+
-    '</summary>'+groups.map(([key,group]) => '<section><h3>'+headings[key]+' · '+count(group.total)+'</h3>'+
+    '</summary>'+groups.map(([key,group]) => '<section><h2>'+headings[key]+' · '+count(group.total)+'</h2>'+
       (group.available < group.total ? '<p class="count-note">'+count(group.available)+' available here</p>' : '')+
       '<ul class="related-list">'+relatedLinks(group.entries)+'</ul>'+
       (group.more ? '<button type="button" data-related="'+key+'" data-page="2">Show more '+headings[key].toLowerCase()+'</button>' : '')+
@@ -568,14 +618,26 @@ function details(item, next, open) {
       '<details data-disclosure="'+esc(id)+'-technical"'+(open.has(id+'-technical')?' open':'')+'><summary>Technical details</summary>'+
       (p.dht ? '<p>DHT peer estimate '+help('dht')+' '+count(p.dht.peers)+' · separate from the tracker counts</p>' : '')+
       packDetails(p,variant)+'</details></div></details><div class="torrent-copy">'+
-      (p.magnet ? copyButton(p.magnet,'Copy magnet',variant) : torrentAction(p,variant))+'</div></div>';
+      (p.magnet ? copyButton(p.magnet,'Copy magnet',variant) : torrentAction(p,variant))+
+      (()=>{
+        const revs=[...new Set((p.sites||[]).map(s=>s.revision).filter(Boolean))];
+        const specs=[...new Set([p.spec,...(p.sites||[]).map(s=>s.spec)].filter(Boolean))];
+        const bits=[];
+        if (p.hash) bits.push('<span class="pack-hash-note">Hash <code>'+esc(p.hash)+'</code></span>');
+        if (specs.length) bits.push('<span>Packing '+esc(specs.join(' / '))+'</span>');
+        if (revs.length===1) bits.push('<span>Rev <code>'+esc(revs[0].slice(0,12))+'</code></span>');
+        else if (revs.length>1) bits.push('<span class="alert">Different revisions reported ('+revs.map(r=>esc(r.slice(0,9))).join(', ')+')</span>');
+        return bits.length ? '<div class="pack-id-meta">'+bits.join(' · ')+'</div>' : '';
+      })()+
+      '</div></div>';
   };
   const isLegacy = item.reportedSeeds === undefined;
   const headline = isLegacy ? 'Leading torrent · '+count(item.seeders)+' seeds' : count(item.reportedSeeds)+' reported seeds '+help('seeds');
-  const baseline = params.get('reported');
+  const baseline = openingBaseline;
   const changed = liveBaseline != null && liveBaseline !== String(item.reportedSeeds);
   return '<div class="model-meta"><span>'+headline+' · '+count(eligible.length)+
     (item.matchingPacks ? ' matching torrents · <a data-show-all href="/model/'+encodeURIComponent(item.repo)+'">Show all</a>' : ' torrents')+
+    ' · <a href="/docs#packing">Packing &amp; verification guide</a>'+
     (next.lastFetch ? ' · Updated '+age(next.lastFetch) : '')+countNote(item)+'</span>'+
     '<span class="model-watch">'+watchButton(item.repo)+'</span></div>'+
     (changed ? '<p class="count-note">Updated from '+count(liveBaseline === 'null' ? null : Number(liveBaseline))+
@@ -620,7 +682,7 @@ function row(item, usesTotals, seedsLabel) {
   }
   const target = new URLSearchParams();
   if (item.searchScope) target.set('match', item.searchScope);
-  if (usesTotals) target.set('reported', String(item.reportedSeeds));
+  const baseline = usesTotals ? ' data-reported="'+esc(item.reportedSeeds ?? 'null')+'"' : '';
   const link = '/model/'+encodeURIComponent(repo)+(target.size?'?'+target:'')+(risk && item.hash?'#torrent-'+item.hash:'');
   const size = bytes(item.minSizeBytes);
   // Compare the figures, not the bytes: two torrents a few bytes apart both
@@ -631,7 +693,7 @@ function row(item, usesTotals, seedsLabel) {
   const action = item.magnet ? copyButton(item.magnet,'Copy magnet',repo,true)+openButton(item.magnet,repo,true) :
     (item.sites?.length ? torrentAction(item,repo) : '–');
   return `<tr class="entry">
-    <td class="identity" data-col="Model"><a class="disclose" data-repo="${esc(repo)}" href="${esc(link)}">${esc(repo).replace('/','/<wbr>')}</a>
+    <td class="identity" data-col="Model"><a class="disclose" data-repo="${esc(repo)}"${baseline} href="${esc(link)}">${esc(repo).replace('/','/<wbr>')}</a>
     ${item.matchingPacks?'<small class="scope">Matching torrents</small>':''}</td>
     <td data-col="Downloads">${count(item.downloads)}</td>
     <td data-col="Size">${esc((usesTotals?sizeRange:bytes(item.sizeBytes)) || '–')}${usesTotals && size && item.partialSizes ? '<small>Known sizes</small>' : ''}</td>
@@ -699,16 +761,37 @@ function renderWorth() {
         {col:'Get torrent',html:getTorrent(r)},
         {col:'Rate',html:voteCell(r.repo,r.votes)}])},
   ];
-  el('out').innerHTML=tables.map(t => {
+  const totalPicks=tables.reduce((n,t)=>n+((sections[t.key] || []).length),0);
+  const worthState=meta.state || (!totalPicks && meta.failed ? 'unavailable' : (meta.retained || meta.failed ? 'retained' : 'live'));
+  if (worthState==='unavailable' || (!totalPicks && meta.state==='unavailable')) {
+    el('out').innerHTML='<section class="pick"><h2>Worth saving unavailable</h2>'+
+      '<p class="empty">Pirate Face\'s Worth saving picks are currently unavailable. Swarm Finder does not invent replacement picks.</p></section>';
+    return;
+  }
+  const observed=meta.observedAt || meta.fetchedAt;
+  const retained=meta.retainedAt || meta.attemptedAt;
+  const statusBanner=(worthState==='retained' || meta.retained || meta.failed)
+    ? '<p class="empty" role="status">Showing retained picks from Pirate Face'+
+      (observed ? ' (last observed '+esc(minutesAgo(observed))+(retained ? ', retained '+esc(minutesAgo(retained)) : '')+')' : '')+
+      '. Live refresh could not be read this cycle.</p>'
+    : '';
+  el('out').innerHTML=statusBanner+tables.map(t => {
     const rows=sections[t.key] || [];
+    const secMeta=meta.sections && meta.sections[t.key];
+    const secObserved=(secMeta && secMeta.observedAt) || observed;
+    const secNote=secMeta && secMeta.state==='retained' && secMeta.retainedAt
+      ? ' Retained '+minutesAgo(secMeta.retainedAt)+' (observed '+minutesAgo(secObserved)+').'
+      : ' Mirrored '+minutesAgo(secObserved)+'.';
+    const emptyMsg=secMeta && secMeta.state==='unavailable'
+      ? 'This section is currently unavailable from the upstream source.'
+      : 'Nothing in this section right now.';
     return '<section class="pick"><h2>'+esc(t.title)+'</h2><p class="credit">'+esc(t.credit)+
-      ' Mirrored '+minutesAgo(meta.fetchedAt)+'.</p>'+
+      secNote+'</p>'+
       (rows.length ? '<table><caption class="sr">'+esc(t.sr)+'. A dash means unknown.</caption><thead><tr>'+
         t.head.map(h=>'<th scope="col" data-col="'+esc(h)+'">'+esc(h)+'</th>').join('')+
         '</tr></thead><tbody>'+rows.map(t.row).join('')+'</tbody></table>'
-        : '<p class="empty">Nothing in this section right now.</p>')+'</section>';
-  }).join('')+
-    (meta.failed?'<p class="empty">Pirate Face\'s picks could not be re-read this cycle. This is the last successful mirror.</p>':'');
+        : '<p class="empty">'+esc(emptyMsg)+'</p>')+'</section>';
+  }).join('');
 }
 
 // Licence and quant options come from the catalogue's own facets, plus Unknown for
@@ -772,7 +855,7 @@ function renderSources(next) {
   // per-source table does: refresh cycle, DHT publication, dump age.
   const strip=[
     next.lastFetch?'Catalogue updated '+age(next.lastFetch):'Catalogue update time unknown',
-    next.degraded?'Refresh currently unavailable':'Refresh targets every 15 minutes',
+    next.degraded?'Refresh currently unavailable':'Refresh targets hourly',
     dht ? (dht.published ? 'DHT estimates published '+age(dht.measuredAt)+(dht.stale?' · no fresh publication':'')+
       ' · '+count(dht.hashes)+' hashes' : 'DHT estimates not published yet') : '',
     '<span id="dumpStatus"></span>',
@@ -784,7 +867,7 @@ function renderSources(next) {
     (dht ? '<details><summary>DHT estimates</summary><p>'+
       (dht.published ? 'Published '+age(dht.measuredAt)+(dht.stale?' · No fresh publication':'') : 'No publication yet')+
       ' · '+count(dht.hashes)+' hashes</p></details>' : '')+
-    '<details><summary>Coverage and refresh schedule</summary><p>Checks target every 15 minutes. Each site updates at its own pace. Pirate Face is sampled in batches. The tracker check covers independently listed public hashes.</p>'+
+    '<details><summary>Coverage and refresh schedule</summary><p>Checks target hourly. Each site updates at its own pace. Pirate Face is sampled in batches. The tracker check covers independently listed public hashes.</p>'+
     (next.gaps||[]).map(g=>'<p><strong>'+esc(g.site)+'</strong> '+esc(g.reason)+'</p>').join('')+'</details>'+
     '<details id="recentChanges"><summary>Recent changes</summary><span id="recentList" class="count-note">Loading…</span>'+
     '<p><a href="https://github.com/chloecaffeinexo/swarm-finder/blob/main/CHANGELOG.md" rel="noopener">Full changelog on GitHub</a></p></details>';
@@ -812,6 +895,7 @@ async function fillRecentChanges() {
 let dumpStatusText;
 async function fillDumpStatus() {
   const set=text=>{const span=el('dumpStatus');if (span)span.textContent=text;};
+  if (document.documentElement.dataset.notice==='dump') return set('daily dump unavailable');
   if (dumpStatusText!=null) return set(dumpStatusText);
   try {
     const res=await fetch('/api/dump',{signal:AbortSignal.timeout(9000)});
@@ -834,6 +918,7 @@ function render() {
     return;
   }
   page=data.page;
+  if (data.formats) fillFacets('format','Any format',data.formats);
   if (data.licenses) fillFacets('license','Any licence',data.licenses);
   if (data.quants) fillFacets('quant','Any quant',data.quants);
   const onlyWatched=el('watched').checked;
@@ -882,7 +967,7 @@ let homeRisk;
 (async()=> {
   if (view!=='browse' || !document.documentElement.classList.contains('home')) return;
   try {
-    const res=await fetch('/api/catalog?view=at-risk',{signal:AbortSignal.timeout(9000)});
+    const res=await fetchCatalogue('view=at-risk',{signal:AbortSignal.timeout(9000)});
     if (!res.ok) return;
     const next=await res.json();
     if (!Number.isFinite(next?.total) || next.total<0) return;
@@ -914,6 +999,11 @@ let homeRisk;
 (async()=>{
   const link=document.getElementById('dumpMagnet');
   if(!link)return;
+  if(document.documentElement.dataset.notice==='dump'){
+    el('dumpLinks').hidden=true;
+    el('dumpUnavailable').hidden=false;
+    return;
+  }
   try{
     const response=await fetch('/api/dump',{signal:AbortSignal.timeout(9000)});
     if(!response.ok)return;
@@ -939,7 +1029,11 @@ const toBytes=v=>{const n=Number(v);return v!==''&&Number.isFinite(n)&&n>=0?Math
 function apiParams(pn) {
   const url=new URLSearchParams();
   for (const [key,value] of Object.entries({q:query,source:el('source').value,
-      availability:el('availability').value,license:el('license').value || pendingSaved.license,quant:el('quant').value || pendingSaved.quant,
+      availability:el('availability').value,owner:el('owner')?.value.trim()||'',
+      format:el('format')?.value || pendingSaved.format || '',
+      license:el('license').value || pendingSaved.license,quant:el('quant').value || pendingSaved.quant,
+      hash:el('hash')?.value.trim()||'',
+      minSeeders:el('minSeeders')?.value.trim()||'',
       sizeMin:toBytes(el('sizeMin').value),sizeMax:toBytes(el('sizeMax').value),page:pn>1?pn:''})) {
     if (value) url.set(key,value);
   }
@@ -948,7 +1042,7 @@ function apiParams(pn) {
   url.set('view',view);
   return url;
 }
-const CSV_FIELDS=['model','hash','quant','spec','license','sizeBytes','seeders','leechers','checked','stale','sources'];
+const CSV_FIELDS=['model','hash','format','quant','spec','license','sizeBytes','seeders','leechers','checked','stale','sources'];
 const csvField=v=>{
   // Spreadsheet formula injection: a leading =, +, - or @ is defused with a quote mark.
   let s=String(v ?? '');
@@ -960,7 +1054,7 @@ function exportRows(allItems) {
   const rows=[];
   for (const item of allItems) for (const p of (item.packs||[item])) {
     rows.push({
-      model:item.repo, hash:p.hash||'', quant:p.quant||'', spec:p.spec||'',
+      model:item.repo, hash:p.hash||'', format:p.format||'', quant:p.quant||'', spec:p.spec||'',
       license:p.license||'', sizeBytes:p.sizeBytes??null,
       seeders:p.seeders??null, leechers:p.leechers??null,
       checked:p.checked?new Date(p.checked).toISOString():'',
@@ -986,12 +1080,15 @@ async function downloadExport() {
   if (scope==='all') {
     try {
       const params=apiParams(1);params.set('export','1');
-      const res=await fetch('/api/catalog?'+params,{signal:AbortSignal.timeout(20000)});
+      const res=await fetchCatalogue(params,{signal:AbortSignal.timeout(20000)});
       if (!res.ok) throw Error('Export unavailable');
       const next=await res.json();
       if (!Array.isArray(next.rows)) throw Error('Invalid export');
-      rows=next.rows;partialExport=!!next.partial;
-    } catch {return noteRate('Export failed. Try again or export this page.');}
+      rows=next.rows;partialExport=!!next.partial || !!next.truncated;
+    } catch (error) {
+      return noteRate(error.retryAfter ? error.message+' You can still export this page.'
+        : 'Export failed. Try again or export this page.');
+    }
   }
   const stamp=new Date().toISOString().slice(0,16).replace(/[:T]/g,'');
   const suffix=(scope==='all'?'-all':'')+(partialExport?'-partial':'');
@@ -1047,7 +1144,7 @@ async function load({automatic=false,focus}={}) {
     if (!el('out').children.length) el('out').innerHTML='<p class="empty loading">Loading the catalogue…</p>';
   }
   try {
-    const res=await fetch('/api/catalog?'+url,{signal:current.signal});
+    const res=await fetchCatalogue(url,{signal:current.signal});
     const next=await res.json();
     if (!res.ok) throw Error(next.error);
     if (current.signal.aborted) return;
@@ -1062,11 +1159,12 @@ async function load({automatic=false,focus}={}) {
     };
     if (automatic && reading()) offerUpdate(apply);
     else apply();
-  } catch {
+  } catch (error) {
     if (current.signal.aborted) return;
-    el('status').textContent='Refresh failed';
+    el('status').textContent=error.retryAfter?'Catalogue busy':'Refresh failed';
     el('refresh').textContent='Retry';
-    el('warning').textContent=data?'Showing the previous results. Select Retry.':'The catalogue could not load. Select Retry.';
+    el('warning').textContent=error.retryAfter?error.message
+      : data?'Showing the previous results. Select Retry.':'The catalogue could not load. Select Retry.';
     // With nothing to fall back on, the failure is stated in place with its action.
     if (!data && !el('out').querySelector('.entry,.source-table,.pick'))
       el('out').innerHTML='<p class="empty">The catalogue could not load just now. Select Retry above, or refresh the page.</p>';
@@ -1102,6 +1200,12 @@ function reading() {
 
 const initialResults = history.state?.results;
 function rememberResults(link) {
+  // Transfer the comparison to the next page in this tab, never into the crawlable URL.
+  try {
+    sessionStorage.setItem('sf-opening-model', JSON.stringify({
+      href:link.href, reported:link.dataset.reported, at:Date.now()
+    }));
+  } catch {}
   history.replaceState({...history.state,results:{
     y:scrollY, repo:link.dataset.repo, filters:!el('filters').hidden, tools:!el('tools').hidden,
     watched:el('watched').checked,
@@ -1303,6 +1407,13 @@ document.addEventListener('click',async e=>{
   }
   if (rate) {handleRate(btn);return;}
   if (btn.id==='watchAlerts') {toggleAlerts();return;}
+  if (btn.id==='watchAlertsOff') {turnAlertsOff();return;}
+  if (btn.dataset.historyDays) {
+    const nextDays=Number(btn.dataset.historyDays)===30?30:7;
+    historyDays=nextDays;
+    if (modelItem?.repo) loadModelHistory(modelItem.repo,nextDays,true,true);
+    return;
+  }
   if (watch!=null) {
     if (watches.has(watch)) watches.delete(watch); else watches.add(watch);
     saveWatches(); syncWatchButtons(watch);
@@ -1334,11 +1445,64 @@ document.addEventListener('click',async e=>{
     page=1;load({focus:sort});
   }
 });
-let liveBaseline=params.get('reported');
+function openingCount() {
+  const legacy=params.get('reported');
+  if (!model) return null;
+  try {
+    const saved=JSON.parse(sessionStorage.getItem('sf-opening-model'));
+    sessionStorage.removeItem('sf-opening-model');
+    if (saved?.href===location.href && Date.now()-saved.at<60000) return saved.reported ?? legacy;
+  } catch {}
+  return legacy;
+}
+const openingBaseline=openingCount();
+let liveBaseline=openingBaseline;
+// Keyboard focus inside the model page survives a repaint. Each focusable
+// control is named by what it does (its disclosure, action data or link), and
+// the same control is focused again after the new markup is in place. When a
+// name repeats, the occurrence that held focus is preferred.
+const MODEL_FOCUSABLE='a[href],button,summary,input,select,textarea,[tabindex]';
+function modelFocusName(node) {
+  const d=node.dataset || {};
+  if (node.tagName==='SUMMARY') {
+    const disclosure=node.parentElement?.dataset?.disclosure;
+    return disclosure ? 'summary:'+disclosure : 'summary-text:'+node.textContent.trim();
+  }
+  if (d.historyDays) return 'history:'+d.historyDays;
+  if (d.watchPack) return 'watch-pack:'+d.watchPack;
+  if (d.watch) return 'watch:'+d.watch;
+  if (d.copy!=null) return 'copy:'+d.copy;
+  if (d.rate) return 'rate:'+d.rate+':'+(d.repo || '');
+  if (d.help) return 'help:'+d.help;
+  if (d.related) return 'related:'+d.related;
+  if (d.showPack) return 'show-pack:'+d.showPack;
+  if (d.showAll!=null) return 'show-all';
+  if (node.tagName==='A') return 'href:'+(node.getAttribute('href') || '');
+  return 'control:'+node.tagName+':'+(node.id || node.getAttribute('aria-label') || node.textContent.trim());
+}
+function modelFocusKey(node) {
+  if (!node || node===document.body || !node.closest?.('#out')) return null;
+  const key=modelFocusName(node);
+  let nth=0;
+  for (const n of node.closest('#out').querySelectorAll(MODEL_FOCUSABLE)) {
+    if (n===node) break;
+    if (modelFocusName(n)===key) nth++;
+  }
+  return {key,nth};
+}
+function restoreModelFocus(out, saved) {
+  const matches=[...out.querySelectorAll(MODEL_FOCUSABLE)].filter(n=>modelFocusName(n)===saved.key);
+  const target=matches[saved.nth] || matches[0];
+  if (target) target.focus({preventScroll:true});
+}
 let modelItem;
 let modelHistory;
+let historyDays=7;
 function paintModel(item,next) {
   const out=el('out');
+  const activeEl=out.contains(document.activeElement) ? document.activeElement : null;
+  const focusKey=modelFocusKey(activeEl);
+
   const open=new Set([...out.querySelectorAll('details[open][data-disclosure]')].map(d=>d.dataset.disclosure));
   const related=open.has('related') ? out.querySelector('.related') : null;
   const historyOpen=open.has('history');
@@ -1359,6 +1523,7 @@ function paintModel(item,next) {
     if (location.hash.startsWith('#torrent-')) openTorrent(location.hash.slice(1));
     loadModelHistory(item.repo);
   }
+  if (focusKey) restoreModelFocus(out,focusKey);
 }
 async function loadModel({automatic=false}={}) {
   // First paint without the network: the page function embeds this model's own
@@ -1392,7 +1557,7 @@ async function loadModel({automatic=false}={}) {
   try {
     const url=new URLSearchParams({model});
     if (params.get('match')) url.set('q',params.get('match'));
-    const res=await fetch('/api/catalog?'+url,{signal:current.signal});
+    const res=await fetchCatalogue(url,{signal:current.signal});
     const next=await res.json();
     if (!res.ok) throw Error(next.error);
     if (current.signal.aborted) return;
@@ -1409,11 +1574,12 @@ async function loadModel({automatic=false}={}) {
     };
     if (automatic && reading()) offerUpdate(apply);
     else apply();
-  } catch {
+  } catch (error) {
     if (current.signal.aborted) return;
-    el('status').textContent='Refresh failed';
+    el('status').textContent=error.retryAfter?'Catalogue busy':'Refresh failed';
     el('refresh').textContent='Retry';
-    el('warning').textContent=modelItem?'Showing the previous results. Select Retry.':'The catalogue could not load. Select Retry.';
+    el('warning').textContent=error.retryAfter?error.message
+      : modelItem?'Showing the previous results. Select Retry.':'The catalogue could not load. Select Retry.';
     if (!modelItem) el('out').innerHTML='<p class="empty">The model could not load just now. Select Retry above, or refresh the page.</p>';
   } finally {
     if (!current.signal.aborted) el('out').removeAttribute('aria-busy');
@@ -1426,7 +1592,7 @@ async function loadRelatives(button) {
   status.textContent='Loading…';
   try {
     const url=new URLSearchParams({model,related:button.dataset.related,relatedPage:button.dataset.page});
-    const res=await fetch('/api/catalog?'+url,{signal:AbortSignal.timeout(9000)});
+    const res=await fetchCatalogue(url,{signal:AbortSignal.timeout(9000)});
     if (!res.ok) throw Error('Related versions unavailable');
     const result=await res.json();
     if (!result.group || result.lastFetch!==data.lastFetch) {
@@ -1440,8 +1606,8 @@ async function loadRelatives(button) {
     (previous?.nextElementSibling || list.firstElementChild)?.querySelector('a')?.focus();
     if (result.group.more) button.dataset.page=Number(button.dataset.page)+1;
     else button.remove();
-  } catch {
-    status.textContent='Could not load more versions. Try again.';
+  } catch (error) {
+    status.textContent=error.retryAfter?error.message:'Could not load more versions. Try again.';
   } finally {button.disabled=false;}
 }
 setInterval(()=>{
@@ -1449,7 +1615,7 @@ setInterval(()=>{
     if (view==='model') loadModel({automatic:true});
     else load({automatic:true});
   }
-},300000);
+},3600000);
 view==='model'?loadModel():load();
 // Alerts: register the service worker (it only displays), sync the toggle,
 // then check on load and every fifteen minutes while the page is open.
@@ -1457,44 +1623,85 @@ syncAlertsButton();
 if ('serviceWorker' in navigator && (location.protocol==='https:' || ['localhost','127.0.0.1'].includes(location.hostname)))
   navigator.serviceWorker.register('/sw.js').catch(()=>{});
 setTimeout(checkWatchAlerts,15000);
-setInterval(checkWatchAlerts,15*60000);
+setInterval(checkWatchAlerts,3600000);
 
 // ---- seeder history on the model page: the refresh cycle's own daily
 // observations, one point per UTC day, drawn as a plain SVG polyline so no
 // chart library is needed. The page is complete without it. ----
 function sparkline(history) {
-  const values=history.seeders;
+  const values=history.seeders || [];
   const observed=values.map((v,i)=>v==null?null:[i,v]).filter(Boolean);
-  if (observed.length<2) return '';
+  if (!observed.length) return '';
   const max=Math.max(...observed.map(([,v])=>v));
   const W=150,H=36,P=3;
-  const x=i=>P+(W-2*P)*(i/(values.length-1));
+  const span=Math.max(1,values.length-1);
+  const x=i=>P+(W-2*P)*(i/span);
   const y=v=>max>0 ? H-P-(H-2*P)*(v/max) : H-P;
-  const line=observed.map(([i,v])=>Math.round(x(i))+','+Math.round(y(v))).join(' ');
+  // Missing days stay gaps: split contiguous observed runs into separate
+  // polylines instead of drawing a line across unobserved days.
+  const segments=[];
+  let current=[];
+  for (let i=0;i<values.length;i++) {
+    if (values[i]==null) {
+      if (current.length) { segments.push(current); current=[]; }
+    } else current.push([i,values[i]]);
+  }
+  if (current.length) segments.push(current);
+  const shapes=segments.map(seg=>seg.length>=2
+    ? '<polyline points="'+seg.map(([i,v])=>Math.round(x(i))+','+Math.round(y(v))).join(' ')+'"/>'
+    : '<circle cx="'+x(seg[0][0]).toFixed(1)+'" cy="'+y(seg[0][1]).toFixed(1)+'" r="2"/>').join('');
   const [li,lv]=observed[observed.length-1];
+  const obsCount=Number.isFinite(history.observed)?history.observed:observed.length;
+  const hasGaps=obsCount<values.length;
+  const dirWord=history.direction==='unknown' || !history.direction?'too early to tell':history.direction;
   return '<svg class="spark" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Best known seeders per day over the last '+
-    count(history.days.length)+' days: '+(history.direction==='unknown'?'too early to tell':history.direction)+'">'+
-    '<polyline points="'+line+'"/><circle cx="'+x(li).toFixed(1)+'" cy="'+y(lv).toFixed(1)+'" r="2.5"/></svg>';
+    count(history.days.length)+' days: '+dirWord+', '+count(obsCount)+' of '+count(history.days.length)+' days observed'+
+    (hasGaps?', gaps mark missing days':'')+'">'+
+    shapes+'<circle cx="'+x(li).toFixed(1)+'" cy="'+y(lv).toFixed(1)+'" r="2.5"/></svg>';
 }
 function paintHistory(history, open = false) {
-  const graphic=sparkline(history);
   const box=el('modelHistory');
-  if (!box || !graphic) return;
+  const values=history?.seeders || [];
+  const obsCount=Number.isFinite(history?.observed)?history.observed:values.filter(v=>v!=null).length;
+  if (!box || !values.length || !obsCount) return;
+  const graphic=sparkline(history);
   // The direction is words first (the sparkline only echoes it), so the label
   // reads cleanly beside the chart instead of hiding in a tooltip.
-  const word=history.direction==='rising'?'Rising':history.direction==='falling'?'Falling':
-    history.direction==='steady'?'Steady':'Too early to tell';
+  const dir=obsCount<2?'unknown':(history.direction||'unknown');
+  const word=dir==='rising'?'Rising':dir==='falling'?'Falling':
+    dir==='steady'?'Steady':'Too early to tell';
+  const win=history.window===30?30:7;
+  const deltaText=Number.isFinite(history.delta)
+    ? 'Change: '+(history.delta>0?'+':'')+count(history.delta)+' seeders'
+    : 'Change: unknown (too few observed days)';
+  const gapLegend=obsCount<history.days.length
+    ? 'Gaps mark days with no observation (unknown, not zero).'
+    : 'Missing days are shown as gaps (unknown, not zero).';
+  const streakText=history.streak>0
+    ? ' · At risk for '+count(history.streak)+' consecutive day'+(history.streak===1?'':'s')
+    : '';
+  const controls='<div class="history-controls" role="group" aria-label="History window">'+
+    '<button type="button" class="hist-win'+(win===7?' on':'')+'" data-history-days="7" aria-pressed="'+(win===7)+'">7 days</button>'+
+    '<button type="button" class="hist-win'+(win===30?' on':'')+'" data-history-days="30" aria-pressed="'+(win===30)+'">30 days</button>'+
+    '</div>';
   box.innerHTML='<details data-disclosure="history"'+(open?' open':'')+'><summary>History</summary>'+
-    '<div class="history"><strong>Best observed count</strong>'+graphic+
-    '<span class="trend '+esc(history.direction||'')+'">'+word+' · last '+count(history.days.length)+' days</span></div></details>';
+    '<div class="history"><strong>Best observed count</strong>'+controls+graphic+
+    '<span class="trend '+esc(dir)+'">'+word+' · last '+count(history.days.length)+' days</span>'+
+    '<p class="history-meta">'+esc(deltaText)+' · '+count(obsCount)+' of '+count(history.days.length)+' days observed'+esc(streakText)+'. '+esc(gapLegend)+'</p></div></details>';
 }
-async function loadModelHistory(repo) {
+async function loadModelHistory(repo, days = historyDays, open = false, focusButton = false) {
   try {
-    const res=await fetch('/api/history?repo='+encodeURIComponent(repo),{signal:AbortSignal.timeout(9000)});
+    const res=await fetch('/api/history?repo='+encodeURIComponent(repo)+'&days='+encodeURIComponent(String(days)),{signal:AbortSignal.timeout(9000)});
     if (!res.ok) return;
     const history=await res.json();
     if (!history.seeders?.length) return;
     modelHistory=history;
-    paintHistory(history);
+    paintHistory(history,open);
+    if (focusButton) {
+      el('modelHistory')?.querySelector('[data-history-days="'+days+'"]')?.focus?.();
+      const word=history.direction==='rising'?'Rising':history.direction==='falling'?'Falling':
+        history.direction==='steady'?'Steady':'Too early to tell';
+      noteRate(days+'-day history loaded: '+word+'.');
+    }
   } catch { /* Optional history. */ }
 }

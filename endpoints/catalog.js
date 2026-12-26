@@ -9,8 +9,9 @@ import { counts24, viewStore } from '../lib/viewcounts.mjs';
 import { suggestions } from '../lib/suggestions.mjs';
 import { readHistory, trend, atRiskStreak } from '../lib/history.mjs';
 import { readDht, estimate, dhtSummary } from '../lib/dht.mjs';
-import { allowRead, READ_LIMITS } from '../lib/ratelimit.mjs';
+import { allowCatalogue, allowRead, READ_LIMITS } from '../lib/ratelimit.mjs';
 import { clientIp } from '../lib/client-ip.mjs';
+import { snapshotView, sendCached } from '../lib/hot-cache.mjs';
 
 async function resolve(rows,q) {
   const candidates = rows.filter(r=>matches(r.repo,q) || matches(r.title,q)).map(r=>r.repo).filter(Boolean);
@@ -48,24 +49,62 @@ const OFFLINE = {
   source: 'https://github.com/chloecaffeinexo/swarm-finder',
 };
 
+function sendCatalogue(req,res,value,cacheable) {
+  if (cacheable) {
+    res.setHeader('Vercel-CDN-Cache-Control', 'public, s-maxage=300, stale-while-revalidate=60');
+  }
+  return sendCached(req,res,{
+    body: JSON.stringify(value),
+    cacheControl: cacheable ? 'public, max-age=0' : 'no-store',
+    allowConditional: cacheable,
+  });
+}
+
+
+export const EXPORT_CAP = 20000;
+export const EXPORT_CAP_WARN_RATIO = 0.75;
+export function exportCapStatus(totalRows, cap = EXPORT_CAP, warnRatio = EXPORT_CAP_WARN_RATIO) {
+  const safeRows = Math.max(0, Math.floor(Number(totalRows) || 0));
+  const safeCap = Math.max(1, Math.floor(Number(cap) || EXPORT_CAP));
+  return {
+    cap: safeCap,
+    headroom: Math.max(0, safeCap - safeRows),
+    utilisationPct: Number(((safeRows / safeCap) * 100).toFixed(1)),
+    capWarning: safeRows >= Math.ceil(safeCap * warnRatio),
+  };
+}
+
 export default async function handler(req,res) {
   res.setHeader('Content-Type','application/json; charset=utf-8');
-  const fail=(code,error,extra)=>{res.statusCode=code;res.end(JSON.stringify(extra?{error,...extra}:{error}));};
+  const fail=(code,error,extra)=>{
+    res.statusCode=code;
+    res.setHeader('Cache-Control','no-store');
+    return res.end(req.method==='HEAD' ? undefined : JSON.stringify({error,...extra}));
+  };
   if (!['GET','HEAD'].includes(req.method)) {
     res.setHeader('Allow','GET, HEAD');
     return fail(405,'Only GET and HEAD are supported.');
   }
   const opts=Object.fromEntries(new URL(req.url,'http://localhost').searchParams);
   const q=opts.q=opts.q?.trim() || '';
-  if (q.length>200 || opts.model?.length>200) return fail(400,'Use 200 characters or fewer.');
-  const gate=await allowRead(process.env.VERCEL ? getCache() : null,clientIp(req));
+  if (q.length>200 || opts.model?.length>200 || opts.owner?.length>200 || opts.hash?.length>200 || opts.format?.length>100) return fail(400,'Use 200 characters or fewer.');
+  const cache=process.env.VERCEL ? getCache() : null;
+  const gate=await allowRead(cache,clientIp(req));
   res.setHeader('X-RateLimit-Limit',String(READ_LIMITS.hourly));
   if (!gate.ok) {
     res.setHeader('Retry-After',String(gate.retryAfter));
     res.setHeader('X-RateLimit-Remaining','0');
-    return fail(429,'Rate limit reached. Try again in '+gate.retryAfter+' seconds.');
+    return fail(429,'Rate limit reached. Try again in '+gate.retryAfter+' seconds.',{retryAfter:gate.retryAfter,offline:OFFLINE});
   }
   res.setHeader('X-RateLimit-Remaining',String(gate.remaining));
+  if (cache) {
+    const budget = await allowCatalogue(cache);
+    if (!budget.ok) {
+      res.setHeader('Retry-After', String(budget.retryAfter));
+      return fail(429, 'Catalogue busy. Try again in '+budget.retryAfter+' seconds.',
+        {retryAfter:budget.retryAfter, offline:OFFLINE});
+    }
+  }
   try {
     const {feeds,mirror,degraded}=await snapshot();
     const now = Date.now();
@@ -74,14 +113,11 @@ export default async function handler(req,res) {
     const fetchedAt = lastFetch(feeds);
     const shared = { sources, pings, mirror, degraded, lastFetch:fetchedAt, gaps:KNOWN_GAPS };
     if (opts.view === 'sources' && opts.export !== '1') {
-      const cache = process.env.VERCEL ? getCache() : null;
       const state = await readDht(cache).catch(() => null);
-      res.setHeader('Cache-Control',degraded ? 'no-store' : 'public, max-age=0, s-maxage=60');
-      return res.end(JSON.stringify({...shared, dht:dhtSummary(state)}));
+      return sendCatalogue(req,res,{...shared,dht:dhtSummary(state)},!degraded);
     }
     const worth=feeds.worthsaving || {rows:[]};
-    let rows=Object.entries(feeds).filter(([site])=>!['worthsaving','hfmeta','family','pings'].includes(site))
-      .flatMap(([,f])=>f.rows);
+    let rows=snapshotView(feeds).rows;
     const indexRows=rows;
     let partial=false;
     const votes=await tally(voteStore(process.env.VERCEL ? getCache() : null)).catch(()=>({}));
@@ -95,14 +131,20 @@ export default async function handler(req,res) {
       sections.historic.sort((a,b)=>a.order-b.order);
       sections.ranking.sort((a,b)=>(a.rank||99)-(b.rank||99));
       sections.needs.sort((a,b)=>(b.downloading||0)-(a.downloading||0));
-      res.setHeader('Cache-Control', partial || degraded ? 'no-store' :
-        'public, max-age=0, s-maxage=60, stale-while-revalidate=30');
-      return res.end(JSON.stringify({
+      const totalPicks = sections.historic.length + sections.ranking.length + sections.needs.length;
+      const worthState = worth.state || (!totalPicks ? 'unavailable' : (worth.retained || worth.failed ? 'retained' : 'live'));
+      const observedAt = worth.observedAt ?? worth.fetchedAt ?? null;
+      const retainedAt = worth.retainedAt ?? (worthState === 'retained' ? (worth.attemptedAt || null) : null);
+      return sendCatalogue(req,res,{
         sections, meta:{
+          state: worthState,
           fetchedAt:worth.fetchedAt || null, attemptedAt:worth.attemptedAt || null,
+          observedAt, retainedAt,
+          retained: worthState === 'retained',
           failed:worth.failed || false, indexVersion:worth.indexVersion || null,
+          sections: worth.sectionsMeta || null,
         }, ...shared, partial,
-      }));
+      },!(partial || degraded));
     }
     // Only model pages need the per-source rows. Browse keeps the totals and
     // the legacy pack/site fields without repeating provenance in each pack.
@@ -162,19 +204,37 @@ export default async function handler(req,res) {
       }
     }
     if (exporting) {
-      if (result.total>20000) return fail(413,'Export is too large. Narrow the filters.');
-      const exported=result.items.flatMap(item=>item.packs.map(p=>({
-        model:item.repo,hash:p.hash||'',quant:p.quant||'',spec:p.spec||'',license:p.license||'',
+      const hasPaging = opts.exportPage != null || opts.exportLimit != null;
+      if (!hasPaging && result.total>EXPORT_CAP) return fail(413,'Export is too large. Narrow the filters or paginate with exportPage and exportLimit.',{offline:OFFLINE,cap:EXPORT_CAP});
+      const allRows=result.items.flatMap(item=>item.packs.map(p=>({
+        model:item.repo,hash:p.hash||'',format:p.format||'',quant:p.quant||'',spec:p.spec||'',license:p.license||'',
         sizeBytes:p.sizeBytes??null,seeders:p.seeders??null,leechers:p.leechers??null,
         dhtPeers:p.dht?.peers??null,
         checked:p.checked ? new Date(p.checked).toISOString() : '',stale:!!p.stale,
         sources:(p.sites||[]).map(s=>s.site).join('|'),
       })));
+      if (!hasPaging && allRows.length>EXPORT_CAP) return fail(413,'Export is too large. Narrow the filters or paginate with exportPage and exportLimit.',{offline:OFFLINE,cap:EXPORT_CAP,totalRows:allRows.length});
+      const capMeta = exportCapStatus(allRows.length);
+      const exportLimit = hasPaging ? Math.max(1, Math.min(5000, Math.floor(Number(opts.exportLimit)) || 1000)) : allRows.length || 1;
+      const pages = Math.max(1, Math.ceil(allRows.length / exportLimit));
+      const exportPage = hasPaging ? Math.max(1, Math.min(pages, Math.floor(Number(opts.exportPage)) || 1)) : 1;
+      const exported = hasPaging ? allRows.slice((exportPage - 1) * exportLimit, exportPage * exportLimit) : allRows;
+      const snapshotAt = lastFetch(feeds);
       res.setHeader('Cache-Control','no-store');
-      return res.end(JSON.stringify({rows:exported,partial:partial||!!degraded,lastFetch:lastFetch(feeds)}));
+      return res.end(JSON.stringify({
+        rows:exported,
+        totalRows:allRows.length,
+        page:exportPage,
+        pages,
+        truncated:hasPaging && exportPage < pages,
+        partial:partial||!!degraded,
+        ...capMeta,
+        snapshotAt,
+        lastFetch:snapshotAt,
+      }));
     }
     if (!detail) for (const item of result.items) for (const pack of item.packs) delete pack.contributions;
-    const suggested=(q || opts.model) && !result.total ? suggestions(indexRows,q || opts.model) : [];
+    const suggested=(q || opts.model || opts.owner) && !result.total ? suggestions(indexRows,q || opts.model || opts.owner) : [];
     const worthDownloads = new Map(worth.rows.filter(row=>row.repo && Number.isFinite(row.downloads)).map(row=>[row.repo.toLowerCase(),row.downloads]));
     for (const item of result.items) {
       item.votes=votes[item.repo] || null;
@@ -215,9 +275,7 @@ export default async function handler(req,res) {
         failed: !!feeds.pirateface.failed,
       } : null,
     };
-    res.setHeader('Cache-Control', partial || degraded ? 'no-store' :
-      'public, max-age=0, s-maxage=60, stale-while-revalidate=30');
-    res.end(JSON.stringify({...result,...shared,suggestions:suggested,dht,budgets,partial}));
+    return sendCatalogue(req,res,{...result,...shared,suggestions:suggested,dht,budgets,partial},!(partial || degraded));
   } catch {
     return fail(503,'Catalogue temporarily unavailable. Try again shortly.', { offline: OFFLINE });
   }

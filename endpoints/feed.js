@@ -2,6 +2,7 @@ import { getCache } from '@vercel/functions';
 import { readPublishedFeeds } from '../lib/feed-snapshot.mjs';
 import { allowRead, READ_LIMITS } from '../lib/ratelimit.mjs';
 import { clientIp } from '../lib/client-ip.mjs';
+import { sendCached } from '../lib/hot-cache.mjs';
 
 const VIEWS=new Set(['popular','at-risk','worth-saving']);
 // Feeds are published by the refresh cycle and served from the cache. This
@@ -31,8 +32,10 @@ export default async function handler(req,res) {
       res.statusCode=503;res.setHeader('Cache-Control','no-store');
       return res.end('Feed unavailable or stale. Try again shortly.');
     }
-    res.setHeader('Content-Type', json ? 'application/json; charset=utf-8' : 'application/atom+xml; charset=utf-8');
-    res.setHeader('Cache-Control','public, max-age=0, s-maxage=900');
-    res.end(req.method==='HEAD' ? undefined : (json ? JSON.stringify(body) : body));
+    return sendCached(req, res, {
+      body: json ? JSON.stringify(body) : body,
+      contentType: json ? 'application/json; charset=utf-8' : 'application/atom+xml; charset=utf-8',
+      cacheControl: 'public, max-age=0, s-maxage=900, stale-while-revalidate=300',
+    });
   } catch {res.statusCode=503;res.setHeader('Cache-Control','no-store');res.end('Feed unavailable.');}
 }

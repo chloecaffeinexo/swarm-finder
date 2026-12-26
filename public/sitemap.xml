@@ -8,4 +8,6 @@
   <url><loc>https://swarm.qcai.uk/at-risk</loc><changefreq>hourly</changefreq></url>
   <url><loc>https://swarm.qcai.uk/worth-saving</loc><changefreq>hourly</changefreq></url>
   <url><loc>https://swarm.qcai.uk/sources</loc><changefreq>hourly</changefreq></url>
+  <url><loc>https://swarm.qcai.uk/docs</loc></url>
+  <url><loc>https://swarm.qcai.uk/privacy</loc></url>
 </urlset>

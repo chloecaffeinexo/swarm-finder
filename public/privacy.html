@@ -7,10 +7,22 @@
 <meta name="description" content="What Swarm Finder collects and does not collect: no accounts, no tracking cookies, no personal data. Aggregate counts only, stated plainly.">
 <meta name="color-scheme" content="dark light">
 <link rel="canonical" href="https://swarm.qcai.uk/privacy">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Swarm Finder">
 <meta property="og:title" content="Privacy | Swarm Finder">
 <meta property="og:description" content="What Swarm Finder collects and does not collect: no accounts, no tracking cookies, no personal data. Aggregate counts only, stated plainly.">
 <meta property="og:url" content="https://swarm.qcai.uk/privacy">
-<meta property="og:image" content="https://swarm.qcai.uk/og-1200x630.png">
+<meta property="og:image" content="https://swarm.qcai.uk/og-privacy-1200x630.png">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Swarm Finder: Privacy with a gold padlock">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:site" content="@_QCAI">
+<meta name="twitter:title" content="Privacy | Swarm Finder">
+<meta name="twitter:description" content="What Swarm Finder collects and does not collect: no accounts, no tracking cookies, no personal data. Aggregate counts only, stated plainly.">
+<meta name="twitter:image" content="https://swarm.qcai.uk/og-privacy-1200x630.png">
+<meta name="twitter:image:alt" content="Swarm Finder: Privacy with a gold padlock">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <script>try { if (localStorage.getItem('theme') === 'light') document.documentElement.setAttribute('data-theme', 'light'); } catch (e) {}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -46,7 +58,7 @@
 </head>
 <body>
 <a class="skip" href="#content">Skip to content</a>
-<script src="/site-notice.js" defer></script>
+<script src="/site-notice.js"></script>
 <main id="content">
   <p><a href="/">Swarm Finder</a> &middot; Privacy</p>
   <h1>Privacy</h1>
@@ -86,9 +98,12 @@
     <li><strong>Rate limiting.</strong> To keep the site alive, requests are capped per
     network address in short-lived server-side entries that expire within hours.
     They are used for the cap and nothing else.</li>
-    <li><strong>Your preferences.</strong> The theme and your watchlist are stored in your
-    own browser (<code>localStorage</code>). They never leave your device unless you
-    export them yourself.</li>
+    <li><strong>Your preferences.</strong> The theme, your watchlist and any local
+    browser alert settings (on/off toggle, alert log and last check time) are stored
+    only in your own browser (<code>localStorage</code>). They never leave your device
+    unless you export your watchlist yourself. The tab also remembers dismissed
+    notices and the seeder count you opened for comparison. Clearing site data in
+    your browser removes these preferences, including your watchlist.</li>
   </ul>
 
   <h2>Torrents are not private</h2>

@@ -1,0 +1,53 @@
+{
+  "schemaVersion": 1,
+  "project": "Swarm Finder",
+  "canonicalOrigin": "https://swarm.qcai.uk",
+  "originalRepository": "https://github.com/chloecaffeinexo/swarm-finder",
+  "officialMirrors": [
+    {
+      "origin": "https://swarmfinder.xyz",
+      "operator": "Chloe",
+      "role": "official-mirror",
+      "transport": "https",
+      "verifiedAt": "2026-12-26",
+      "notes": "Official HTTPS mirror on Vercel serving Swarm Finder."
+    },
+    {
+      "origin": "swarmfinder.web3",
+      "operator": "Chloe",
+      "role": "official-mirror",
+      "transport": "web3-alias",
+      "verifiedAt": "2026-12-26",
+      "notes": "Official Web3 address alias; verify release digests independently before trusting any gateway."
+    }
+  ],
+  "sequence": 1,
+  "issuedAt": "2026-12-26T00:00:00Z",
+  "expiresAt": "2027-06-26T00:00:00Z",
+  "previousStatementDigest": null,
+  "historicalReleases": [
+    {
+      "version": "0.9.0",
+      "retrospective": true,
+      "note": "Retrospective record predating offline Ed25519 release signing."
+    }
+  ],
+  "authorisedKeys": [
+    {
+      "id": "root-offline-pending",
+      "algorithm": "ed25519",
+      "publicKeyPem": null,
+      "fingerprintSha256": null,
+      "scopes": [
+        "origin-statement",
+        "release-manifest",
+        "daily-dump"
+      ],
+      "status": "pending-offline-signing",
+      "issuedAt": "2026-12-26T00:00:00Z",
+      "expiresAt": "2027-06-26T00:00:00Z"
+    }
+  ],
+  "signatureStatus": "unsigned",
+  "signatureNote": "Unsigned schema placeholder awaiting Chloe's offline Ed25519 signing key and detached signature (public/origin.json.sig). Do not treat this unsigned file as cryptographic proof."
+}

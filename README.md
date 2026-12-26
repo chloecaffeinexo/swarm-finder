@@ -10,8 +10,13 @@
 
 <h2 align="center"><a href="https://swarm.qcai.uk">&#9654; OPEN THE LIVE APP: swarm.qcai.uk</a></h2>
 
+<p align="center"><strong>Official Swarm Finder addresses:</strong>
+<a href="https://swarm.qcai.uk">swarm.qcai.uk</a> (primary) ·
+<a href="https://swarmfinder.xyz">swarmfinder.xyz</a> (official HTTPS mirror) ·
+<code>swarmfinder.web3</code> (official Web3 address)</p>
+
 <p align="center">Runs in the browser, nothing to install.
-Also live at <a href="https://swarm-finder.vercel.app">swarm-finder.vercel.app</a>.</p>
+Also served at <a href="https://swarm-finder.vercel.app">swarm-finder.vercel.app</a>.</p>
 
 ---
 
@@ -133,7 +138,7 @@ every refresh cycle; only the presentation, live counts and magnets are ours.
 Every torrent site Swarm Finder reads has its own page: [Sources](https://swarm.qcai.uk/sources)
 opens with each site's listing count, how many listings carry live counts, when the site was
 last read successfully and when it was last attempted, plus the notes on how each feed is
-treated — the same coverage panel every page carries, with its own search
+treated: the same coverage panel every page carries, with its own search
 listing and social card. A feed that failed its last refresh also names why, so
 "the snapshot outgrew our body cap" reads differently from "the site went away".
 Each site also shows whether it answered the refresh cycle's ping
@@ -160,7 +165,7 @@ clock, so the list survives even if this site is down: a dated
 plus a README, announced on open trackers. The magnet and torrent file for
 today's dump are under **Help & FAQs**. The daily magnet is also available at
 <https://data.qcai.uk/latest-magnet.txt>. Seeders welcome. The live site
-stays the better tool: it refreshes every 15 minutes, and search, At risk and
+stays the better tool: it refreshes hourly, and search, At risk and
 Worth saving only exist there.
 
 ## What the numbers mean
@@ -228,9 +233,15 @@ The IQ2_S post and the current repository magnet have different hashes and are s
 
 ## Refresh and deployment
 
-The private Vercel Schedule emitted by `tools/build.mjs` targets every 15 minutes. Hobby includes a
+The Vercel catalogue function uses a shared budget of 4 requests per rolling minute
+and 12 per rolling hour. Successful, complete catalogue responses can be reused by
+Vercel's CDN for five minutes. Requests over the budget receive HTTP 429 with
+`Retry-After` and offline links. The browser waits before sending another catalogue
+request. Cache eviction and concurrent function instances can weaken the shared budget.
+
+The private Vercel Schedule emitted by `tools/build.mjs` targets hourly. Hobby includes a
 [15-minute timing window](https://vercel.com/docs/schedules/limits). A 31-day month targets
-2,976 runs before manual invocations, out of 5,000 shared team runs. This uses Schedules beta.
+744 runs before manual invocations, out of 5,000 shared team runs. This uses Schedules beta.
 A conventional Hobby cron job cannot run that frequently.
 
 `endpoints/refresh.js` runs the source adapters in `lib/import.mjs`. Each cycle also
@@ -268,8 +279,8 @@ A weekly GitHub workflow (`.github/workflows/archive-snapshot.yml`) saves the si
 pages to the Wayback Machine every Tuesday at 03:00 UTC, so the site stays viewable through
 the Internet Archive if it is ever down. A failed save fails the run.
 Scheduled jobs can run late. If the cache is missing or overdue, the server checks the backup.
-The site flags delays over 30 minutes. A warm instance reuses data briefly and the CDN may
-serve a response for up to 90 seconds. The page checks for updates every five minutes when
+The site flags delays over 90 minutes. A warm instance reuses data briefly and the CDN may
+serve a response for up to 90 seconds. The page checks for updates hourly when
 visible and idle. Keep the pointer inside the results or select Refresh to control this.
 Refresh reads the latest available snapshot. It does not force every tracker to respond.
 
@@ -343,7 +354,7 @@ source site with its current answer (`ok`), the time of the cycle's ping (`at`),
 recent answer (`lastOk`), the most recent miss (`lastFail`) and the consecutive miss count,
 and the facet lists `licenses` and `quants` that the filter dropdowns are built from. These
 are the numbers the Sources page shows. Two more response fields carry health: `dht`
-(published, hashes, ageHours, coverage, stale, expired — the state of the daily DHT
+(published, hashes, ageHours, coverage, stale and expired, recording the state of the daily DHT
 estimator, rendered on the Sources page beside the source pings) and `budgets` (the
 enrichment and Pirate Face queue depths, read by the CLI's `health` and `check`). A `503`
 body carries `offline` pointers to the daily dump and the mirror snapshot, for tools that
@@ -397,7 +408,7 @@ adds a visitor. No addresses, user agents or per-person records are stored. The 
 
 Atom feeds for feed readers: `popular`, `at-risk` and `worth-saving`, each listing up to 50
 models with the site's own ordering, a link to the model and its magnet where one exists.
-Published by the 15-minute refresh cycle and served from the cache; an entry keeps its
+Published by the hourly refresh cycle and served from the cache; an entry keeps its
 publish time while it stays in the list and receives a new one if it returns after leaving.
 `Content-Type: application/atom+xml`, cached for 15 minutes. `503` when no fresh publication
 exists, `429` when the shared read limit is reached. The page head carries the three feeds as
@@ -415,8 +426,10 @@ read from the same live snapshot the catalogue serves, so the data is extractabl
 running JavaScript. The same item is embedded as plain JSON beside it, which is what lets
 the page render its own listing with the document instead of after it. `GET /sitemap-models.xml` lists every current model page plus the three
 feeds, regenerated from the snapshot; `robots.txt` points at it beside the static sitemap of
-site routes. `/docs` documents the whole public surface with copyable examples, and
-`/llms.txt` gives agents the same orientation in one copyable file.
+site routes. `/docs` documents the whole public surface with copyable examples,
+`/openapi.json` publishes the OpenAPI 3.1 contract, `/mirrors.json` and `/origin.json`
+publish the mirror directory and origin provenance statement, and `/llms.txt` gives agents
+the same orientation in one copyable file.
 
 ## Help improve it
 
@@ -474,6 +487,9 @@ Please tell me, so I can fix it as soon as I can.
 
 - [Open an issue](https://github.com/chloecaffeinexo/swarm-finder/issues) on GitHub. This is the
   better route, because it stays visible to anyone else hitting the same thing.
+- For security vulnerabilities or sensitive bugs, report privately via a
+  [GitHub security advisory](https://github.com/chloecaffeinexo/swarm-finder/security/advisories/new)
+  (see [SECURITY.md](SECURITY.md)).
 - Or [DM me on X](https://x.com/_QCAI) at @_QCAI.
 
 All of it is welcome: a site that has moved or changed its API, a model that should be listed,

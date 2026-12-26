@@ -20,10 +20,10 @@ test('a stale catalogue is reported in minutes, with the schedule interval', () 
   const problems = evaluateHealth({ ...healthy, lastFetch: now - 300 * minute }, now);
   assert.equal(problems.length, 1);
   assert.match(problems[0], /not refreshed for 300 minutes/);
-  assert.match(problems[0], /every 15/);
-  // Past the site's own 30-minute freshness flag, before it is an outage.
-  const late = evaluateHealth({ ...healthy, lastFetch: now - 50 * minute }, now);
-  assert.match(late[0], /50 minutes old, past its 30-minute freshness flag/);
+  assert.match(problems[0], /hourly/);
+  // Past the site's own 90-minute freshness flag, before it is an outage.
+  const late = evaluateHealth({ ...healthy, lastFetch: now - 100 * minute }, now);
+  assert.match(late[0], /100 minutes old, past its 90-minute freshness flag/);
   // A response with no fetch time at all is a problem, not a pass.
   assert.match(evaluateHealth({ ...healthy, lastFetch: null }, now)[0], /never reported a fetch time/);
 });
@@ -77,4 +77,52 @@ test('a failed source carries its reason into the problem line', () => {
     ...healthy,
     sources: [{ site: 'openface', count: 2081, measured: 2081, failed: false }],
   }, now), []);
+});
+
+import { classifyDumpStatus, classifyCatalogueState, summariseRetained, probeDumpOrigin } from '../lib/dump-status.mjs';
+import { fmtStatus } from '../tools/cli.mjs';
+
+test('classifyDumpStatus distinguishes current, delayed (>36h), unavailable and unknown', () => {
+  const t = Date.parse('2026-12-26T12:00:00Z');
+  assert.equal(classifyDumpStatus({ ok: true, date: '2026-12-26', retrievedAt: t }, t).state, 'current');
+  assert.equal(classifyDumpStatus({ ok: true, date: '2026-12-24', retrievedAt: t }, t).state, 'delayed');
+  assert.equal(classifyDumpStatus({ ok: false, error: true }, t).state, 'unavailable');
+  assert.equal(classifyDumpStatus({ ok: true, date: null, retrievedAt: t }, t).state, 'unknown');
+  assert.equal(classifyDumpStatus({}, t).state, 'unknown');
+});
+
+test('probeDumpOrigin degrades to unavailable without throwing on network error', async () => {
+  const result = await probeDumpOrigin(async () => { throw new Error('ECONNREFUSED'); }, Date.parse('2026-12-26T12:00:00Z'));
+  assert.equal(result.state, 'unavailable');
+  assert.equal(result.date, null);
+});
+
+test('evaluateHealth and fmtStatus surface dump states and retained rows separately', () => {
+  assert.match(evaluateHealth({ ...healthy, dump: { state: 'unavailable' } }, now).join('\n'), /daily dump is unavailable/);
+  assert.match(evaluateHealth({ ...healthy, dump: { state: 'delayed', date: '2026-12-24' } }, now).join('\n'), /over 36 hours old/);
+  assert.match(evaluateHealth({ ...healthy, dump: { state: 'unknown' } }, now).join('\n'), /daily dump status is unknown/);
+  assert.deepEqual(evaluateHealth({ ...healthy, dump: { state: 'current', date: '2026-12-26' } }, now), []);
+
+  const retained = summariseRetained([
+    { site: 'openface', count: 2081, failed: true, failureReason: 'body cap' },
+    { site: 'pirateface', count: 500, failed: false },
+  ]);
+  assert.equal(retained.rows, 2081);
+  assert.equal(retained.sources.length, 1);
+
+  assert.equal(classifyCatalogueState({ fetchedAt: now - 10 * 60000, degraded: false, mirror: false }, now), 'current');
+  assert.equal(classifyCatalogueState({ fetchedAt: now - 75 * 60000, degraded: false, mirror: false }, now), 'current');
+  assert.equal(classifyCatalogueState({ fetchedAt: now - 91 * 60000, degraded: false, mirror: false }, now), 'delayed');
+  assert.equal(classifyCatalogueState({ fetchedAt: 0 }, now), 'unavailable');
+
+  const statusText = fmtStatus({
+    live: true, serving: 'live catalogue',
+    catalogue: { lastFetch: '2026-12-26T06:00:00Z', ageMinutes: 5, mirror: false, models: 3990, swarms: 5022 },
+    sources: { healthy: 7, total: 11, retained, detail: [] },
+    dump: { state: 'current', date: '2026-12-26', lastRetrievedAt: '2026-12-26T06:05:00.000Z' },
+    dht: null,
+    offline: { dump: 'https://data.qcai.uk/latest-magnet.txt' },
+  });
+  assert.match(statusText, /Retained rows: 2081 listings from failed sources \(openface\)/);
+  assert.match(statusText, /Daily dump: current \(dated 2026-12-26 UTC\)/);
 });

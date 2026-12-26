@@ -3,8 +3,11 @@ import { getCache } from '@vercel/functions';
 import { allowRead, READ_LIMITS } from '../lib/ratelimit.mjs';
 import { clientIp } from '../lib/client-ip.mjs';
 
+import { loadMirrorSummary } from '../lib/mirrors.mjs';
+
 const ORIGIN = 'https://data.qcai.uk';
-const FALLBACK = 'Daily dump is unavailable right now. The magnet also lives at ' + ORIGIN + '/latest-magnet.txt';
+const MIRRORS_URL = 'https://swarm.qcai.uk/mirrors.json';
+const FALLBACK = 'Daily dump is unavailable right now. The magnet also lives at ' + ORIGIN + '/latest-magnet.txt\nVerified mirrors: ' + MIRRORS_URL;
 const MANIFEST_LIMIT = 16 * 1024;
 
 async function readManifest(response) {
@@ -76,6 +79,8 @@ export default async function handler(req, res) {
     res.setHeader('Cache-Control', 'public, max-age=0, s-maxage=900, stale-while-revalidate=600');
     res.setHeader('X-Swarm-Dump-Date', dump.date);
     res.setHeader('X-Swarm-Dump-Torrent', ORIGIN + '/' + dump.torrent);
+    const mirrorSummary = loadMirrorSummary(Date.now());
+    if (mirrorSummary.verified.length) res.setHeader('X-Swarm-Mirrors', MIRRORS_URL);
     return res.end(req.method === 'HEAD' ? undefined : dump.text);
   } catch {
     res.setHeader('Cache-Control', 'no-store');

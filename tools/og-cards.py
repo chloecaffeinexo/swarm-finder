@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Draw the generic model social card, public/og-model-1200x630.png.
+"""Draw social cards for model, home, docs and privacy pages.
 
 The model page is one card for every model, so it carries no model name: the
 heading, rule and labels are fixed and the motif is the site's, drawn in the
@@ -103,7 +103,48 @@ def text(draw, xy, value, font, fill):
     draw.text(xy, value, font=font, fill=fill)
 
 
-def card(font_dir):
+COPY = {
+    "model": ("Model torrents", "Quantisations, revisions and sizes.",
+              "Live seeder counts, magnets and watch", "controls, from every torrent site."),
+    "home": ("Swarm Finder", "Find open-weight AI model torrents.",
+             "Compare seeders across sites and", "pick a download that’s still active."),
+    "docs": ("API & data", "Search the catalogue from your code.",
+             "Explore feeds, daily dumps and", "command-line examples."),
+    "privacy": ("Privacy", "What Swarm Finder counts,",
+                "what stays in your browser and", "how to clear your local data.")
+}
+
+
+def motif(draw, page):
+    if page == "model":
+        magnifier(draw, 905, 285, 165)
+        return
+    x, y = 935, 308
+    if page == "home":
+        for r in (115, 164, 204):
+            draw.ellipse((x-r,y-r,x+r,y+r), outline=GOLD_DEEP, width=2)
+        swarm_in_glass(draw, x, y, 218)
+        for dx, dy in [(0,-164),(-164,0),(92,69),(164,0),(-92,69),(0,164)]:
+            draw.line((x,y,x+dx,y+dy), fill=GOLD, width=3)
+            draw.ellipse((x+dx-10,y+dy-10,x+dx+10,y+dy+10), fill=GOLD)
+        draw.ellipse((x-24,y-24,x+24,y+24), fill=CREAM)
+    elif page == "docs":
+        swarm_in_glass(draw, x, y, 215)
+        for sign in (-1, 1):
+            draw.line([(x+sign*85,y-88),(x+sign*178,y),(x+sign*85,y+88)],
+                      fill=GOLD, width=20, joint="curve")
+        draw.line((x+38,y-138,x-38,y+138), fill=CREAM, width=18)
+    else:
+        draw.arc((x-90,y-175,x+90,y+14), 180, 360, fill=GOLD, width=18)
+        for dx in (-81,81):
+            draw.line((x+dx,y-82,x+dx,y-20),fill=GOLD,width=18)
+        draw.rounded_rectangle((x-148,y-40,x+148,y+163),radius=24,outline=GOLD,width=10)
+        swarm_in_glass(draw, x, y+60, 98)
+        draw.ellipse((x-23,y+20,x+23,y+66),fill=CREAM)
+        draw.line((x,y+52,x,y+105),fill=CREAM,width=14)
+
+
+def card(font_dir, page="model"):
     im = Image.new("RGB", (W, H), PAPER)
     draw = ImageDraw.Draw(im)
     fonts = lambda name, size: ImageFont.truetype(f"{font_dir}/{name}", size)
@@ -113,14 +154,13 @@ def card(font_dir):
     foot = fonts("jbm400.ttf", 24)
 
     text(draw, (60, 64), "SWARM FINDER  ·  ONE MODEL, ONE SWARM", eyebrow, MUTED)
-    text(draw, (54, 108), "Model torrents", heading, CREAM)
+    title, *lines = COPY[page]
+    text(draw, (54, 108), title, heading, CREAM)
     draw.rectangle([60, 292, 420, 296], fill=GOLD)
-    text(draw, (60, 330), "Quantisations, revisions and sizes.", body, MUTED)
-    text(draw, (60, 372), "Live seeder counts, magnets and watch", body, MUTED)
-    text(draw, (60, 414), "controls, from every torrent site.", body, MUTED)
+    for i, line in enumerate(lines):
+        text(draw, (60, 330 + i*42), line, body, MUTED)
     text(draw, (60, 556), "swarm.qcai.uk", foot, GOLD)
-
-    magnifier(draw, 905, 285, 165)
+    motif(draw, page)
     strays(draw)
 
     # Scanlines: every third row is pressed down a little, like a CRT.
@@ -138,9 +178,11 @@ def card(font_dir):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--font-dir", default="/tmp", help="directory holding bsd800.ttf and jbm400.ttf")
-    ap.add_argument("--out", default="public/og-model-1200x630.png")
+    ap.add_argument("--page", choices=COPY, default="model")
+    ap.add_argument("--out")
     args = ap.parse_args()
-    card(args.font_dir).save(args.out, optimize=True)
+    args.out = args.out or f"public/og-{args.page}-1200x630.png"
+    card(args.font_dir, args.page).save(args.out, optimize=True)
     print(f"wrote {args.out}")
 
 

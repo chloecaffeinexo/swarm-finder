@@ -2,6 +2,7 @@
 // from the build output even with experimentalTriggers set in vercel.json.
 import {cpSync, mkdirSync, writeFileSync, readFileSync, rmSync} from 'node:fs';
 import {views, viewHtml} from '../lib/views.mjs';
+import {noticeScript} from './site-notice.mjs';
 import {bundledListing} from './bundle-listing.mjs';
 
 const out='.vercel/output';
@@ -16,6 +17,7 @@ cpSync('public',out+'/static',{recursive:true});
 // broke every archived copy (see tools/bundle-listing.mjs). Writing it over
 // the copied file keeps the emitted site's one script path unchanged.
 writeFileSync(out+'/static/listing.js',bundledListing());
+writeFileSync(out+'/static/site-notice.js',noticeScript());
 // Per-route static pages so scrapers see each view's own title, description,
 // canonical and social card without running JavaScript.
 const page=readFileSync('public/index.html','utf8');
@@ -63,7 +65,7 @@ json(out+'/config.json',{
     {src:'/feeds/(popular|at-risk|worth-saving)\\.json',dest:'/api/feed?view=$1&format=json'},
     {handle:'filesystem'}
   ],
-  schedules:{'swarm-refresh':{schedule:'*/15 * * * *',function:'api/refresh'}}
+  schedules:{'swarm-refresh':{schedule:'0 * * * *',function:'api/refresh'}}
 });
 for (const name of ['catalog','refresh','vote','view','dump','page','feed','history','sitemap','visit','visits','status']) {
   const dir=out+'/functions/api/'+name+'.func';

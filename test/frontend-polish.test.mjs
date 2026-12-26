@@ -5,6 +5,28 @@ import vm from 'node:vm';
 
 const js=readFileSync(new URL('../public/listing.js',import.meta.url),'utf8');
 
+test('catalogue requests in the tab respect Retry-After across views',async()=>{
+  let now=0;
+  let calls=0;
+  const context=vm.createContext({
+    Date:{now:()=>now},
+    fetch:async()=>{
+      calls++;
+      return calls===1 ? new Response(null,{status:429,headers:{'Retry-After':'45'}})
+        : new Response('{}');
+    },
+  });
+  const helper=js.slice(js.indexOf('let catalogueRetryAt'),js.indexOf('// The intro paragraph'));
+  vm.runInContext(helper,context);
+  await assert.rejects(context.fetchCatalogue('view=sources'),{retryAfter:45});
+  now=44000;
+  await assert.rejects(context.fetchCatalogue('model=org%2Fmodel'),{retryAfter:1});
+  assert.equal(calls,1);
+  now=45000;
+  assert.equal((await context.fetchCatalogue('model=org%2Fmodel')).status,200);
+  assert.equal(calls,2);
+});
+
 test('The browse empty state offers Reset filters as its action',()=>{
   const start=js.indexOf('function render() {');
   const render=js.slice(start,js.indexOf('// The home hero',start));
@@ -42,7 +64,7 @@ test('Sources opens with a one-line status strip for refresh, DHT and dump',()=>
   const html=elements.get('out').innerHTML;
   assert.match(html,/class="status-line"/);
   assert.match(html,/Catalogue updated 12 minutes ago/);
-  assert.match(html,/Refresh targets every 15 minutes/);
+  assert.match(html,/Refresh targets hourly/);
   assert.match(html,/DHT estimates published 12 minutes ago · 4021 hashes/);
   assert.match(html,/id="dumpStatus"/);
   assert.match(html,/A dash means unknown/);
@@ -170,7 +192,66 @@ test('Form controls carry the modern radius and rows ease their hover tint',()=>
   assert.match(css,/@media\(max-width:680px\) \{\n  html\.home \.controls \.pager:empty \{ display:block!important; min-height:42px; flex-basis:100% \}\n\}/);
   assert.doesNotMatch(css,/:empty:is\(/);
   assert.match(css,/#out:empty,#out:has\(> \.empty\.loading\) \{ min-height:60vh \}/);
-  assert.match(css,/html\.home #intro:empty \{ display:block!important; min-height:1\.5em \}/);
-  assert.match(css,/@media\(max-width:380px\) \{\n  html\.home #intro:empty \{ min-height:3em \}\n\}/);
+  assert.ok(css.includes('html.home #intro:empty { display:block!important }'));
+  assert.ok(css.includes('@media(max-width:590px) { html.home #intro { min-height:6em } }'));
   assert.match(css,/html\.home #sort \{ min-width:15\.8em \}/);
+});
+
+test('History selector switches 7/30-day window, keeps missing days as gaps and marks sparse history unknown', () => {
+  const start = js.indexOf('function sparkline(');
+  const code = js.slice(start, js.indexOf('async function loadModelHistory', start));
+  const elements = new Map();
+  const el = id => { if (!elements.has(id)) elements.set(id, { innerHTML: '' }); return elements.get(id); };
+  const ctx = { el, esc: s => String(s), count: String };
+  vm.createContext(ctx);
+
+  // 30-day window with a gap in the middle -> two separate polylines, never bridged.
+  const withGap = {
+    window: 30,
+    days: ['2026-12-01', '2026-12-02', '2026-12-03', '2026-12-04', '2026-12-05'],
+    seeders: [8, 6, null, 4, 3],
+    observed: 4,
+    direction: 'falling',
+    delta: -5,
+    streak: 0,
+  };
+  vm.runInContext(code + ';paintHistory(' + JSON.stringify(withGap) + ', true);', ctx);
+  const html = elements.get('modelHistory').innerHTML;
+  assert.match(html, /data-history-days="7" aria-pressed="false"/);
+  assert.match(html, /data-history-days="30" aria-pressed="true"/);
+  assert.match(html, /Change: -5 seeders/);
+  assert.match(html, /4 of 5 days observed/);
+  assert.match(html, /Gaps mark days with no observation \(unknown, not zero\)/);
+  assert.equal((html.match(/<polyline /g) || []).length, 2);
+
+  // Sparse history (1 observation) stays unknown instead of inventing a direction.
+  const sparse = {
+    window: 7,
+    days: ['2026-12-20', '2026-12-21', '2026-12-22'],
+    seeders: [null, 5, null],
+    observed: 1,
+    direction: 'unknown',
+    delta: null,
+    streak: 0,
+  };
+  vm.runInContext('paintHistory(' + JSON.stringify(sparse) + ');', ctx);
+  const sparseHtml = elements.get('modelHistory').innerHTML;
+  assert.match(sparseHtml, /class="trend unknown"/);
+  assert.match(sparseHtml, /Too early to tell/);
+  assert.match(sparseHtml, /Change: unknown/);
+  assert.match(sparseHtml, /1 of 3 days observed/);
+});
+
+test('Q1 accessibility: reduced motion, focus survival on model refresh, live regions and 320px wrapping', () => {
+  const css = readFileSync(new URL('../public/listing.css', import.meta.url), 'utf8');
+  assert.ok(css.includes('prefers-reduced-motion:reduce'));
+  assert.ok(css.includes('animation:none!important; scroll-behavior:auto!important'));
+  assert.ok(css.includes('#filters input,#filters select { max-width:100%; min-width:0 }'));
+  assert.ok(css.includes('overflow-wrap:anywhere'));
+  assert.ok(js.includes('modelFocusKey(activeEl)'));
+  assert.ok(js.includes('restoreModelFocus(out,focusKey)'));
+  assert.ok(js.includes("noteRate(days+'-day history loaded: '"));
+  const html = readFileSync(new URL('../public/index.html', import.meta.url), 'utf8');
+  assert.ok(html.includes('id="alertPanel"') && html.includes('aria-live="polite"'));
+  assert.ok(html.includes('id="copyStatus"') && html.includes('role="status"'));
 });

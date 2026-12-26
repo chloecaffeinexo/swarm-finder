@@ -9,7 +9,10 @@ test('late at-risk count keeps the explanation of Browse seeder counts', async (
   const intro={innerHTML:'<span class="count-note">Seeders add reported counts across torrents and sources.</span>',
     insertAdjacentHTML(where,html) { assert.equal(where,'afterbegin'); this.innerHTML=html+this.innerHTML; }};
   const ctx={view:'browse',query:'',document:{documentElement:{classList:{contains:()=>true}}},
-    fetch:async()=>({ok:true,json:async()=>({total:2})}), AbortSignal, Number,
+    fetchCatalogue:async queryString=>{
+      assert.equal(queryString,'view=at-risk');
+      return {ok:true,json:async()=>({total:2})};
+    }, AbortSignal, Number,
     el:()=>intro,count:String};
   await vm.runInNewContext(code,ctx);
   assert.match(intro.innerHTML,/2 models are at risk right now/);

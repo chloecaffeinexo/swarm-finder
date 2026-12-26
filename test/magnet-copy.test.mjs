@@ -46,3 +46,11 @@ test('torrent row buttons are icon buttons with labels and tooltips',()=>{
   const panel=context.copyButton('abcdef','Copy hash','org/model');
   assert.match(panel,/>Copy hash<\/button>/);
 });
+
+test('model details surface shared hash, revision/packing notes, filename-only verification caveat and guide link', () => {
+  const js = readFileSync(new URL('../public/listing.js', import.meta.url), 'utf8');
+  assert.ok(js.includes('Filename check only; does not prove file contents or safety.'));
+  assert.ok(js.includes('href="/docs#packing"'));
+  assert.ok(js.includes('pack-hash-note'));
+  assert.ok(js.includes('Different revisions reported'));
+});

@@ -2,6 +2,135 @@
 
 Keep only the ten most recent entries. Move older entries to Backups/CHANGELOG-archive.md.
 
+## 26 December 2026 · Resilience, mirrors, richer discovery and accessibility (v0.10.0)
+
+The catalogue reuses complete responses for five minutes and limits uncached
+work to four requests a minute and twelve an hour across visitors. Browsers
+wait when the catalogue is busy. The scheduled refresh now runs hourly.
+
+The homepage, API documentation and privacy policy have new share images.
+Every page type includes large Twitter cards and Open Graph metadata.
+The sitemap now includes the documentation and privacy policy.
+
+Model links no longer change whenever the seeder count changes. Opening a
+model in the same tab keeps the count for comparison. Existing links still
+work. Snapshot pages include a torrent summary for readers without JavaScript.
+
+The outage notice appears earlier, and while daily dumps are unavailable the
+site skips the failed request and marks downloads unavailable. The homepage
+reserves space for the seeder explanation and long API URLs wrap on phones.
+
+The banner now says the daily data dumps have been fixed and are working as
+normal. It uses a separate notice, so the footer dump links stay available,
+and it disappears automatically 48 hours after the time set in notices.json.
+
+Browser version 2 watchlist exports (models and torrent hashes) now load cleanly
+in the CLI without sending the full export off-device. Unknown or malformed JSON
+is rejected locally before any request, only exact model matches are resolved,
+and pack-only hashes are preserved and reported explicitly.
+
+Model pages now include a 7-day and 30-day history selector showing change delta,
+observed days and missing-day gaps, while sparse histories stay unknown. Local
+browser alert controls show permission state, last check time, active triggers,
+recovery steps when blocked, and an explicit off switch.
+
+Catalogue discovery adds exact owner, format, shared hash and minimum recent
+seeder filters. Combined pack filters apply to the same torrent pack across both
+search results and exports, keeping unknown counts distinct from zero.
+
+Model torrent rows display exact shared infohashes and known packing or revision
+notes beside magnet actions, verification badges state that filename checks do
+not prove file contents or safety, and the documentation adds a packing,
+verification and seeding guide.
+
+`llms.txt`, the API docs and the privacy policy now match the new filters,
+30-day history, browser watchlist export format and local alert storage. Rate
+limit (429) responses include `Retry-After` and offline fallback links, and
+`/api/catalog?export=1` supports snapshot-bound `exportPage` and `exportLimit`
+pagination.
+
+`/api/status`, `tools/cli.mjs` and the hourly health-check workflow now report
+explicit daily dump states (current, delayed past 36 hours, unavailable or
+unknown) alongside retained rows from failed sources, without affecting
+unrelated catalogue reads.
+
+Model refresh preserves keyboard focus on open disclosures, history controls
+and watch buttons, history switches announce their new trend to screen readers,
+reduced-motion rules disable animations and smooth scrolling, narrow screens
+wrap filter inputs and long metadata cleanly, and Atom feed entries keep stable
+IDs and timestamps across updates.
+
+An offline coverage and metadata gap audit (`lib/coverage.mjs` and
+`tools/coverage-report.mjs`) measures per-feed unique and exclusive hashes,
+revision completeness, unknown quantisation share, sampling age, enrichment
+yield and DHT expiry or qualification counts from local snapshots. Outgoing
+requests share a consistent `swarm-finder/0.10` User-Agent, and Hugging Face
+metadata enrichment stops early on consecutive upstream failures while keeping
+previously cached facts.
+
+Read-only hot routes (`/api/catalog`, `/api/status`, `/api/history`, feeds and
+`/sitemap-models.xml`) now memoise flattened rows, grouped packs and generated
+sitemaps per snapshot in memory, support conditional `ETag` and `If-None-Match`
+`304 Not Modified` responses with `stale-while-revalidate` cache headers, and
+coalesce daily dump probes in memory for 60 seconds.
+
+Worth saving now records explicit `live`, `retained` and `unavailable` states
+with `observedAt` and `retainedAt` timestamps, retains all three sections when
+an upstream fetch fails, and states clearly when Pirate Face's picks are
+unavailable instead of showing silent empty tables. Partial-feed failures in
+`collect` record `retainedAt` while preserving prior rows and leaving healthy
+sources unaffected.
+
+An independent mirror publisher (`tools/publish-mirror.mjs` and
+`docs/mirroring.md`) adds cold-start and incremental builds into fresh staging,
+enforces the three-healthy-source floor, quarantines unexpected model drops
+over 35% while leaving the previous generation live, honours HTTP 429
+`Retry-After` backoff, retains at least two verified generations for instant
+rollback, and requires independent operators to publish under their own
+identity. `docs/continuity.md` and a public mirror operator checklist in
+`CONTRIBUTING.md` document restoring from public inputs without production
+keys, isolation drills, 75% quota hard-limit budgeting and succession
+boundaries. `tools/build-mirror.mjs` now supports `--source-archive` and
+`--manifest` to emit a deterministic public `source-archive.json.gz` (excluding
+private and untracked notes) alongside `release-manifest.json` formatted for
+end-to-end verification with `tools/verify-release.mjs`.
+
+Source-specific catalogue feed loaders are now extracted out of `lib/import.mjs`
+into modular adapters under `lib/adapters/` with a documented normalised row
+contract, contributor review checklist (`docs/source-adapters.md`) and offline
+fixture template (`test/fixtures/source-adapter-example.json`). The CLI
+(`tools/cli.mjs`) adds bulk-magnet parity across `at-risk` and `worth-saving`,
+discovery filter flags (`--owner`, `--format`, `--hash`, `--min-seeders`),
+paginated export support (`--page`, `--limit`, `--all-pages`) and explicit
+`stderr` warnings for truncated, partial, retained or unavailable responses.
+`public/openapi.json` publishes a tested OpenAPI 3.1 contract linked from
+`/docs` and `/llms.txt` and validated directly against live endpoint handlers.
+
+Documentation links across `README.md`, `CONTRIBUTING.md`, `public/docs.html`
+and `public/llms.txt` are verified by an automated link and anchor test
+(`test/docs-links.test.mjs`), and `SECURITY.md` documents the private GitHub
+Security Advisory route for vulnerabilities and sensitive bug reports.
+
+The CLI (`tools/cli.mjs`) and browser catalogue loader (`public/listing.js`)
+now use bounded exponential-backoff retries (at most two retries for transient
+network or 502/503/504 errors, honouring short `Retry-After` values up to a
+cap and fast-failing on 4xx). Bulk exports (`/api/catalog?export=1`) now report
+`cap`, `headroom`, `utilisationPct` and `capWarning` (from 75% of the 20,000-row
+cap), surfaced in `public/openapi.json` and CLI `stderr` warnings.
+
+`lib/coverage.mjs` now reads both wrapped and bare top-level rolling snapshots
+directly, and quantisation parsing across `lib/sources.mjs` and `lib/hf-meta.mjs`
+now recognises `NVFP4`, `MXFP4`, `FP4`, `INT4`/`INT8`, `EXL3`, two-decimal and
+hyphenated `BPW` tags and `N-bit` tags while extracting quantisation from
+LibreAGI and Dr. Forbin listings.
+
+A final WCAG accessibility pass across dark and light themes at 1280px and 320px
+corrected model-page heading order (H1 to H2), made documentation code blocks
+keyboard-focusable, moved focus to the skip link when dismissing the site notice,
+preserved focus across model-page controls on refresh, and raised undersized touch
+targets and mobile model links to at least 40px. Atom feeds now include
+`<author><name>Swarm Finder</name></author>` for RFC 4287 compliance.
+
 ## 23 December 2026 · The other listings read like Worth saving's (also v0.9.7)
 
 Browse, Popular and At risk now use the Worth saving table layout, with
@@ -275,22 +404,21 @@ and the zero-result search were rendered in headless Chrome against
 Lighthouse mobile pass remains deploy-day work: no lighthouse binary is
 installed here and the review itself said to avoid new dependencies.
 
-## 23 December 2026 · Pirate Face packs[] adapted: twin packs in every lookup path, real magnets (issue #467)
+Added a portable offline/read-only mirror builder (`tools/build-mirror.mjs`)
+that turns a feed snapshot into a self-contained local site (`index.html` with
+embedded search, script-free `owners/` pages, `status.json` and
+`recovery.txt`) with zero network calls, bounded gzip decompression, strict
+HTML/URL sanitisation and staged output replacement.
 
-Pirate Face closed issue #467 as fixed on 22 December: the per-repo Torrents
-response now carries a `packs[]` array (spec, infohash, magnet, .torrent path,
-seeders, revision) plus a bulk `v11-map` endpoint, verified live before
-adapting. The Pirate Face adapter now reads `packs[]` through a new exported
-`pfPackRows` helper: every non-served pack gets its own row with Pirate Face's
-own magnet instead of the DHT-only one the old two-endpoint chain had to
-compose. Because `packs[]` rides in the same response, the twin rows cost no
-extra request and now appear in interactive search too, not only the scheduled
-import; the old chain (`v11Infohash` plus `seedersBySpec`) stays as a fallback
-the scheduled import alone can take. A licence-gated repo never gets pack rows,
-and Pirate Face withholds infohash and magnet in gated `packs[]` entries as
-well (measured on the Gemma repos), so the gate holds at both layers. The
-symmetric case works too: once a repo serves v1.1, its v1.0 sibling is listed.
-185 tests pass, including three new `pfPackRows` tests built from the measured
-live response. The `v11-map` endpoint is noted for the seeding fleet but not
-used by the site.
+Added signed release provenance tooling (`public/origin.json` unsigned schema
+awaiting offline signing, `docs/provenance.md`, `lib/provenance.mjs` and
+`tools/verify-release.mjs`) using built-in Ed25519 and SHA-256 verification
+to report data, code, freshness and address separately across five distinct
+labels with rollback, revocation, rotation and historical-read support.
+
+Added a public mirror directory (`public/mirrors.json`) and bounded fallback
+helper (`lib/mirrors.mjs`) that separates verified, stale and unverified
+mirrors, rejects arbitrary user-supplied URLs, and exposes verified mirror
+alternatives in `/api/status`, `/api/dump`, `tools/cli.mjs` (`status` and
+`mirrors`), `/docs` and `/llms.txt`.
 

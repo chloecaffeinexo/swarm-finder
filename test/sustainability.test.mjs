@@ -93,3 +93,17 @@ test('the build wires the new pages, routes and functions', () => {
     assert.ok(local.includes(route), `local server serves ${route}`);
   }
 });
+
+test('F5 parity: llms.txt, docs.html and privacy.html match v0.10.0 filters, history, watchlist and local storage', () => {
+  const llms = read('/public/llms.txt');
+  for (const needle of ['owner', 'format', 'hash', 'minSeeders', 'days=30', 'exportPage', 'watchlist --file', '/docs#packing', 'Retry-After']) {
+    assert.ok(llms.includes(needle), `llms.txt names ${needle}`);
+  }
+  const docs = read('/public/docs.html');
+  for (const needle of ['id="filters"', 'id="packing"', 'minSeeders', 'watchlist --file']) {
+    assert.ok(docs.includes(needle), `docs.html names ${needle}`);
+  }
+  const privacy = read('/public/privacy.html');
+  assert.match(privacy, /local\s+browser alert settings/i);
+  assert.match(privacy, /_vercel\/insights\/script\.js/);
+});

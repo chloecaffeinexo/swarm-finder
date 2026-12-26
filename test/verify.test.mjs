@@ -80,3 +80,49 @@ test('verifyPacks fetches once per repo and bounds the batch', async () => {
   assert.equal(result.verified, 16);
   assert.equal(result.pending, 4);
 });
+
+import { readFileSync } from 'node:fs';
+import { listing } from '../lib/catalog.mjs';
+
+test('F3 regression fixture: matching mirrors merge trackers, divergent revisions stay distinct, unknown licences stay null, and subsets stay healthy', () => {
+  const now = Date.now();
+  const sharedHash = 'a'.repeat(40);
+  const divergentHash = 'b'.repeat(40);
+  const rows = [
+    {
+      site: 'openface', repo: 'org/Model-8B', infohash: sharedHash,
+      magnet: 'magnet:?xt=urn:btih:' + sharedHash + '&tr=udp%3A%2F%2Ftracker.one%3A6969%2Fannounce',
+      revision: 'rev111111111', spec: 'v1.1', license: null, seeders: 5, leechers: 1, fetchedAt: now, observedAt: now,
+    },
+    {
+      site: 'nostrface', repo: 'org/Model-8B', infohash: sharedHash,
+      magnet: 'magnet:?xt=urn:btih:' + sharedHash + '&tr=udp%3A%2F%2Ftracker.two%3A6969%2Fannounce',
+      revision: 'rev111111111', spec: 'v1.1', license: null, seeders: 3, leechers: 0, fetchedAt: now, observedAt: now,
+    },
+    {
+      site: 'pirateface', repo: 'org/Model-8B', infohash: divergentHash, listed: true,
+      magnet: 'magnet:?xt=urn:btih:' + divergentHash + '&tr=udp%3A%2F%2Ftracker.three%3A6969%2Fannounce',
+      revision: 'rev222222222', spec: 'v1.0', license: null, seeders: 2, leechers: 0, fetchedAt: now, observedAt: now,
+    },
+  ];
+  const [item] = listing(rows, { view: 'browse' }, now).items;
+  assert.equal(item.packs.length, 2);
+  const sharedPack = item.packs.find(p => p.hash === sharedHash);
+  const divPack = item.packs.find(p => p.hash === divergentHash);
+  assert.ok(sharedPack && divPack);
+  assert.equal(sharedPack.license, null);
+  assert.equal(divPack.license, null);
+  assert.ok(sharedPack.magnet.includes('tracker.one'));
+  assert.ok(sharedPack.magnet.includes('tracker.two'));
+  assert.ok(!sharedPack.magnet.includes('tracker.three'));
+  assert.ok(!divPack.magnet.includes('tracker.one'));
+
+  const sub = compareFiles(['Q4_K_M/model.gguf'], ['README.md', 'Q4_K_M/model.gguf', 'Q8_0/model.gguf']);
+  assert.equal(sub.status, 'subset');
+  const docs = readFileSync(new URL('../public/docs.html', import.meta.url), 'utf8');
+  assert.ok(docs.includes('id="packing"'));
+  assert.match(docs, /never proves file contents, weights or safety/i);
+  assert.match(docs, /does not issue blanket packing compliance badges/i);
+  assert.match(docs, /no blanket legal claims/i);
+  assert.ok(docs.includes('/api/catalog?view=popular'));
+});
