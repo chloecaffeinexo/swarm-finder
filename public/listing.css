@@ -91,7 +91,7 @@ td small { display:block; color:var(--muted); font-size:.7rem }
 .rowButtons .icon svg,.rowButtons .watch-pack svg { width:14px; height:14px }
 .watch-pack { color:var(--muted) }
 .watch-pack.on { color:var(--fg) }
-.watch { min-width:30px; font-family:system-ui,sans-serif; border:0; background:none; color:var(--muted); min-height:30px; padding:0 .25rem; font-size:1.3rem; line-height:1 }
+.watch { min-width:30px; font-family:system-ui,sans-serif; border:0; background:none; color:var(--muted); min-height:30px; padding:0 .25rem; font-size:.875rem; line-height:1 }
 .watch.on { color:var(--gold) }
 .watchToggle { display:flex; gap:.45rem; align-items:center; min-height:40px; font-size:.8rem; font-weight:600; color:var(--muted) }
 #watchAlerts.on { color:var(--gold); border-color:var(--gold) }
@@ -212,7 +212,7 @@ footer p,#sources p { max-width:80ch }
   .rowButtons .copy,.rowButtons .btn,.watch { min-height:40px; font-size:.85rem }
   .rowButtons .icon,.rowButtons .watch-pack { width:40px; min-height:40px }
   .rowButtons .icon svg,.rowButtons .watch-pack svg { width:16px; height:16px }
-  .watch { font-size:1.15rem }
+  .watch { font-size:.875rem }
   .copy { min-height:44px }
   .pager { font-size:.78rem }
   .pager button { padding-inline:.5rem }
@@ -392,7 +392,7 @@ button,.btn,input,select { transition:border-color 80ms ease, background-color 8
 .model-view .heading { clear:both }
 .model-page { background:none; border:0; padding:0; font:inherit }
 .model-meta { display:flex; align-items:center; justify-content:space-between; gap:.25rem 1rem; flex-wrap:wrap }
-.model-watch .watch { min-height:44px; font:600 1rem Inter,system-ui,sans-serif }
+.model-watch .watch { min-height:44px; font:600 .875rem Inter,system-ui,sans-serif }
 .by-source,.torrent-details { max-width:68rem }
 .torrent-grid {
   display:grid; grid-template-columns:minmax(0,1fr) minmax(5rem,8rem) minmax(7rem,11rem) minmax(5rem,9rem);
