@@ -30,7 +30,9 @@ test('Browse uses reported totals and shows unavailable downloads as unknown',()
   // The name carries a <wbr> after the owner slash so a long repo id breaks
   // there before it breaks mid-word (23 December 2026 mobile feedback).
   assert.match(html,/>org\/(<wbr>)?model</);
-  assert.match(html,/data-col="Seeders">19/);
+  // A decorative, aria-hidden signal mark may precede a positive reported count.
+  assert.match(html,/data-col="Seeders">(?:<svg class="seed-signal"[^>]*aria-hidden="true"[^>]*>.*?<\/svg>)?19/)
+  assert.match(html,/class="seed-signal"/);
   assert.match(html,/data-col="Downloads">–/);
   assert.match(html,/data-col="Get torrent"/);
   assert.match(html,/data-col="Rate"/);
@@ -60,6 +62,8 @@ test('At risk names the streak and targets the qualifying torrent',()=>{
     trend:{direction:'falling',delta:-4},streak:5});
   assert.match(html,new RegExp('#torrent-'+hash));
   assert.match(html,/data-col="Seeders">0/);
+  // Zero is a real report but gets no activity mark, and the digit stays the text.
+  assert.doesNotMatch(html,/seed-signal/);
   assert.match(html,/↓ Falling/);
   assert.match(html,/data-col="Days at risk"[^>]*>5<span/);
   assert.match(html,/Consecutive days at two seeders or fewer/);

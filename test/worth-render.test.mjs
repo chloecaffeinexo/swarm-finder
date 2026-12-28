@@ -20,15 +20,21 @@ test('Worth saving links every model to its page and marks the model cell in eve
   const start=js.indexOf('function renderWorth()');
   const render=js.slice(start,js.indexOf('// Licence and quant options',start));
   const out={innerHTML:''};
-  const row={repo:'owner/model',name:'Model <test>',rank:1,magnet:'magnet:?xt=example'};
+  const signalLine=js.match(/const seedSignal = [^\n]+/)?.[0];
+  assert.ok(signalLine, 'seedSignal helper should exist in listing.js');
+  const pos={repo:'owner/model',name:'Model <test>',rank:1,seeders:12,magnet:'magnet:?xt=example'};
+  const zero={repo:'owner/zero',name:'Zero',rank:2,seeders:0,magnet:'magnet:?xt=example'};
+  const missing={repo:'owner/missing',name:'Missing',rank:3,seeders:null,magnet:'magnet:?xt=example'};
   const ctx={
-    data:{sections:{historic:[row],ranking:[row],needs:[row]},meta:{fetchedAt:1}},
+    data:{sections:{historic:[pos],ranking:[zero],needs:[missing]},meta:{fetchedAt:1}},
     el:()=>out,esc:s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;'),
-    count:()=> '1',bytes:()=>null,minutesAgo:()=> 'Just now',
+    count:n=> n==null ? '–' : String(n),bytes:()=>null,minutesAgo:()=> 'Just now',publisherMark:()=>'<svg aria-hidden="true"></svg>',
     copyButton:()=>'<button>Copy</button>',openButton:()=>'<a>Open</a>',voteCell:()=>'',linkOrText:()=> ''
   };
-  vm.runInNewContext(render+';renderWorth();',ctx);
+  vm.runInNewContext(signalLine+';'+render+';renderWorth();',ctx);
   assert.equal((out.innerHTML.match(/class="identity" data-col="Model"/g)||[]).length,3);
-  assert.equal((out.innerHTML.match(/href="\/model\/owner%2Fmodel"/g)||[]).length,3);
-  assert.equal((out.innerHTML.match(/Model &lt;test&gt;/g)||[]).length,3);
+  assert.equal((out.innerHTML.match(/href="\/model\/owner%2Fmodel"/g)||[]).length,1);
+  assert.equal((out.innerHTML.match(/Model &lt;test&gt;/g)||[]).length,1);
+  assert.equal((out.innerHTML.match(/<svg aria-hidden="true"><\/svg>/g)||[]).length,3);
+  assert.equal((out.innerHTML.match(/class="seed-signal"/g)||[]).length,1, 'only positive reported seeders should show the decorative signal mark');
 });

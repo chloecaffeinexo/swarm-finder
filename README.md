@@ -12,8 +12,8 @@
 
 <p align="center"><strong>Official Swarm Finder addresses:</strong>
 <a href="https://swarm.qcai.uk">swarm.qcai.uk</a> (primary) ·
-<a href="https://swarmfinder.xyz">swarmfinder.xyz</a> (official HTTPS mirror) ·
-<code>swarmfinder.web3</code> (official Web3 address)</p>
+<a href="https://swarmfinder.xyz">swarmfinder.xyz</a> (redirects to the primary while a separate copy is built) ·
+<code>swarmfinder.web3</code> (static Web3 copy on IPFS)</p>
 
 <p align="center">Runs in the browser, nothing to install.
 Also served at <a href="https://swarm-finder.vercel.app">swarm-finder.vercel.app</a>.</p>
@@ -33,6 +33,8 @@ donations can be sent to `4AEbY2KQJKgb4WftVhDSMi8wzpX5c1vSjfpdGBsqqbzpZEwL8bJW3b
 Search by model name, repository (for example `Qwen/Qwen3-0.6B`), quantisation in
 the name or infohash. The search box stays beside the catalogue totals, with the
 last successful fetch and any source warnings below it. Each page shows up to 50 models.
+On wide screens, use **List** or **Grid** to change the results layout without changing
+your search, filters or watchlist. On phones, **Menu** opens the navigation.
 
 Browse ranks models by views in the last 24 hours. Opening a model counts once per
 person per model per day. Models with no views keep their seeder order. Searches rank

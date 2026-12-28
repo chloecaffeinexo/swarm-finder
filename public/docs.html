@@ -24,7 +24,7 @@
 <meta name="twitter:image" content="https://swarm.qcai.uk/og-docs-1200x630.png">
 <meta name="twitter:image:alt" content="Swarm Finder: API and data with a gold pair of code brackets">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-<script>try { if (localStorage.getItem('theme') === 'light') document.documentElement.setAttribute('data-theme', 'light'); } catch (e) {}</script>
+<script>try { var t = localStorage.getItem('theme'); if (t === 'light' || t === 'high-visibility') document.documentElement.setAttribute('data-theme', t); } catch (e) {}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@600;800&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
@@ -36,12 +36,16 @@
     --gold:#e6c15a; --line:rgba(230,193,90,.28); --on-gold:#0a0908; }
   html[data-theme="light"] { --paper:#f4ecd8; --card:#f8f2e3; --fg:#14110b; --muted:#4d4433;
     --gold:#7d5a0f; --line:rgba(20,17,11,.28); --on-gold:#fffaf0; }
+  html[data-theme="high-visibility"] { --paper:#000000; --card:#0c0c0c; --fg:#ffffff; --muted:#e6e6e6;
+    --gold:#ffe066; --line:#c8c8c8; --on-gold:#000000; }
+  html[data-theme="high-visibility"] main a { text-decoration:underline; text-underline-offset:.22em; text-decoration-thickness:1.5px; }
+  html[data-theme="high-visibility"] code, html[data-theme="high-visibility"] pre, html[data-theme="high-visibility"] table { border-color:var(--fg); }
   html { color:var(--fg); background:var(--paper); }
   body { margin:0; font:1rem/1.6 Inter,system-ui,sans-serif; }
   main { width:min(880px,92%); margin:auto; padding-bottom:4rem; }
   a { color:var(--gold); }
-  h1 { font:800 2.2rem/1.1 "Big Shoulders Display",Impact,sans-serif; text-transform:uppercase; margin:0; }
-  h2 { font:800 1.4rem/1.2 "Big Shoulders Display",Impact,sans-serif; text-transform:uppercase;
+  h1 { font:700 2.2rem/1.1 Inter,system-ui,sans-serif; margin:0; }
+  h2 { font:700 1.4rem/1.2 Inter,system-ui,sans-serif;
     margin:2.4rem 0 .6rem; border-block:1px solid var(--gold); padding-block:.4rem; }
   h3 { font-size:1rem; margin:1.4rem 0 .3rem; }
   nav { display:flex; gap:1.6rem; flex-wrap:wrap; border-block:1px solid var(--line);
@@ -63,13 +67,28 @@
   .skip:focus { top:.4rem; }
   @media (prefers-reduced-motion: reduce) { * { transition: none !important; scroll-behavior: auto !important; } }
 </style>
+<link rel="stylesheet" href="/static-nav.css">
 <link rel="stylesheet" href="/site-notice.css">
+<script defer src="/static-nav.js"></script>
 </head>
 <body>
 <a class="skip" href="#content">Skip to content</a>
 <script src="/site-notice.js"></script>
-<main id="content">
-  <p><a href="/">Swarm Finder</a> &middot; API &amp; data</p>
+<header class="static-header">
+  <a class="static-logo" href="/"><img src="/favicon-64.png" alt=""><span>Swarm <b>Finder</b></span></a>
+  <nav id="staticNav" aria-label="Main navigation">
+    <a href="/">Browse</a><a href="/popular">Popular</a><a href="/at-risk">At risk</a><a href="/worth-saving">Worth saving</a><a href="/sources">Sources</a><a href="/docs" aria-current="page">API &amp; data</a><a href="/?watched=1">Watchlist</a>
+  </nav>
+  <a class="static-watchlist" href="/?watched=1" aria-label="Watchlist"><svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M6 3h12v18l-6-4-6 4z"/></svg></a>
+  <div id="staticTheme" class="theme-picker" role="group" aria-label="Theme" hidden>
+    <button type="button" class="theme-opt" data-theme-choice="dark" aria-label="Dark theme" title="Dark theme" aria-pressed="true"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg></button>
+    <button type="button" class="theme-opt" data-theme-choice="light" aria-label="Light theme" title="Light theme" aria-pressed="false"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg></button>
+    <button type="button" class="theme-opt" data-theme-choice="high-visibility" aria-label="High visibility theme" title="High visibility theme" aria-pressed="false"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor" stroke="none"/></svg></button>
+  </div>
+  <button id="staticMenu" type="button" aria-controls="staticNav" aria-expanded="false" hidden>Menu</button>
+</header>
+<main id="content" tabindex="-1">
+  <p class="back"><a href="/">Browse</a> &middot; API &amp; data</p>
   <h1>API &amp; data</h1>
   <p class="lede">Everything on this site is public and unauthenticated: no login, no API keys,
   no per-user tracking. All endpoints are read-only <code>GET</code> (or <code>HEAD</code>) and
@@ -120,7 +139,7 @@
   <code>hasStaleReports</code>, <code>unknownReportAge</code> and <code>partialCounts</code>
   describe their coverage. The existing <code>seeders</code>, <code>leechers</code> and export
   fields keep their leading-observation meanings.</p>
-  <pre tabindex="0"><code>curl -s "https://swarm.qcai.uk/api/catalog?q=Qwen4-35B-A3B"
+  <pre tabindex="0" aria-label="Catalogue API examples"><code>curl -s "https://swarm.qcai.uk/api/catalog?q=Qwen4-35B-A3B"
 
 # one row per pack, all results from one snapshot
 curl -s "https://swarm.qcai.uk/api/catalog?view=at-risk&amp;export=1"</code></pre>
@@ -132,7 +151,7 @@ curl -s "https://swarm.qcai.uk/api/catalog?view=at-risk&amp;export=1"</code></pr
   carries <code>days</code>, <code>seeders</code> (<code>null</code> when no count exists),
   <code>direction</code>, <code>delta</code> and <code>streak</code> (consecutive days at two
   seeders or fewer). Cached for 15 minutes; <code>404</code> when the model has no history yet.</p>
-  <pre tabindex="0"><code>curl -s "https://swarm.qcai.uk/api/history?repo=Qwen/Qwen4-35B-A3B"</code></pre>
+  <pre tabindex="0" aria-label="History API example"><code>curl -s "https://swarm.qcai.uk/api/history?repo=Qwen/Qwen4-35B-A3B"</code></pre>
 
   <h2 id="status">Status: <code>GET /api/status</code></h2>
   <p>The machine-readable answer to "is this thing alive": <code>live</code> (the catalogue
@@ -143,7 +162,7 @@ curl -s "https://swarm.qcai.uk/api/catalog?view=at-risk&amp;export=1"</code></pr
   estimator's own publication state. When the catalogue is unavailable the endpoint
   answers 503 with the daily dump and release snapshot URLs, because those keep
   working when this site does not. Cached for a minute.</p>
-  <pre tabindex="0"><code>curl -s "https://swarm.qcai.uk/api/status"</code></pre>
+  <pre tabindex="0" aria-label="Status API example"><code>curl -s "https://swarm.qcai.uk/api/status"</code></pre>
 
   <h2 id="visits">Visits: <code>GET /api/visits?days=N</code></h2>
   <p>Aggregate visit counts, 1 to 30 days. Daily (<code>days=1</code>), weekly
@@ -157,21 +176,22 @@ curl -s "https://swarm.qcai.uk/api/catalog?view=at-risk&amp;export=1"</code></pr
   family, rotated monthly, so the visitor column counts the clients that ran the
   script, and <a href="/privacy">the privacy policy</a> states exactly what that means.
   A missing or <code>null</code> figure means unknown, never zero.</p>
-  <pre tabindex="0"><code>curl -s "https://swarm.qcai.uk/api/visits?days=7"</code></pre>
+  <pre tabindex="0" aria-label="Visits API example"><code>curl -s "https://swarm.qcai.uk/api/visits?days=7"</code></pre>
 
   <h2 id="feeds">Feeds</h2>
   <p>Three views, two formats each: <code>popular</code>, <code>at-risk</code> and
   <code>worth-saving</code>, as Atom for feed readers and as JSON for scripts and agents. Each
   lists up to 50 models in the site's own ordering; an entry keeps its publish time while it
   stays in the list. Cached for 15 minutes.</p>
-  <pre tabindex="0"><code>curl -s "https://swarm.qcai.uk/feeds/at-risk.atom"
+  <pre tabindex="0" aria-label="Feed examples"><code>curl -s "https://swarm.qcai.uk/feeds/at-risk.atom"
 curl -s "https://swarm.qcai.uk/feeds/at-risk.json"</code></pre>
 
   <h2 id="dump">Daily dump</h2>
   <p>The whole catalogue is built into a dated torrent every day, seeded and signed, and
   published over HTTPS. If this site is ever down, the dump still has everything.</p>
   <table>
-    <tr><th>What</th><th>Where</th></tr>
+    <caption>Daily dump locations</caption>
+    <tr><th scope="col">What</th><th scope="col">Where</th></tr>
     <tr><td>Magnet of the current dump</td><td><code>https://data.qcai.uk/latest-magnet.txt</code></td></tr>
     <tr><td>Dated torrent file</td><td><code>https://data.qcai.uk/latest.torrent</code></td></tr>
     <tr><td>Site endpoint (name, infohash, magnet)</td><td><code>GET /api/dump</code>, cached 15 minutes</td></tr>
@@ -191,7 +211,7 @@ curl -s "https://swarm.qcai.uk/feeds/at-risk.json"</code></pre>
   clients and validators, the machine-readable OpenAPI 3.1 contract lives at
   <a href="/openapi.json"><code>/openapi.json</code></a>. Fetch it
   directly, or copy it here to hand to an agent acting on your behalf.</p>
-  <p><button type="button" id="copyAgents" aria-live="polite" style="font:600 .9rem 'JetBrains Mono',monospace; padding:.55rem .9rem; color:var(--gold); background:var(--card); border:1px solid var(--muted); cursor:pointer; min-height:40px">Copy agent instructions</button>
+  <p><button type="button" id="copyAgents" style="font:600 .9rem 'JetBrains Mono',monospace; padding:.55rem .9rem; color:var(--gold); background:var(--card); border:1px solid var(--muted); cursor:pointer; min-height:44px">Copy agent instructions</button> <span id="copyAgentsStatus" role="status"></span>
   <code>https://swarm.qcai.uk/llms.txt</code></p>
   <p>Agent-assisted contributions are welcome; see
   <a href="https://github.com/chloecaffeinexo/swarm-finder/blob/main/CONTRIBUTING.md" rel="noopener">CONTRIBUTING.md</a>
@@ -237,8 +257,10 @@ curl -s "https://swarm.qcai.uk/feeds/at-risk.json"</code></pre>
   <h2 id="mirrors">Mirrors &amp; provenance</h2>
   <p><code>GET /mirrors.json</code> lists known Swarm Finder addresses with operator labels,
   roles (<code>original</code>, <code>official-mirror</code>, <code>web3-mirror</code>,
-  <code>independent-mirror</code>), verification dates, expiry dates and fingerprints. Stale or
-  unverified entries are always separated from verified mirrors. <code>GET /origin.json</code>
+  <code>independent-mirror</code>), verification dates, expiry dates and fingerprints. An address
+  that redirects to the canonical origin is listed with <code>redirectTo</code> and is never
+  counted as a mirror, because it serves no copy of its own. Stale or unverified entries are
+  always separated from verified mirrors. <code>GET /origin.json</code>
   publishes the canonical origin provenance schema (see <code>docs/provenance.md</code> and
   <code>tools/verify-release.mjs</code>). <code>GET /api/status</code> includes the verified mirror
   summary alongside offline dump links.</p>
@@ -247,7 +269,7 @@ curl -s "https://swarm.qcai.uk/feeds/at-risk.json"</code></pre>
   <p><code>tools/cli.mjs</code> in <a href="https://github.com/chloecaffeinexo/swarm-finder" rel="noopener">the
   repository</a> is a zero-dependency Node CLI over this API: health, search, show, bulk magnets,
   history, dump and watchlist rendering. Run it from a checkout:</p>
-  <pre tabindex="0"><code>node tools/cli.mjs health
+  <pre tabindex="0" aria-label="Command-line examples"><code>node tools/cli.mjs health
 node tools/cli.mjs search "Qwen4-35B-A3B"
 node tools/cli.mjs show Qwen/Qwen4-35B-A3B
 node tools/cli.mjs magnets --view at-risk --limit 50
@@ -274,18 +296,17 @@ node tools/cli.mjs mirrors</code></pre>
 // hand an agent the same orientation this page gives. The file stays the source
 // of truth; this button only copies it.
 document.getElementById('copyAgents').addEventListener('click', async () => {
-  const button = document.getElementById('copyAgents');
   try {
     const res = await fetch('/llms.txt');
     if (!res.ok) throw Error('unavailable');
     const text = await res.text();
     if (!navigator.clipboard?.writeText) throw Error('no clipboard');
     await navigator.clipboard.writeText(text);
-    button.textContent = 'Copied';
+    document.getElementById('copyAgentsStatus').textContent = 'Agent instructions copied.';
   } catch (error) {
-    button.textContent = 'Copy failed: open /llms.txt directly';
+    document.getElementById('copyAgentsStatus').textContent = 'Copy failed: open /llms.txt directly.';
   }
-  setTimeout(() => { button.textContent = 'Copy agent instructions'; }, 2500);
+  setTimeout(() => { document.getElementById('copyAgentsStatus').textContent = ''; }, 2500);
 });
 </script>
 <script defer src="/_vercel/insights/script.js"></script>

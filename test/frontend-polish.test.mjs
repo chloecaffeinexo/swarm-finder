@@ -5,6 +5,49 @@ import vm from 'node:vm';
 
 const js=readFileSync(new URL('../public/listing.js',import.meta.url),'utf8');
 
+test('publisher marks use exact case-insensitive accounts and keep repacks neutral',()=>{
+  const start=js.indexOf('const publisherMarks =');
+  const end=js.indexOf('function row(',start);
+  assert.ok(start >= 0 && end > start);
+  const ctx=vm.createContext({});
+  vm.runInContext(js.slice(start,end),ctx);
+  const qwen=ctx.publisherMark('Qwen/Qwen3');
+  const fallback=ctx.publisherMark('unknown/model');
+  assert.equal(qwen,ctx.publisherMark('qwen/another-model'));
+  assert.notEqual(qwen,fallback);
+  assert.notEqual(ctx.publisherMark('Tencent/model'),fallback);
+  assert.notEqual(ctx.publisherMark('unsloth/model'),fallback);
+  assert.notEqual(ctx.publisherMark('openai/model'),fallback);
+  assert.notEqual(ctx.publisherMark('poolside/model'),fallback);
+  assert.notEqual(ctx.publisherMark('ggml-org/model'),fallback);
+  assert.notEqual(ctx.publisherMark('amazon/model'),fallback);
+  assert.notEqual(ctx.publisherMark('nomic-ai/model'),fallback);
+  assert.notEqual(ctx.publisherMark('AtomicChat/model'),fallback);
+  assert.notEqual(ctx.publisherMark('Systran/model'),fallback);
+  assert.notEqual(ctx.publisherMark('deepset/model'),fallback);
+  assert.notEqual(ctx.publisherMark('Zyphra/model'),fallback);
+  assert.notEqual(ctx.publisherMark('bosonai/model'),fallback);
+  assert.notEqual(ctx.publisherMark('pyannote/model'),fallback);
+  assert.notEqual(ctx.publisherMark('prism-ml/model'),fallback);
+  assert.notEqual(ctx.publisherMark('Falconsai/model'),fallback);
+  assert.notEqual(ctx.publisherMark('weightspacelabs/model'),fallback);
+  assert.notEqual(ctx.publisherMark('RadixArk/model'),fallback);
+  assert.notEqual(ctx.publisherMark('circulus/model'),fallback);
+  assert.notEqual(ctx.publisherMark('maya-research/model'),fallback);
+  assert.notEqual(ctx.publisherMark('nokeepai/model'),fallback);
+  assert.notEqual(ctx.publisherMark('Blackfrost-Research/model'),fallback);
+  assert.notEqual(ctx.publisherMark('abliterant/model'),fallback);
+  assert.equal(ctx.publisherMark('ibm-research/model'),ctx.publisherMark('ibm-granite/model'));
+  assert.equal(ctx.publisherMark('HuggingFaceFW/model'),ctx.publisherMark('huggingface/model'));
+  assert.equal(ctx.publisherMark('Wan-AI/model'),ctx.publisherMark('Alibaba-NLP/model'));
+  assert.equal(ctx.publisherMark('FunAudioLLM/model'),ctx.publisherMark('Alibaba-NLP/model'));
+  assert.equal(ctx.publisherMark('meta-models/model'),ctx.publisherMark('meta-llama/model'));
+  assert.equal(ctx.publisherMark('repacker/Qwen3'),fallback);
+  assert.equal(ctx.publisherMark('Qwen-extra/model'),fallback);
+  assert.equal(ctx.publisherMark('constructor/model'),fallback);
+  assert.match(qwen,/aria-hidden="true"/);
+});
+
 test('catalogue requests in the tab respect Retry-After across views',async()=>{
   let now=0;
   let calls=0;
@@ -254,4 +297,41 @@ test('Q1 accessibility: reduced motion, focus survival on model refresh, live re
   const html = readFileSync(new URL('../public/index.html', import.meta.url), 'utf8');
   assert.ok(html.includes('id="alertPanel"') && html.includes('aria-live="polite"'));
   assert.ok(html.includes('id="copyStatus"') && html.includes('role="status"'));
+});
+
+test('Popular and At risk views rename button[type=submit] without touching #toggleFilters', () => {
+  const html = readFileSync(new URL('../public/index.html', import.meta.url), 'utf8');
+  const formMatch = html.match(/<form[^>]*id="f"[^>]*>([\s\S]*?)<\/form>/);
+  assert.ok(formMatch, 'form#f exists in public/index.html');
+  const buttons = [...formMatch[1].matchAll(/<button\b([^>]*)>([\s\S]*?)<\/button>/g)];
+  assert.ok(buttons.length >= 2, 'form#f has both the Filters toggle and the submit button');
+  assert.match(buttons[0][1], /id="toggleFilters"/, 'first button in form#f is #toggleFilters');
+  assert.match(buttons[0][2], /<svg\b[\s\S]*<span class="filter-label">Filters<\/span>/);
+  const submitBtn = buttons.find(([, attrs]) => /type="submit"/.test(attrs));
+  assert.ok(submitBtn, 'form#f has an explicit button[type="submit"]');
+
+  const branchMatch = js.match(/if \(view!=='browse'\) \{[\s\S]*?\n\}/);
+  assert.ok(branchMatch, 'non-browse view branch exists in public/listing.js');
+  for (const routeView of ['popular', 'at-risk']) {
+    const q = { placeholder: 'Model, owner or hash' };
+    const toggle = { id: 'toggleFilters', type: 'button', textContent: 'Filters', hasSvg: true };
+    const submit = { type: 'submit', textContent: 'Search' };
+    const form = {
+      querySelector(sel) {
+        if (sel === 'button') return toggle;
+        if (sel === 'button[type=submit]' || sel === 'button[type="submit"]') return submit;
+        return null;
+      },
+    };
+    const ctx = {
+      view: routeView,
+      el: (id) => (id === 'q' ? q : id === 'f' ? form : null),
+    };
+    vm.createContext(ctx);
+    vm.runInContext(branchMatch[0], ctx);
+    assert.equal(q.placeholder, 'Filter these models');
+    assert.equal(submit.textContent, 'Filter');
+    assert.equal(toggle.textContent, 'Filters');
+    assert.equal(toggle.hasSvg, true);
+  }
 });

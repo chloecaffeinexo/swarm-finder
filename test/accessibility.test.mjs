@@ -7,6 +7,37 @@ const read = name => readFileSync(new URL('../' + name, import.meta.url), 'utf8'
 const js = read('public/listing.js');
 const css = read('public/listing.css');
 
+test('keyboard opening Filters moves to its fields and Escape returns to the button', () => {
+  const start = js.indexOf("for (const id of ['toggleFilters','toggleTools'])");
+  const end = js.indexOf("narrow.addEventListener('change',sizeControls)", start);
+  assert.ok(start >= 0 && end > start);
+  let focused = '';
+  const field = { focus() { focused = 'field'; } };
+  const panels = {
+    filters: { hidden: true, querySelector() { return field; }, addEventListener(type, fn) { this[type] = fn; } },
+    tools: { hidden: true, querySelector() { return null; }, addEventListener() {} },
+  };
+  const buttons = Object.fromEntries(['toggleFilters', 'toggleTools'].map(id => [id, {
+    getAttribute() { return id === 'toggleFilters' ? 'filters' : 'tools'; },
+    setAttribute(name, value) { this[name] = value; },
+    focus() { focused = id; },
+  }]));
+  const document = { addEventListener(type, fn) { this[type] = fn; } };
+  vm.runInNewContext(js.slice(start, end), { el: id => buttons[id] || panels[id], document });
+  buttons.toggleFilters.onclick({ detail: 0 });
+  assert.equal(focused, 'field');
+  assert.equal(buttons.toggleFilters['aria-expanded'], 'true');
+  document.keydown({ key: 'Escape', preventDefault() {} });
+  assert.equal(panels.filters.hidden, true);
+  assert.equal(buttons.toggleFilters['aria-expanded'], 'false');
+  assert.equal(focused, 'toggleFilters');
+  focused = '';
+  buttons.toggleFilters.onclick({ detail: 1 });
+  assert.equal(focused, '', 'mouse opening does not move focus');
+  document.keydown({ key: 'Escape', preventDefault() {} });
+  assert.equal(panels.filters.hidden, true, 'Escape also closes after mouse opening');
+});
+
 test('every public page has a language, one H1, a skip link and a main landmark', () => {
   for (const name of ['public/index.html', 'public/docs.html', 'public/privacy.html']) {
     const html = read(name);
@@ -17,9 +48,10 @@ test('every public page has a language, one H1, a skip link and a main landmark'
   }
   const index = read('public/index.html');
   assert.match(index, /<header[\s>]/);
-  assert.match(index, /<nav aria-label="Model torrents">/);
+  assert.match(index, /<nav id="mainNav" aria-label="Model torrents">/);
   assert.match(index, /<footer>/);
-  assert.match(index, /<h1 id="results" tabindex="-1">/);
+  assert.match(index, /<h1>Find a model/);
+  assert.match(index, /<h2 id="results" tabindex="-1">/);
 });
 
 test('related version groups on the model page sit directly under the H1 as H2', () => {
@@ -32,8 +64,16 @@ test('docs code blocks that scroll sideways can be reached by keyboard', () => {
   const docs = read('public/docs.html');
   const pres = docs.match(/<pre[^>]*>/g) || [];
   assert.ok(pres.length >= 6);
-  for (const pre of pres) assert.match(pre, /tabindex="0"/);
+  for (const pre of pres) { assert.match(pre, /tabindex="0"/); assert.match(pre, /aria-label="[^"]+"/); }
+  assert.match(docs, /<caption>Daily dump locations<\/caption>/);
+  assert.match(docs, /<th scope="col">What<\/th>/);
   assert.match(docs, /:focus-visible \{ outline:3px solid var\(--gold\)/);
+});
+
+test('the decorative swarm remains available in high visibility and forced colours', () => {
+  assert.doesNotMatch(css, /html\[data-theme="high-visibility"\]\.home #ornament\s*\{\s*display:\s*none/);
+  assert.match(css, /@media\(forced-colors:active\)\s*\{\s*html\.home #ornament\s*\{\s*color:CanvasText/);
+  assert.match(read('public/index.html'), /forced \? getComputedStyle\(canvas\)\.color/);
 });
 
 test('dismissing the site notice moves keyboard focus to the skip link', () => {
@@ -129,7 +169,11 @@ test('model page repaint restores focus to the control that held it', () => {
 
 test('standalone controls keep a 40px touch target, and model links honour their minimum height', () => {
   assert.match(css, /\.source-table summary \{ padding:\.45rem 0; min-height:40px \}/);
-  assert.match(css, /\.donation \.copy \{ color:var\(--gold\); width:40px; min-height:40px \}/);
+  const donationCopy = css.match(/\.donation \.copy \{[^}]*min-height:\s*([0-9.]+)px[^}]*\}/);
+  assert.ok(donationCopy, 'donation copy button declares a min-height');
+  assert.ok(Number(donationCopy[1]) >= 44, 'donation copy button min-height is at least 44px, got ' + donationCopy[1]);
+  const donationWidth = css.match(/\.donation \.copy \{[^}]*width:\s*([0-9.]+)px/);
+  assert.ok(donationWidth && Number(donationWidth[1]) >= 44, 'donation copy button width is at least 44px');
   assert.match(css, /\.watchToggle \{[^}]*min-height:40px/);
   assert.match(css, /summary \{ font-weight:600; padding-block:\.55rem; min-height:40px \}/);
   assert.match(css, /nav a \{[^}]*min-height:40px; min-width:40px/);
@@ -139,7 +183,12 @@ test('standalone controls keep a 40px touch target, and model links honour their
   // min-height is ignored on inline boxes, so the model name links are inline-flex.
   assert.match(css, /\.disclose \{ display:inline-flex;/);
   assert.match(css, /\.pick \.identity \.disclose \{ display:inline-flex;/);
-  assert.match(read('public/docs.html'), /id="copyAgents"[^>]*min-height:40px/);
+  // The API copy button was raised to a 44px touch target. Parse the declared
+  // minimum rather than requiring one literal, and reject anything below 44px.
+  const copyAgents = read('public/docs.html').match(/id="copyAgents"[^>]*min-height:\s*([0-9.]+)(px|rem|em)/);
+  assert.ok(copyAgents, 'API copy button declares a min-height');
+  const copyAgentsPx = Number(copyAgents[1]) * (copyAgents[2] === 'px' ? 1 : 16);
+  assert.ok(copyAgentsPx >= 44, 'API copy button min-height is at least 44px, got ' + copyAgents[1] + copyAgents[2]);
   assert.match(read('public/docs.html'), /nav a \{[^}]*min-width:40px/);
 });
 
@@ -154,4 +203,20 @@ test('reduced motion is honoured on every page stylesheet', () => {
   for (const name of ['public/listing.css', 'public/docs.html', 'public/privacy.html']) {
     assert.match(read(name), /prefers-reduced-motion:\s*reduce/, name);
   }
+});
+
+test('every public page defaults to dark and offers dark, light and high-visibility theme choices', () => {
+  for (const name of ['public/index.html', 'public/docs.html', 'public/privacy.html']) {
+    const html = read(name);
+    assert.match(html, /<html[^>]*data-theme="dark"/, name + ' defaults to dark');
+    assert.match(html, /html\[data-theme="dark"\]/, name + ' keeps dark theme tokens');
+    assert.match(html, /html\[data-theme="light"\]/, name + ' keeps light theme tokens');
+    assert.match(html, /html\[data-theme="high-visibility"\]/, name + ' defines high-visibility theme tokens');
+    assert.match(html, /role="group" aria-label="Theme"/, name + ' groups theme choices');
+    assert.match(html, /data-theme-choice="dark"[^>]*aria-label="Dark theme"/, name + ' labels dark choice');
+    assert.match(html, /data-theme-choice="light"[^>]*aria-label="Light theme"/, name + ' labels light choice');
+    assert.match(html, /data-theme-choice="high-visibility"[^>]*aria-label="High visibility theme"/, name + ' labels high-visibility choice');
+  }
+  assert.match(read('public/listing.css'), /@media \(forced-colors:active\)[\s\S]*\.theme-opt\[aria-pressed="true"\]/);
+  assert.match(read('public/static-nav.css'), /@media \(forced-colors:active\)[\s\S]*\.theme-opt\[aria-pressed="true"\]/);
 });

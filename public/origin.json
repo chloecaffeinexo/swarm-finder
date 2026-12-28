@@ -9,16 +9,17 @@
       "operator": "Chloe",
       "role": "official-mirror",
       "transport": "https",
+      "redirectTo": "https://swarm.qcai.uk",
       "verifiedAt": "2026-12-26",
-      "notes": "Official HTTPS mirror on Vercel serving Swarm Finder."
+      "notes": "Interim address that redirects to the canonical origin while a separate copy is built. It serves no catalogue of its own, so it is an address, not a mirror."
     },
     {
       "origin": "swarmfinder.web3",
       "operator": "Chloe",
       "role": "official-mirror",
-      "transport": "web3-alias",
+      "transport": "ipfs-pin",
       "verifiedAt": "2026-12-26",
-      "notes": "Official Web3 address alias; verify release digests independently before trusting any gateway."
+      "notes": "Pinned IPFS copy of the static recovery build, served from the registrar's pin rather than from any of Chloe's machines; verify release digests independently before trusting any gateway."
     }
   ],
   "sequence": 1,

@@ -81,7 +81,7 @@ const NON_TEXT_PAIRS = [
 ];
 
 let failures = 0;
-for (const theme of ['dark', 'light']) {
+for (const theme of ['dark', 'light', 'high-visibility']) {
   const t = tokens(theme);
   console.log(`\n${theme.toUpperCase()} THEME  (from public/index.html)`);
   console.log('  text');

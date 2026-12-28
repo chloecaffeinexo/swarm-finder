@@ -192,6 +192,16 @@ export function fmtMirrors(data, now = Date.now()) {
   for (const m of verified) {
     lines.push(`  - [${m.role}] ${m.url} - ${m.operator} (verified ${m.verifiedAt})`);
   }
+  const redirects = summary?.redirects || [];
+  if (redirects.length) {
+    // Named apart from the mirrors on purpose: an address that redirects adds
+    // no redundancy, and a reader checking survival needs to know which is which.
+    lines.push(`Redirecting to the origin (${redirects.length}, not a copy):`);
+    for (const m of redirects) {
+      lines.push(`  - [${m.role}] ${m.url} -> ${m.redirectTo} - ${m.operator}` +
+        (m.state === 'stale' ? ` (expired ${m.expiresAt})` : ''));
+    }
+  }
   if (stale.length) {
     lines.push(`Stale (${stale.length}, shown separately):`);
     for (const m of stale) lines.push(`  - [${m.role}] ${m.url} - ${m.operator} (expired ${m.expiresAt})`);

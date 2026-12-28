@@ -1,5 +1,6 @@
 import { getCache } from '@vercel/functions';
 import { readPublishedFeeds } from '../lib/feed-snapshot.mjs';
+import { readLocalPublishedFeeds } from '../lib/local-feeds.mjs';
 import { allowRead, READ_LIMITS } from '../lib/ratelimit.mjs';
 import { clientIp } from '../lib/client-ip.mjs';
 import { sendCached } from '../lib/hot-cache.mjs';
@@ -26,7 +27,9 @@ export default async function handler(req,res) {
   }
   res.setHeader('X-RateLimit-Remaining',String(gate.remaining));
   try {
-    const stored=await readPublishedFeeds(process.env.VERCEL ? getCache() : null);
+    // Without the Vercel Runtime Cache, publish from the catalogue snapshot
+    // this app already loaded instead of answering 503 on every request.
+    const stored=process.env.VERCEL ? await readPublishedFeeds(getCache()) : await readLocalPublishedFeeds();
     const body=json ? stored?.json?.[view] : stored?.xml?.[view];
     if (!body || !Number.isFinite(stored.updated) || Date.now()-stored.updated>=2*3600000) {
       res.statusCode=503;res.setHeader('Cache-Control','no-store');

@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-26T00:00:00Z",
-  "note": "Verified mirrors are listed separately from stale or unverified entries. Never assume a mirror is the original site without checking release provenance.",
+  "updatedAt": "2026-12-27T10:40:00Z",
+  "note": "Addresses that redirect to the canonical origin are listed separately from mirrors that serve their own copy. A redirect is an address, not a mirror: it adds no redundancy. Never assume a mirror is the original site without checking release provenance.",
   "mirrors": [
     {
       "operator": "Chloe (Original Swarm Finder)",
@@ -13,22 +13,23 @@
       "notes": "Canonical Swarm Finder origin."
     },
     {
-      "operator": "Chloe (Official mirror)",
+      "operator": "Chloe (Official HTTPS address)",
       "url": "https://swarmfinder.xyz",
       "role": "official-mirror",
+      "redirectTo": "https://swarm.qcai.uk",
       "verifiedAt": "2026-12-26T00:00:00Z",
       "expiresAt": "2027-06-26T00:00:00Z",
       "fingerprint": "pending-offline-signing",
-      "notes": "Official HTTPS mirror verified on 26 December 2026."
+      "notes": "Interim address: redirects to the canonical origin while an independent copy is built. It serves no catalogue of its own, so it is not a working mirror."
     },
     {
-      "operator": "Chloe (Official Web3 mirror)",
+      "operator": "Chloe (Official Web3 address)",
       "url": "swarmfinder.web3",
       "role": "web3-mirror",
       "verifiedAt": "2026-12-26T00:00:00Z",
       "expiresAt": "2027-06-26T00:00:00Z",
       "fingerprint": "pending-offline-signing",
-      "notes": "Official Web3 address alias verified on 26 December 2026; verify release digests independently."
+      "notes": "Pinned IPFS copy of the static recovery build, served from the registrar's pin rather than from any of Chloe's machines. Verify release digests independently."
     }
   ]
 }

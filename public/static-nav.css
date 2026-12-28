@@ -1,0 +1,92 @@
+.static-header { width:min(1200px,94%); margin:auto; display:grid; grid-template-columns:auto minmax(0,1fr) auto; gap:24px; align-items:center; min-height:80px; border-bottom:1px solid var(--line) }
+.static-logo { display:flex; align-items:center; gap:12px; min-height:44px; color:var(--fg); text-decoration:none; font:700 1.5rem/1.1 Inter,system-ui,sans-serif; letter-spacing:-.03em; white-space:nowrap }
+.static-logo b { color:var(--gold) }
+.static-logo img { width:40px; height:40px }
+.static-logo { grid-column:1; grid-row:1 }
+.static-header #staticTheme { grid-column:3; grid-row:1 }
+.static-header nav { display:flex; justify-content:center; gap:20px; margin:0; padding:0; border:0 }
+.static-header nav { grid-column:2; grid-row:1 }
+.static-header nav a { min-height:80px; padding:8px 2px; color:var(--fg); border-bottom:3px solid transparent; text-decoration:none; display:inline-flex; align-items:center; font-weight:600 }
+.static-header nav a[aria-current="page"] { color:var(--gold); border-bottom-color:var(--gold) }
+.static-header button { min-height:44px; padding:8px 12px; color:var(--fg); background:var(--card); border:1px solid var(--muted); border-radius:6px; cursor:pointer; font:600 .83rem Inter,system-ui,sans-serif }
+.static-header [hidden] { display:none!important }
+.static-watchlist { display:none }
+@media(max-width:1100px) {
+  .static-header { grid-template-columns:minmax(0,1fr) auto; gap:8px; padding:12px 0 }
+  .static-header #staticTheme { grid-column:2 }
+  .static-header nav { grid-column:1/-1; grid-row:2; justify-content:flex-start; flex-wrap:wrap; gap:0 20px }
+  .static-header nav a { min-height:44px }
+}
+@media(max-width:600px) {
+  .static-header { grid-template-columns:minmax(0,1fr) 44px 44px; gap:8px }
+  .static-logo { font-size:1.25rem; gap:8px; min-width:0 }
+  .static-logo img { width:32px; height:32px }
+  .static-header .static-watchlist { display:inline-flex; grid-column:2; grid-row:1; width:44px; min-height:44px; align-items:center; justify-content:center; border:1px solid var(--line); border-radius:8px; color:var(--fg) }
+  .static-header #staticMenu { grid-column:3; grid-row:1; width:44px; padding:0; font-size:.75rem }
+  .static-header #staticTheme { grid-column:1/-1; grid-row:2; justify-self:end }
+  .static-header nav:not([hidden]) { grid-column:1/-1; grid-row:3; flex-direction:column; align-items:stretch }
+  .static-header nav a { justify-content:flex-start; padding:8px }
+}
+@media(max-width:360px) { .static-logo { font-size:.95rem } }
+
+/* Match the catalogue header: Watchlist is a bookmark button at the right above phones. */
+@media (min-width:601px) {
+  .static-header .static-watchlist { display:inline-flex; align-items:center; justify-content:center; gap:8px; width:auto; min-width:44px; min-height:44px; padding:0 12px; border:1px solid var(--line); border-radius:8px; color:var(--fg); text-decoration:none; font:600 .9rem Inter,system-ui,sans-serif }
+  .static-header .static-watchlist::after { content:"Watchlist" }
+  .static-header .static-watchlist:hover { color:var(--gold); border-color:var(--gold) }
+  .static-header nav a[href="/?watched=1"] { display:none }
+}
+@media (min-width:1101px) {
+  .static-header { grid-template-columns:auto minmax(0,1fr) auto auto }
+  .static-header .static-watchlist { grid-column:3; grid-row:1 }
+  .static-header #staticTheme { grid-column:4; grid-row:1 }
+}
+@media (min-width:601px) and (max-width:1100px) {
+  .static-header { grid-template-columns:minmax(0,1fr) auto auto }
+  .static-header .static-watchlist { grid-column:2; grid-row:1 }
+  .static-header #staticTheme { grid-column:3; grid-row:1 }
+}
+
+.static-header .theme-picker {
+  display:inline-flex;
+  align-items:center;
+  gap:2px;
+  padding:2px;
+  border:1px solid var(--line);
+  border-radius:8px;
+  background:var(--card);
+  flex:none;
+}
+.static-header .theme-opt {
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  width:44px;
+  min-width:44px;
+  height:44px;
+  min-height:44px;
+  padding:0;
+  margin:0;
+  border:1px solid transparent;
+  border-radius:6px;
+  background:transparent;
+  color:var(--fg);
+  cursor:pointer;
+}
+.static-header .theme-opt svg { width:18px; height:18px; display:block; flex:none }
+.static-header .theme-opt:hover:not([aria-pressed="true"]) { color:var(--gold); border-color:var(--gold) }
+.static-header .theme-opt[aria-pressed="true"] { background:var(--gold); color:var(--on-gold); border-color:var(--gold) }
+.static-header .theme-opt:focus-visible { outline:3px solid var(--gold); outline-offset:2px }
+
+html[data-theme="high-visibility"] .static-header .theme-picker,
+html[data-theme="high-visibility"] .static-header .static-watchlist,
+html[data-theme="high-visibility"] .static-header #staticMenu { border-color:var(--fg) }
+html[data-theme="high-visibility"] .static-header nav a[aria-current="page"] { border-bottom-width:4px }
+
+@media (forced-colors:active) {
+  .static-header .theme-picker { border:1px solid CanvasText; background:Canvas }
+  .static-header .theme-opt { border:1px solid ButtonText; background:ButtonFace; color:ButtonText }
+  .static-header .theme-opt[aria-pressed="true"] { background:Highlight; color:HighlightText; border-color:Highlight }
+  .static-header .theme-opt:focus-visible { outline:3px solid Highlight; outline-offset:2px }
+  html[data-theme] .static-header nav a[aria-current="page"] { forced-color-adjust:none; background:Highlight; color:HighlightText; text-decoration:underline; text-decoration-thickness:4px; text-underline-offset:.4em }
+}

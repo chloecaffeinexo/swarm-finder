@@ -96,6 +96,8 @@ test('renderWorth displays explicit unavailable state and timestamped retained b
       openButton: () => '<a>Open</a>',
       voteCell: () => '',
       linkOrText: () => '',
+      publisherMark: () => '',
+      seedSignal: () => '',
     };
     vm.runInNewContext(fn + ';renderWorth();', ctx);
     return out.innerHTML;

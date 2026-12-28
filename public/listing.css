@@ -7,7 +7,7 @@ summary,button,select { cursor:pointer }
 .skip { position:absolute; top:-10em; padding:1em; background:var(--paper); z-index:2 }
 .skip:focus { top:.4rem }
 [hidden],#warning:empty,.pager:empty,#intro:empty { display:none!important }
-button,input,select,.btn { border:1px solid var(--muted); border-radius:6px; color:var(--fg); background:var(--card); font:inherit; min-height:42px; padding:6px 12px }
+button,input,select,.btn { border:1px solid var(--muted); border-radius:6px; color:var(--fg); background:var(--card); font:inherit; min-height:44px; padding:6px 12px }
 button,.btn { display:inline-flex; justify-content:center; align-items:center; gap:.45rem; font:600 .83rem/1.4 var(--mono); text-decoration:none }
 button:hover:not(:disabled),a:hover,summary:hover { color:var(--gold); text-decoration:underline; text-underline-offset:.22em }
 button:disabled { opacity:.55; cursor:default }
@@ -113,7 +113,7 @@ td small { display:block; color:var(--muted); font-size:.7rem }
 .pick td[data-col="Get torrent"] .icon + .icon { margin-left:.25rem }
 .pick .identity,.pick th[data-col="Model"] { text-align:left }
 .pick th[data-col="Get torrent"] { white-space:nowrap }
-@media(min-width:941px) {
+@media(width > 940px) {
   .pick th[data-col="Rank"] { width:1% }
   .pick th[data-col="Model"] { width:45% }
 }
@@ -194,7 +194,6 @@ footer p,#sources p { max-width:80ch }
   .wordmark { gap:.45rem }
   .wordmark span { font-size:clamp(1.7rem,7.6vw,2.6rem) }
   .wordmark img { width:32px; height:32px }
-  #themeBtn { font-size:.73rem; padding:.35rem }
   #ornament { display:none }
   nav { gap:0; justify-content:space-between; font-size:.9rem }
   #coverage { margin:0 }
@@ -318,7 +317,7 @@ html.home form { margin-top:.55rem }
 .support p { margin:0 0 .25rem }
 .donation { display:flex; align-items:center; gap:.4rem; max-width:100% }
 .donation code { color:var(--fg); overflow-wrap:anywhere; min-width:0; max-width:100% }
-.donation .copy { color:var(--gold); width:40px; min-height:40px }
+.donation .copy { color:var(--gold); width:44px; min-height:44px }
 .donation .copy svg { width:16px; height:16px }
 @media(max-width:380px) {
   nav { justify-content:space-between }
@@ -529,7 +528,7 @@ footer > details.support { border:0 }
 /* Vertical rhythm: rows breathe a little more, separated by the same hairlines
    rather than pure adjacency, and the search plus controls get breathing room.
    Desktop only: the mobile layouts set their own compact padding. */
-@media(min-width:941px) {
+@media(width > 940px) {
   .browse-table td,.source-table td,.source-table tbody th { padding-block:.72rem }
   .browse-table thead th { padding-block:.55rem }
 }
@@ -610,8 +609,8 @@ html.home #intro { min-height:3em }
   html.home .controls .pager:empty { display:block!important; min-height:42px; flex-basis:100% }
 }
 
-/* Keep the home title accessible without duplicating the wordmark. */
-html.home #results { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap }
+/* Give the catalogue its own visible heading beneath the search status. */
+html.home #results { position:static; width:auto; height:auto; overflow:visible; clip-path:none; white-space:normal }
 html.home .fresh { min-height:2.75em }
 /* Measured live, 23 December 2026 (the 0.08–0.19 mobile CLS runs): once the
    catalogue and the delayed-sources notice land, the fresh line wraps to two
@@ -663,13 +662,235 @@ html.home #sort { min-width:15.8em }
    text right by its own width at data arrival. 7.5em covers the measured
    4-digit count (98px) with room for a 5-digit one and the " ·" separator. */
 html.home .fresh #status { min-width:8.5em }
+.publisher-mark { flex:none; width:44px; height:44px; margin-right:12px; padding:8px; border:1px solid var(--line); border-radius:12px; color:var(--gold); background:color-mix(in srgb,var(--gold) 7%,var(--card)) }
+.publisher-mask { display:block; width:100%; height:100%; background:currentColor; mask-position:center; mask-size:contain; mask-repeat:no-repeat }
+.publisher-poolside { mask-image:url('/brand-icons/poolside.svg') }
+.publisher-ggml { mask-image:url('/brand-icons/ggml.svg') }
+.publisher-aws { mask-image:url('/brand-icons/aws.svg') }
+.publisher-nomic { mask-image:url('/brand-icons/nomic.svg') }
+.publisher-atomic { mask-image:url('/brand-icons/atomic.webp') }
+.publisher-systran { mask-image:url('/brand-icons/systran.png') }
+.publisher-deepset { mask-image:url('/brand-icons/deepset.png') }
+.publisher-zyphra { mask-image:url('/brand-icons/zyphra.svg') }
+.publisher-boson { mask-image:url('/brand-icons/boson.svg') }
+.publisher-pyannote { mask-image:url('/brand-icons/pyannote.png') }
+.publisher-prism { mask-image:url('/brand-icons/prism.png') }
+.publisher-falcons { mask-image:url('/brand-icons/falcons.svg') }
+.publisher-weightspace { mask-image:url('/brand-icons/weightspace.svg') }
+.publisher-radixark { mask-image:url('/brand-icons/radixark.png') }
+.publisher-circulus { mask-image:url('/brand-icons/circulus.png') }
+.publisher-maya { mask-image:url('/brand-icons/maya.svg') }
+.publisher-nokeep { mask-image:url('/brand-icons/nokeep.svg') }
+.publisher-blackfrost { mask-image:url('/brand-icons/blackfrost.svg') }
+.publisher-abliterant { mask-image:url('/brand-icons/abliterant.svg') }
+.publisher-ornith-ai { mask-image:url('/brand-icons/ornith-ai.png') }
+.publisher-loyalai { mask-image:url('/brand-icons/loyalai.png') }
+.publisher-resembleai { mask-image:url('/brand-icons/resembleai.png') }
+.publisher-audeering { mask-image:url('/brand-icons/audeering.png') }
+.publisher-cactus-compute { mask-image:url('/brand-icons/cactus-compute.png') }
+.publisher-freepik { mask-image:url('/brand-icons/freepik.png') }
+.publisher-resolvo-cloud { mask-image:url('/brand-icons/resolvo-cloud.png') }
+.publisher-answerdotai { mask-image:url('/brand-icons/answerdotai.png') }
+.publisher-audio8 { mask-image:url('/brand-icons/audio8.png') }
+.publisher-gradium { mask-image:url('/brand-icons/gradium.png') }
+.publisher-higurashi-ai { mask-image:url('/brand-icons/higurashi-ai.png') }
+.publisher-latitudegames { mask-image:url('/brand-icons/latitudegames.png') }
+.publisher-nari-labs { mask-image:url('/brand-icons/nari-labs.png') }
+.publisher-openagents { mask-image:url('/brand-icons/openagents.png') }
+.publisher-speridlabs { mask-image:url('/brand-icons/speridlabs.png') }
+.publisher-steelmanlabs { mask-image:url('/brand-icons/steelmanlabs.png') }
+.publisher-turintech { mask-image:url('/brand-icons/turintech.png') }
+.publisher-argmaxinc { mask-image:url('/brand-icons/argmaxinc.png') }
+.publisher-arliai { mask-image:url('/brand-icons/arliai.png') }
+.publisher-breezeblue { mask-image:url('/brand-icons/breezeblue.png') }
+.publisher-caveman-so { mask-image:url('/brand-icons/caveman-so.png') }
+.publisher-cyankiwi { mask-image:url('/brand-icons/cyankiwi.png') }
+.publisher-datalab-to { mask-image:url('/brand-icons/datalab-to.png') }
+.publisher-ego-ai { mask-image:url('/brand-icons/ego-ai.png') }
+.publisher-fastino { mask-image:url('/brand-icons/fastino.png') }
+.publisher-lightonai { mask-image:url('/brand-icons/lightonai.png') }
+.publisher-mixedbread-ai { mask-image:url('/brand-icons/mixedbread-ai.png') }
+.publisher-moonmath-ai { mask-image:url('/brand-icons/moonmath-ai.png') }
+.publisher-moonshine-ai { mask-image:url('/brand-icons/moonshine-ai.png') }
+.publisher-oracomputing { mask-image:url('/brand-icons/oracomputing.png') }
+.publisher-xylolabs { mask-image:url('/brand-icons/xylolabs.png') }
+.publisher-zabibutechnika { mask-image:url('/brand-icons/zabibutechnika.png') }
+.publisher-adventists-ai { mask-image:url('/brand-icons/adventists-ai.png') }
+.publisher-ai-coustics { mask-image:url('/brand-icons/ai-coustics.png') }
+.publisher-aldrise { mask-image:url('/brand-icons/aldrise.png') }
+.publisher-babelscape { mask-image:url('/brand-icons/babelscape.png') }
+.publisher-bottlecapai { mask-image:url('/brand-icons/bottlecapai.png') }
+.publisher-byteshape { mask-image:url('/brand-icons/byteshape.png') }
+.publisher-dexmal { mask-image:url('/brand-icons/dexmal.png') }
+.publisher-divergentlabs { mask-image:url('/brand-icons/divergentlabs.png') }
+.publisher-dreamlike-art { mask-image:url('/brand-icons/dreamlike-art.png') }
+.publisher-fashn-ai { mask-image:url('/brand-icons/fashn-ai.png') }
+.publisher-fixie-ai { mask-image:url('/brand-icons/fixie-ai.png') }
+.publisher-fluxions { mask-image:url('/brand-icons/fluxions.png') }
+.publisher-hindsight-ai { mask-image:url('/brand-icons/hindsight-ai.png') }
+.publisher-incoai { mask-image:url('/brand-icons/incoai.png') }
+.publisher-juneoai { mask-image:url('/brand-icons/juneoai.png') }
+.publisher-kittenml { mask-image:url('/brand-icons/kittenml.png') }
+.publisher-kreflux-ai { mask-image:url('/brand-icons/kreflux-ai.png') }
+.publisher-libertaidai { mask-image:url('/brand-icons/libertaidai.png') }
+.publisher-lyber-ai { mask-image:url('/brand-icons/lyber-ai.png') }
+.publisher-magnitudedev { mask-image:url('/brand-icons/magnitudedev.png') }
+.publisher-maincode { mask-image:url('/brand-icons/maincode.png') }
+.publisher-mobiuslabsgmbh { mask-image:url('/brand-icons/mobiuslabsgmbh.png') }
+.publisher-nanonets { mask-image:url('/brand-icons/nanonets.png') }
+.publisher-playht { mask-image:url('/brand-icons/playht.png') }
+.publisher-pramallc { mask-image:url('/brand-icons/pramallc.png') }
+.publisher-primeintellect { mask-image:url('/brand-icons/primeintellect.png') }
+.publisher-protectai { mask-image:url('/brand-icons/protectai.png') }
+.publisher-sarvamai { mask-image:url('/brand-icons/sarvamai.png') }
+.publisher-scubalabs { mask-image:url('/brand-icons/scubalabs.png') }
+.publisher-sesame { mask-image:url('/brand-icons/sesame.png') }
+.publisher-software-mansion { mask-image:url('/brand-icons/software-mansion.png') }
+.publisher-synaptics { mask-image:url('/brand-icons/synaptics.png') }
+.publisher-t-tech { mask-image:url('/brand-icons/t-tech.png') }
+.publisher-third-intelligence { mask-image:url('/brand-icons/third-intelligence.png') }
+.publisher-trymirai { mask-image:url('/brand-icons/trymirai.png') }
+.publisher-twitter { mask-image:url('/brand-icons/twitter.png') }
+.publisher-typhoon-ai { mask-image:url('/brand-icons/typhoon-ai.png') }
+.publisher-voyageai { mask-image:url('/brand-icons/voyageai.png') }
+.publisher-xhtoken { mask-image:url('/brand-icons/xhtoken.png') }
+.publisher-zeroentropy { mask-image:url('/brand-icons/zeroentropy.png') }
+.publisher-nativ-community { mask-image:url('/brand-icons/nativ-community.png') }
+.publisher-playgroundai { mask-image:url('/brand-icons/playgroundai.png') }
+.publisher-zed-industries { mask-image:url('/brand-icons/zed-industries.svg') }
+.publisher-orcarouter { mask-image:url('/brand-icons/orcarouter.png') }
+.publisher-weareapexcreators { mask-image:url('/brand-icons/weareapexcreators.png') }
+.publisher-aesoteric { mask-image:url('/brand-icons/aesoteric.png') }
+.publisher-ioteverythin { mask-image:url('/brand-icons/ioteverythin.png') }
+.publisher-mesolitica { mask-image:url('/brand-icons/mesolitica.png') }
+.publisher-second-state { mask-image:url('/brand-icons/second-state.png') }
+.publisher-machinepulseai { mask-image:url('/brand-icons/machinepulseai.png') }
+.publisher-generalreasoning { mask-image:url('/brand-icons/generalreasoning.png') }
+.publisher-spellbreak { mask-image:url('/brand-icons/spellbreak.png') }
+.publisher-charactr { mask-image:url('/brand-icons/charactr.png') }
+.publisher-h2oai { mask-image:url('/brand-icons/h2oai.png') }
+.publisher-cartesia-ai { mask-image:url('/brand-icons/cartesia-ai.png') }
+.publisher-sabicap { mask-image:url('/brand-icons/sabicap.png') }
+.publisher-nx-ai { mask-image:url('/brand-icons/nx-ai.png') }
+.publisher-prior-labs { mask-image:url('/brand-icons/prior-labs.png') }
+.publisher-servicenow-ai { mask-image:url('/brand-icons/servicenow-ai.png') }
+.publisher-titanml { mask-image:url('/brand-icons/titanml.png') }
+.publisher-3daigc { mask-image:url('/brand-icons/3daigc.png') }
+.publisher-ace-music { mask-image:url('/brand-icons/ace-music.png') }
+.publisher-diffbot { mask-image:url('/brand-icons/diffbot.png') }
+.publisher-sandflow { mask-image:url('/brand-icons/sandflow.png') }
+.publisher-solstice-ai { mask-image:url('/brand-icons/solstice-ai.png') }
+.publisher-syzygyresearch { mask-image:url('/brand-icons/syzygyresearch.png') }
+.publisher-datasocietyco { mask-image:url('/brand-icons/datasocietyco.png') }
+.publisher-vectara { mask-image:url('/brand-icons/vectara.png') }
+.publisher-inworld { mask-image:url('/brand-icons/inworld.png') }
+.publisher-angelslim { mask-image:url('/brand-icons/angelslim.png') }
+.publisher-taylorai { mask-image:url('/brand-icons/taylorai.png') }
+.publisher-tap-m { mask-image:url('/brand-icons/tap-m.png') }
+.publisher-meta { margin-left:56px; overflow-wrap:anywhere }
+.model-view #results .publisher-mark { display:inline-block; vertical-align:middle }
+.model-list th,.model-list td { font:.875rem/1.4 Inter,system-ui,sans-serif; font-variant-numeric:tabular-nums }
+@media(width > 1200px) {
+  .model-list { table-layout:fixed }
+  .model-list th[data-col="Model"] { width:28% }
+  .model-list th[data-col="Format"] { width:8% }
+  .model-list th[data-col="Downloads"] { width:7% }
+  .model-list th[data-col="Size"] { width:8% }
+  .model-list th[data-col="Seeders"] { width:11% }
+  .model-list th[data-col="Leechers"] { width:7% }
+  .model-list th[data-col="Get torrent"] { width:10% }
+  .model-list th[data-col="Watch"] { width:10% }
+  .model-list th[data-col="Rate"] { width:11% }
+  .model-list td small { white-space:normal; overflow-wrap:anywhere }
+}
+#navToggle { display:none }
+.mobile-watchlist { display:none }
+.layout-group { display:flex; gap:4px }
+.pick th:first-child { width:35% }
+.layout-group button[aria-pressed="true"] { color:var(--gold); border-color:var(--gold) }
+@media(width > 940px) {
+  .grid-layout .model-list,.grid-layout .model-list tbody { display:block }
+  .grid-layout .model-list thead { position:absolute; clip-path:inset(50%); width:1px; height:1px; overflow:hidden }
+  .grid-layout .model-list tbody { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px }
+  .grid-layout tr.entry { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; padding:16px; border:1px solid var(--line); border-radius:12px; background:var(--card) }
+  .grid-layout tr.entry td { display:block; border:0; padding:0; white-space:normal; text-align:left; overflow-wrap:anywhere }
+  .grid-layout tr.entry td::before { content:attr(data-col); display:block; color:var(--muted); font:500 .75rem/1.4 Inter,system-ui,sans-serif; margin-bottom:4px }
+  .grid-layout tr.entry td.identity { grid-column:1/-1 }
+  .grid-layout tr.entry td.identity::before { content:none }
+}
+@media(width > 940px) and (max-width:1200px) {
+  #out:not(.grid-layout) .model-list,#out:not(.grid-layout) .model-list tbody { display:block }
+  #out:not(.grid-layout) .model-list thead { position:absolute; clip-path:inset(50%); width:1px; height:1px; overflow:hidden; visibility:hidden }
+  #out:not(.grid-layout) tr.entry { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:12px; padding:16px 0; border-bottom:1px solid var(--line) }
+  #out:not(.grid-layout) tr.entry td { display:block; padding:0; border:0; text-align:left; white-space:normal; overflow-wrap:anywhere }
+  #out:not(.grid-layout) tr.entry td::before { content:attr(data-col); display:block; color:var(--muted); font:500 .75rem/1.4 Inter,system-ui,sans-serif }
+  #out:not(.grid-layout) tr.entry td.identity { grid-column:1/-1 }
+  #out:not(.grid-layout) tr.entry td.identity::before { content:none }
+}
+@media(max-width:940px) { .layout-group { display:none } }
+.wordmark span { color:var(--fg); background:none; font:700 1.5rem/1.1 Inter,system-ui,sans-serif; text-transform:none; letter-spacing:-.03em }
+.wordmark b { color:var(--gold) }
+.wordmark img { width:40px; height:40px }
+.strap { display:none }
+.heading :is(h1,h2),.pick h2 { font-family:Inter,system-ui,sans-serif; font-weight:700; text-transform:none; letter-spacing:-.02em }
+@media(min-width:1101px) {
+  header.shell { display:grid; grid-template-columns:auto minmax(0,1fr) auto; align-items:center; gap:24px; min-height:80px; border-bottom:1px solid var(--line) }
+  header .brand { display:contents }
+  header .wordmark { grid-column:1; grid-row:1 }
+  header #themePicker { grid-column:3; grid-row:1 }
+  header nav { grid-column:2; grid-row:1; justify-content:center; gap:20px; border:0 }
+  header nav::before { display:none }
+  header nav a { min-height:80px; padding:8px 2px; background:none!important }
+  header #coverage { margin-left:0 }
+}
+@media(max-width:600px) {
+  .brand { display:grid; grid-template-columns:minmax(0,1fr) 44px 44px; gap:8px; align-items:center }
+  .wordmark { grid-column:1; grid-row:1; margin-right:0; min-width:0 }
+  .wordmark span,.model-view .wordmark span { font-size:1.25rem }
+  .mobile-watchlist { grid-column:2; grid-row:1; display:inline-flex; align-items:center; justify-content:center; flex:none; width:44px; min-height:44px; border:1px solid var(--line); border-radius:8px; color:var(--fg) }
+  #navToggle { grid-column:3; grid-row:1; display:inline-flex; min-width:44px; min-height:44px }
+  #themePicker { grid-column:1/-1; grid-row:2; justify-self:end }
+  #mainNav:not([hidden]) { display:flex; flex-direction:column; align-items:stretch; gap:0; padding:8px 0 }
+  #mainNav a { justify-content:flex-start; min-height:44px; padding:8px }
+  #f input { flex-basis:100% }
+  #f button { flex:1 1 0; min-width:0 }
+  .pick .model-list { border:0; background:transparent }
+  .pick .model-list tbody { border:0 }
+  .pick .model-list tbody tr.entry { grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; padding:16px; margin-bottom:12px; border:1px solid var(--line); border-radius:12px; background:var(--card) }
+  .pick .model-list tr.entry td { grid-column:span 1 }
+  .pick .model-list tr.entry td.identity { grid-column:1/-1 }
+  .pick .model-list tr.entry td[data-col="Get torrent"] { grid-column:1 }
+  .pick .model-list tr.entry td[data-col="Watch"] { grid-column:2 }
+  .pick .model-list tr.entry td[data-col="Rate"] { grid-column:1/-1 }
+  .pick .model-list tr.entry td small { white-space:normal }
+  .pick .model-list tr.entry .watch { min-height:44px }
+}
+@media(max-width:360px) {
+  .brand { gap:4px }
+  .wordmark span,.model-view .wordmark span { font-size:.95rem }
+  #navToggle { width:44px; padding:0; font-size:.75rem }
+}
+
+/* The approved Browse hero keeps the artwork decorative and clear of search. */
+html.home .hero { position:relative; display:flex; min-height:200px; padding:40px 24px 24px; overflow:hidden; isolation:isolate }
+html.home .hero-copy { max-width:55% }
+html.home .hero h1 { margin:0; color:var(--fg); font:700 clamp(2rem,4vw,3.5rem)/1.1 Inter,system-ui,sans-serif; letter-spacing:-.035em; text-transform:none }
+html.home .hero h1 span { color:var(--gold) }
+html.home .hero p { color:var(--muted); margin:12px 0 0; max-width:32rem }
+html.home #ornament { display:block; position:absolute; z-index:-1; inset:0 0 0 auto; width:58%; height:100%; mask-image:linear-gradient(90deg,transparent,#000 36%,#000 89%,transparent) }
+@media(max-width:600px) {
+  html.home .hero { min-height:150px; padding:24px 0 20px }
+  html.home .hero-copy { max-width:75% }
+  html.home #ornament { width:52%; height:70%; opacity:.48 }
+}
+@media(forced-colors:active) { html.home #ornament { color:CanvasText; mask-image:none } }
 /* On every other view the shell's empty #status waits in the fresh line for
    the module to claim it; hidden here so the first paints match the settled
    line exactly, gap included. */
 html:not(.home) .fresh > #status:first-child { display:none }
 
 /* The catalogue and Worth saving use the same table styles. */
-@media (min-width:941px) {
+@media (width > 940px) {
   .pick tr.entry td { padding-block:.18rem }
   .pick td[data-col="Seeders"] { min-width:7rem }
   .pick th[data-col="Days at risk"] { white-space:nowrap }
@@ -699,3 +920,249 @@ html:not(.home) .fresh > #status:first-child { display:none }
 .verify-note { display:block; font-size:.78rem; color:var(--muted); font-weight:400 }
 /* The delayed-source link is a standalone control, so it keeps a full touch target. */
 #sourceNotice { display:inline-flex; align-items:center; min-height:40px }
+
+/* The wide catalogue uses its own model-list table, not browse-table. */
+@media (width > 1200px) {
+  #out:not(.grid-layout) .model-list {
+    border:1px solid var(--line);
+    border-radius:12px;
+    border-collapse:separate;
+    border-spacing:0;
+    background:var(--card);
+  }
+  #out:not(.grid-layout) .model-list thead { background:transparent; }
+  #out:not(.grid-layout) .model-list thead th { padding-block:.7rem; border-bottom:1px solid var(--line); }
+  #out:not(.grid-layout) .model-list thead th:first-child { border-top-left-radius:11px; }
+  #out:not(.grid-layout) .model-list thead th:last-child { border-top-right-radius:11px; }
+  #out:not(.grid-layout) .model-list tr.entry td { padding-block:.65rem; }
+  #out:not(.grid-layout) .model-list tbody tr:last-child td { border-bottom:0; }
+}
+
+/* Keep the first catalogue cell in the same typeface as its other metrics. */
+.pick .model-list td.identity { font-family:Inter,system-ui,sans-serif; font-size:.875rem }
+
+/* Keep column headings available to assistive technology in stacked layouts. */
+@media (max-width:1200px) {
+  #out .pick .model-list thead {
+    display:table-header-group;
+    position:absolute;
+    width:1px;
+    height:1px;
+    overflow:hidden;
+    clip-path:inset(50%);
+    white-space:nowrap;
+    visibility:visible;
+  }
+}
+
+/* On phones, give the primary magnet action the full-width treatment in the
+   approved cards while retaining the separate, labelled copy control. */
+@media (max-width:600px) {
+  .pick .model-list tr.entry td[data-col="Get torrent"]:has(a.icon[href^="magnet:"]) {
+    grid-column:1/-1;
+    display:flex;
+    align-items:stretch;
+    gap:8px;
+  }
+  .pick .model-list tr.entry td[data-col="Get torrent"]:has(a.icon[href^="magnet:"])::before { content:none }
+  .pick .model-list tr.entry td[data-col="Get torrent"] a.icon[href^="magnet:"] {
+    display:inline-flex;
+    flex:1 1 auto;
+    width:auto;
+    min-height:44px;
+    gap:8px;
+    margin:0;
+    color:var(--gold);
+    border-color:var(--gold);
+  }
+  .pick .model-list tr.entry td[data-col="Get torrent"] a.icon[href^="magnet:"]::after { content:"Magnet" }
+  .pick .model-list tr.entry td[data-col="Get torrent"] button.copy { width:44px; min-height:44px }
+}
+
+@media (max-width:600px) {
+  .pick .model-list tr.entry td[data-col="Watch"] { grid-column:1 }
+  .pick .model-list tr.entry td[data-col="Rate"] { grid-column:2 }
+}
+
+/* At-risk adds a real column, so reserve it space rather than squeezing it
+   into a fixed-width table whose other columns already total 100%. */
+@media (width > 1200px) {
+  .model-list th[data-col="Model"] { width:22% }
+  .model-list th[data-col="Downloads"] { width:8% }
+  .model-list th[data-col="Get torrent"] { width:15% }
+  .model-list th[data-col="Watch"] { width:10% }
+  .model-list:has(th[data-col="Days at risk"]) th[data-col="Model"] { width:17% }
+  .model-list:has(th[data-col="Days at risk"]) th[data-col="Format"] { width:7% }
+  .model-list:has(th[data-col="Days at risk"]) th[data-col="Downloads"] { width:7% }
+  .model-list:has(th[data-col="Days at risk"]) th[data-col="Size"] { width:7% }
+  .model-list:has(th[data-col="Days at risk"]) th[data-col="Seeders"] { width:9% }
+  .model-list:has(th[data-col="Days at risk"]) th[data-col="Leechers"] { width:8% }
+  .model-list:has(th[data-col="Days at risk"]) th[data-col="Days at risk"] { width:9% }
+  .model-list:has(th[data-col="Days at risk"]) th[data-col="Get torrent"] { width:15% }
+  .model-list:has(th[data-col="Days at risk"]) th[data-col="Watch"] { width:10% }
+  .model-list:has(th[data-col="Days at risk"]) th[data-col="Rate"] { width:11% }
+}
+
+/* The approved tablet search stacks the field above two equal actions. */
+@media (max-width:840px) {
+  #f input { flex-basis:100% }
+  #f button { flex:1 1 0; min-width:0 }
+}
+
+/* Keep interactive targets large enough on touch-sized layouts. */
+@media (width < 941px), (pointer:coarse) {
+  button,select,input:not([type="checkbox"]):not([type="radio"]),summary { min-height:44px }
+  .source-table summary { min-height:44px }
+  .fresh button,#reset,.pick td button,.pick td .btn,.watchlist button,.exporter button,
+  .empty button,.copy,.rowButtons .btn,.rowButtons .icon,.rowButtons .watch-pack,
+  .donation .copy,.hist-win,.watch-pack,#sourceNotice { min-height:44px }
+  .pick td .icon,.rowButtons .icon,.rowButtons .watch-pack,.donation .copy { width:44px }
+}
+
+/* Approved search surface: decorative glyphs, sentence-case actions. */
+.search-field { display:flex; align-items:center; flex:1 1 auto; min-width:0; gap:4px; padding-left:12px; color:var(--muted) }
+.search-field input { flex:1 1 auto; min-width:0 }
+.search-glyph,.filter-glyph { width:20px; height:20px; flex:none }
+#f button { text-transform:none; letter-spacing:0; font-family:Inter,system-ui,sans-serif }
+#toggleFilters { gap:8px }
+@media (max-width:840px) {
+  .search-field { flex-basis:100% }
+}
+.pick td[data-col="Get torrent"] a.icon .magnet-word { font:600 .85rem Inter,system-ui,sans-serif }
+@media (min-width:601px) {
+  .pick td[data-col="Get torrent"] a.icon[href^="magnet:"] { width:auto; min-width:44px; padding-inline:10px; gap:6px; color:var(--gold); border-color:var(--gold) }
+}
+@media (max-width:600px) {
+  .pick td[data-col="Get torrent"] a.icon .magnet-word { display:none }
+}
+
+.wordmark { min-height:44px; }
+
+/* Grok pass 2: match the approved reference header, results title and columns. */
+
+/* Results title: "All models" / "Results" with a count badge, as in the reference. */
+.results-count { display:inline-flex; align-items:center; padding:2px 8px; border-radius:999px; background:color-mix(in srgb, var(--gold) 12%, transparent); color:var(--gold); font:600 .8125rem/1.4 Inter,system-ui,sans-serif; font-variant-numeric:tabular-nums }
+.results-count[hidden] { display:none }
+
+/* Desktop and tablet column labels are uppercase in the reference. Stacked
+   layouts use inline labels from data-col, which stay in sentence case. */
+@media (width > 1200px) {
+  #out:not(.grid-layout) .model-list thead th { text-transform:uppercase; letter-spacing:.06em; font-size:.8125rem; color:var(--muted); font-weight:600 }
+}
+
+/* Reported seed counts carry the reference signal mark and gold figures. */
+.seed-signal { display:inline-block; width:14px; height:14px; margin-right:6px; vertical-align:-2px; color:var(--gold) }
+.pick td[data-col="Seeders"] { color:var(--gold) }
+.pick td[data-col="Seeders"] small { color:var(--muted) }
+.pick td[data-col="Seeders"] small.alert { color:var(--alert) }
+.pick td[data-col="Seeders"] small.old { color:var(--alert) }
+.pick td[data-col="Seeders"] small.trend.rising { color:var(--gold) }
+.pick td[data-col="Seeders"] small.trend.falling { color:var(--alert) }
+
+/* Watchlist sits at the right of the header as a bookmark button above phones.
+   The phone layout already has its own bookmark beside Menu. */
+@media (min-width:601px) {
+  .mobile-watchlist { display:inline-flex; align-items:center; justify-content:center; gap:8px; flex:none; min-width:44px; min-height:44px; padding:0 12px; border:1px solid var(--line); border-radius:8px; color:var(--fg); text-decoration:none; font:600 .9rem Inter,system-ui,sans-serif }
+  .mobile-watchlist::after { content:"Watchlist" }
+  .mobile-watchlist:hover { color:var(--gold); border-color:var(--gold); text-decoration:none }
+  #mainNav .nav-watchlist { display:none }
+}
+@media (min-width:1101px) {
+  header.shell { grid-template-columns:auto minmax(0,1fr) auto auto }
+  header .mobile-watchlist { grid-column:3; grid-row:1 }
+  header #themePicker { grid-column:4; grid-row:1 }
+}
+@media (min-width:601px) and (max-width:1100px) {
+  header .brand { flex-wrap:nowrap }
+  header .wordmark { margin-right:auto }
+  header .mobile-watchlist { order:1 }
+  header #themePicker { order:2 }
+}
+@media (forced-colors:active) {
+  .results-count { border:1px solid CanvasText }
+  .seed-signal { color:CanvasText }
+}
+/* With the Watchlist moved to the header button, keep the remaining links together. */
+@media (min-width:601px) { header #coverage { margin-left:0 } }
+/* Between 601 and 680px, including a 1280px window at 200% zoom, the brand is a
+   two-column grid; give the Watchlist button its own column so it stays beside
+   the theme control instead of stretching across a second row. */
+@media (min-width:601px) and (max-width:680px) {
+  header .brand { grid-template-columns:minmax(0,1fr) auto auto }
+  header .brand .mobile-watchlist { grid-column:2; grid-row:1; width:auto; justify-self:end }
+  header .brand #themePicker { grid-column:3; grid-row:1 }
+}
+
+/* Three-option icon theme picker (dark default, light, optional high visibility). */
+.theme-picker {
+  display:inline-flex;
+  align-items:center;
+  gap:2px;
+  padding:2px;
+  border:1px solid var(--line);
+  border-radius:8px;
+  background:var(--card);
+  flex:none;
+}
+.theme-opt {
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  width:44px;
+  min-width:44px;
+  height:44px;
+  min-height:44px;
+  padding:0;
+  margin:0;
+  border:1px solid transparent;
+  border-radius:6px;
+  background:transparent;
+  color:var(--fg);
+  cursor:pointer;
+}
+.theme-opt svg { width:18px; height:18px; display:block; flex:none }
+.theme-opt:hover:not([aria-pressed="true"]) { color:var(--gold); border-color:var(--gold); text-decoration:none }
+.theme-opt[aria-pressed="true"] { background:var(--gold); color:var(--on-gold); border-color:var(--gold) }
+.theme-opt[aria-pressed="true"]:hover { background:var(--gold); color:var(--on-gold); border-color:var(--gold); text-decoration:none }
+.theme-opt:focus-visible { outline:3px solid var(--gold); outline-offset:2px }
+
+/* Optional high-visibility theme structural clarity (never overrides dark/light or forced-colors). */
+html[data-theme="high-visibility"] { --dither:none }
+html[data-theme="high-visibility"] button,
+html[data-theme="high-visibility"] input,
+html[data-theme="high-visibility"] select,
+html[data-theme="high-visibility"] .btn,
+html[data-theme="high-visibility"] #f,
+html[data-theme="high-visibility"] .mobile-watchlist,
+html[data-theme="high-visibility"] .theme-picker { border-color:var(--fg) }
+html[data-theme="high-visibility"] .fresh button,
+html[data-theme="high-visibility"] #reset { border:1px solid var(--gold); padding:0 .65rem }
+html[data-theme="high-visibility"] main a:not(.btn):not(.wordmark):not(.mobile-watchlist) {
+  text-decoration:underline; text-underline-offset:.22em; text-decoration-thickness:1.5px
+}
+html[data-theme="high-visibility"] nav [aria-current] { border-bottom-width:4px }
+html[data-theme="high-visibility"] .theme-opt[aria-pressed="true"],
+html[data-theme="high-visibility"] .layout-group button[aria-pressed="true"],
+html[data-theme="high-visibility"] .hist-win[aria-pressed="true"],
+html[data-theme="high-visibility"] .watch[aria-pressed="true"],
+html[data-theme="high-visibility"] .watchToggle[aria-pressed="true"] {
+  background:var(--gold); color:var(--on-gold); border-color:var(--gold)
+}
+
+@media (forced-colors:active) {
+  html[data-theme] .theme-picker { border:1px solid CanvasText; background:Canvas }
+  html[data-theme] .theme-opt { border:1px solid ButtonText; background:ButtonFace; color:ButtonText }
+  html[data-theme] .theme-opt[aria-pressed="true"] { background:Highlight; color:HighlightText; border-color:Highlight }
+  html[data-theme] .theme-opt:focus-visible { outline:3px solid Highlight; outline-offset:2px }
+  html[data-theme] .layout-group button[aria-pressed="true"], html[data-theme] .hist-win[aria-pressed="true"] { forced-color-adjust:none; background:Highlight; color:HighlightText; border:2px solid Highlight }
+  .fresh button, .watch { border:1px solid ButtonText; padding-inline:.5rem }
+  html[data-theme] nav a[aria-current] { forced-color-adjust:none; background:Highlight!important; color:HighlightText; text-decoration:underline; text-decoration-thickness:4px; text-underline-offset:.4em }
+}
+
+/* Keep interactive controls at least 44px square on desktop as well as touch. */
+.icon,.watch-pack { width:44px; min-height:44px }
+.copy,.fresh button,#reset,summary,.source-table summary,.hist-win,#sourceNotice,
+.empty button,.watchToggle,.watchlist button,.exporter button,.disclose,
+.rowButtons .copy,.rowButtons .btn,.pick td button,.pick td .btn { min-height:44px }
+.watch { min-width:44px; min-height:44px }
+.rowButtons .icon,.rowButtons .watch-pack { width:44px; min-height:44px }

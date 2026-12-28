@@ -2,6 +2,29 @@
 
 Keep only the ten most recent entries. Move older entries to Backups/CHANGELOG-archive.md.
 
+## 27 December 2026 · Catalogue redesign (v0.11.0)
+
+The catalogue redesign adds the golden
+swarm, responsive catalogue cards and navigation, list and grid views, and
+locally bundled publisher marks. Tablet search and touch targets were refined,
+and a filter selection is retained when available facets change. The theme
+picker offers dark, light and optional high visibility; dark remains the default.
+The swarm remains visible in each theme and in forced colours. Keyboard access
+to filters, forced-colour controls and labels on source links and API examples
+were refined. Accounts without an appropriate publisher mark keep the neutral mark.
+
+Feeds also publish without Vercel now: when the runtime cache is absent the
+handler builds the feeds from the catalogue snapshot already loaded, keeping
+entry IDs across requests and restarts, and still refusing anything two hours
+old. A host without the Vercel cache therefore serves its own feeds instead of
+answering 503.
+
+`swarmfinder.xyz` redirects to `swarm.qcai.uk` while a separate copy is built.
+A redirecting address is no longer counted as a mirror: `mirrors.json` and
+`origin.json` mark it with `redirectTo`, the CLI lists it under "Redirecting to
+the origin (not a copy)", and it is never used as a failover target. The Web3
+address is unchanged and remains a pinned static copy on IPFS.
+
 ## 26 December 2026 · Resilience, mirrors, richer discovery and accessibility (v0.10.0)
 
 The catalogue reuses complete responses for five minutes and limits uncached
@@ -343,43 +366,4 @@ Measured after the fix: `openFaceSnapshot()` returns 2,812 entries and 2,082
 model rows in 3.0 seconds. 212 tests pass (three new: the snapshot budget is
 named on every snapshot read, a failure records why and a recovery clears it, and
 the problem line carries the reason).
-
-## 23 December 2026 · Sustainability round: contributing, privacy, llms.txt, status, visit numbers (also v0.9.1)
-
-The second Grok conversation of the day (sustainability; kept verbatim in
-`feedback-grok-20261223-sustainability.md`) ended with Chloe wanting six
-things: a contribution path, an honest privacy policy, visit numbers she can
-keep an eye on without collecting anything, an llms.txt so agents (hers and
-everyone else's) can orient themselves, light social proof without accounts or
-comments, and a visible online/cached indicator. All six are in.
-
-`CONTRIBUTING.md` sets the standards: ways to help without an account, an
-explicit welcome for agent-assisted PRs, PR and issue standards, forks and
-mirrors invited, and a private-security-advisory route for vulnerabilities.
-The README and the site footer link it and the help-wanted issue list.
-`/privacy` states the stance in plain words: no accounts, no tracking cookies,
-no selling, handover only under compulsion, and exactly what is kept, including
-the new visit counting. `/llms.txt` orients agents in one copyable file, and
-the docs page gained a Copy agent instructions button beside it.
-
-Visit numbers are counted server-side, cookieless (`lib/visits.mjs`): one
-throttled ping per page view, daily aggregates only. A visitor is a one-way
-hash of the network address and browser family, rotated monthly, so repeat
-visits are visible within a month and unlinkable across months; known AI
-agents (GPTBot, ClaudeBot and friends) and other bots get their own columns
-and are never counted as people. `GET /api/visits?days=N` publishes the
-aggregates, `node tools/cli.mjs visits` reads them, and the privacy policy
-describes the mechanism without euphemism. `GET /api/status` answers
-live/stale/cached in JSON for monitors and the new `cli status` command, and
-the freshness line now says "Serving cached data" when that is the truth.
-
-Social proof stays data-only: the home page carries a live at-risk count
-(1,867 models rendered against the stored snapshot), the Sources page lists
-the newest changelog entries from a build-generated `recent.json`, and nothing
-asks anyone to comment or register. Verified: 204 tests pass (thirteen new,
-covering the visit counters, the month rotation, the LLM share, the status
-rendering and the static surface), and home, Sources, docs and privacy pages
-plus all five new endpoints were exercised against `tools/local.mjs` in
-headless Chrome with no console errors. Chloe reviewed the privacy policy's
-wording before release.
 

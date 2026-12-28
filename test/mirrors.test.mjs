@@ -21,6 +21,14 @@ test('public/mirrors.json loads and classifies verified, stale and unverified en
   assert.ok(urls.includes('https://swarmfinder.xyz'));
   assert.ok(urls.includes('swarmfinder.web3'));
 
+  // The interim .xyz address is a redirect, not a copy: it must never be
+  // counted among the mirrors that would survive the origin going down.
+  const live = summariseMirrors(entries, NOW);
+  assert.ok(!live.verified.some(e => e.url === 'https://swarmfinder.xyz'));
+  const redirect = live.redirects.find(e => e.url === 'https://swarmfinder.xyz');
+  assert.ok(redirect);
+  assert.equal(redirect.redirectTo, 'https://swarm.qcai.uk');
+
   const mixed = [
     ...entries,
     {
@@ -39,26 +47,40 @@ test('public/mirrors.json loads and classifies verified, stale and unverified en
     },
   ];
   const summary = summariseMirrors(mixed, NOW);
-  assert.equal(summary.verified.length, entries.length);
+  assert.equal(summary.verified.length, entries.length - 1);
+  assert.equal(summary.redirects.length, 1);
+  assert.equal(summary.redirects[0].url, 'https://swarmfinder.xyz');
   assert.equal(summary.stale.length, 1);
   assert.equal(summary.stale[0].url, 'https://old-mirror.example');
   assert.equal(summary.unverified.length, 1);
   assert.equal(summary.unverified[0].url, 'https://unchecked.example');
 
   assert.equal(classifyMirrorFreshness({ operator: '', url: 'https://x.example', role: 'original' }, NOW), 'unverified');
-  assert.equal(isConfiguredMirrorUrl('https://swarmfinder.xyz', entries, NOW), true);
+  // A redirecting address is never an acceptable failover target: it sends the
+  // reader back to the origin that is supposed to be down.
+  assert.equal(isConfiguredMirrorUrl('https://swarmfinder.xyz', entries, NOW), false);
+  assert.equal(isConfiguredMirrorUrl('https://swarm.qcai.uk', entries, NOW), true);
   assert.equal(isConfiguredMirrorUrl('https://evil.example', entries, NOW), false);
 });
 
 test('probeConfiguredMirrors enforces one bounded timeout and falls back across configured mirrors', async () => {
-  const entries = loadMirrors();
+  // A probe target must be a host serving its own copy, so the fixture is two
+  // independent hosts rather than the shipped file (whose .xyz entry now
+  // redirects to the origin and is excluded from probing by design).
+  const entries = [
+    ...loadMirrors(),
+    {
+      operator: 'Fixture mirror', url: 'https://copy.example', role: 'independent-mirror',
+      verifiedAt: '2026-12-26T00:00:00Z', expiresAt: '2027-06-26T00:00:00Z',
+    },
+  ];
   const seenUrls = [];
   const fakeFetch = async (url, { signal }) => {
     seenUrls.push(url);
     if (url.startsWith('https://swarm.qcai.uk')) {
       return new Response('', { status: 503 });
     }
-    if (url.startsWith('https://swarmfinder.xyz')) {
+    if (url.startsWith('https://copy.example')) {
       assert.ok(signal);
       return new Response('{"live":true}', { status: 200 });
     }
@@ -71,9 +93,11 @@ test('probeConfiguredMirrors enforces one bounded timeout and falls back across 
     timeoutMs: 1000,
     now: NOW,
   });
-  assert.equal(res.selected, 'https://swarmfinder.xyz');
+  assert.equal(res.selected, 'https://copy.example');
   // Web3 non-HTTP alias must not be fetched via HTTP
   assert.ok(!seenUrls.some(u => u.includes('swarmfinder.web3')));
+  // The redirecting .xyz address is never probed: a redirect is not a copy.
+  assert.ok(!seenUrls.some(u => u.startsWith('https://swarmfinder.xyz')));
   assert.equal(res.results.length, 2);
 
   // Bounded timeout when all mirrors stall
@@ -115,7 +139,10 @@ test('CLI formatters and status/dump endpoints expose verified mirror alternativ
     mirrors: summary,
     offline: { dump: 'https://data.qcai.uk/latest-magnet.txt' },
   });
-  assert.match(statusText, /Verified mirrors:.*https:\/\/swarmfinder\.xyz/);
+  assert.match(statusText, /Verified mirrors:.*https:\/\/swarm\.qcai\.uk/);
+  // A redirecting address must never be presented in the status line as a
+  // verified mirror alternative.
+  assert.doesNotMatch(statusText, /Verified mirrors:.*swarmfinder\.xyz/);
 
   const mirrorsText = fmtMirrors({
     mirrors: [
@@ -123,7 +150,9 @@ test('CLI formatters and status/dump endpoints expose verified mirror alternativ
       { operator: 'Stale', url: 'https://stale.example', role: 'independent-mirror', verifiedAt: '2025-01-01T00:00:00Z', expiresAt: '2026-01-01T00:00:00Z' },
     ],
   }, NOW);
-  assert.match(mirrorsText, /Verified \(3\)/);
+  assert.match(mirrorsText, /Verified \(2\)/);
+  assert.match(mirrorsText, /Redirecting to the origin \(1, not a copy\):/);
+  assert.match(mirrorsText, /https:\/\/swarmfinder\.xyz -> https:\/\/swarm\.qcai\.uk/);
   assert.match(mirrorsText, /Stale \(1, shown separately\)/);
 
   // Verify dump fallback carries mirror directory pointer when upstream fails
@@ -156,5 +185,9 @@ test('CLI formatters and status/dump endpoints expose verified mirror alternativ
   await statusHandler({ method: 'GET' }, statusRes);
   const body = JSON.parse(statusRes.body);
   assert.ok(body.mirrors && Array.isArray(body.mirrors.verified));
-  assert.ok(body.mirrors.verified.some(m => m.url === 'https://swarmfinder.xyz'));
+  // The status endpoint must report the redirect as a redirect, and must not
+  // advertise .xyz as an independent copy.
+  assert.ok(Array.isArray(body.mirrors.redirects));
+  assert.ok(body.mirrors.redirects.some(m => m.url === 'https://swarmfinder.xyz'));
+  assert.ok(!body.mirrors.verified.some(m => m.url === 'https://swarmfinder.xyz'));
 });

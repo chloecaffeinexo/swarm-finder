@@ -14,8 +14,8 @@
 #site-notice strong { color:var(--gold) }
 #site-notice button {
   flex:none;
-  width:42px;
-  min-height:42px;
+  width:44px;
+  min-height:44px;
   padding:0;
   background:transparent;
   border:0;
