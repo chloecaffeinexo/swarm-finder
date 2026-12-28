@@ -49,10 +49,9 @@ jobs:
         with:
           fetch-depth: 0
       # The data branch holds the published estimates, not the code that makes
-      # them. Checking it out wholesale would run whatever copy of tools/dht
-      # that branch froze at, so changes to the estimator would silently never
-      # take effect; the code is restored from the commit this run was
-      # dispatched for, immediately after the switch.
+      # them. The data branch can contain old estimator and library code.
+      # Restore both from the triggering commit after switching branches so
+      # imports resolve against the same version of the application.
       - name: Check out the data branch
         run: |
           if git ls-remote --exit-code --heads origin dht >/dev/null 2>&1; then
@@ -60,7 +59,7 @@ jobs:
           else
             git checkout -b dht
           fi
-          git checkout "${{ github.sha }}" -- tools/dht
+          git checkout "${{ github.sha }}" -- tools/dht lib
       # A manual dispatch may narrow the walk; the schedule always takes the
       # full catalogue, because a scheduled partial run and a scheduled full run
       # cannot be told apart once the scheduler has fired.
