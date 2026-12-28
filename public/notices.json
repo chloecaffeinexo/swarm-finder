@@ -1,6 +1,5 @@
 {
-  "active": "dump-fixed",
-  "expiresAt": "2026-12-28T09:25:00Z",
+  "active": null,
   "messages": {
     "dump": [
       "Daily data dumps are unavailable.",

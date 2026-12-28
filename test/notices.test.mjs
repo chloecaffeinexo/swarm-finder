@@ -16,16 +16,12 @@ test('site notice is off or selects a known plain-text message', () => {
   }
 });
 
-test('the dump-fixed notice is selected, uses a new key, and expires 48 hours after it was set', () => {
-  assert.equal(notices.active, 'dump-fixed');
-  assert.notEqual(notices.active, 'dump');
+test('the resolved dump notice is off and remains available for later use', () => {
+  assert.equal(notices.active, null);
   assert.deepEqual(notices.messages['dump-fixed'], [
     'Daily data dumps have now been fixed.',
     'They are working as normal.'
   ]);
-  assert.match(notices.expiresAt, /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/);
-  const expires = Date.parse(notices.expiresAt);
-  assert.ok(Number.isFinite(expires));
   const script = noticeScript();
   assert.ok(script.includes(JSON.stringify(notices)));
   assert.doesNotMatch(script, /fetch\(/);
