@@ -35,6 +35,7 @@ import path from 'node:path';
 import DHT from 'bittorrent-dht';
 import { planWalk } from './plan.mjs';
 import { USER_AGENT } from '../../lib/sources.mjs';
+import { fetchCatalogue } from './fetch-catalog.mjs';
 
 const args = process.argv.slice(2);
 const arg = (name, fallback) => {
@@ -64,9 +65,7 @@ const nowIso = () => new Date().toISOString();
 async function loadCatalog(source) {
   let text;
   if (source.startsWith('http://') || source.startsWith('https://')) {
-    const res = await fetch(source, { headers: { 'user-agent': USER_AGENT }, signal: AbortSignal.timeout(30000) });
-    if (!res.ok) throw Error(`catalogue fetch failed: ${res.status}`);
-    text = await res.text();
+    text = await fetchCatalogue(source, { userAgent: USER_AGENT });
   } else {
     text = await readFile(source, 'utf8');
   }
