@@ -235,11 +235,17 @@ The IQ2_S post and the current repository magnet have different hashes and are s
 
 ## Refresh and deployment
 
-The Vercel catalogue function uses a shared budget of 4 requests per rolling minute
-and 12 per rolling hour. Successful, complete catalogue responses can be reused by
-Vercel's CDN for five minutes. Requests over the budget receive HTTP 429 with
-`Retry-After` and offline links. The browser waits before sending another catalogue
-request. Cache eviction and concurrent function instances can weaken the shared budget.
+The catalogue permits up to four uncached, expensive requests a minute and twelve
+an hour across visitors. Complete responses can be reused by Vercel's CDN for
+15 minutes, so cached counts and votes can lag. When this budget is exhausted,
+the browser fetches a compressed saved snapshot and performs browsing, search,
+filtering and pagination locally. It shows the snapshot time; rating totals and viewing
+ranks unavailable in the snapshot are labelled rather than invented. A packaged
+snapshot is the last fallback if the snapshot endpoint is unavailable. Search and
+model requests use saved catalogue data by default; API clients can request a live
+source lookup with `live=1` when capacity permits. Export-all and some live details
+still require the API. Cache eviction and concurrent instances
+can weaken the shared budget.
 
 The private Vercel Schedule emitted by `tools/build.mjs` targets hourly. Hobby includes a
 [15-minute timing window](https://vercel.com/docs/schedules/limits). A 31-day month targets

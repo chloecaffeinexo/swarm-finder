@@ -45,14 +45,32 @@ test('publisher marks use exact case-insensitive accounts and keep repacks neutr
   assert.equal(ctx.publisherMark('repacker/Qwen3'),fallback);
   assert.equal(ctx.publisherMark('Qwen-extra/model'),fallback);
   assert.equal(ctx.publisherMark('constructor/model'),fallback);
+  for (const owner of ['cognitivecomputations','codellama','vmo247'])
+    assert.equal(ctx.publisherMark(owner+'/model'),fallback);
+  assert.notEqual(ctx.publisherMark('Helsinki-NLP/model'),fallback);
+  assert.equal(ctx.publisherMark('Helsinki-NLP/model'),ctx.publisherMark('helsinki-nlp/other'));
+  assert.notEqual(ctx.publisherMark('thinkingmachines/model'),fallback);
+
   assert.match(qwen,/aria-hidden="true"/);
 });
 
-test('catalogue requests in the tab respect Retry-After across views',async()=>{
+test('saved results retain rating controls without inventing zero counts',()=>{
+  const start=js.indexOf('function voteCell('),end=js.indexOf('function noteRate(',start);
+  const context=vm.createContext({myVotes:{},esc:String,count:value=>value == null ? '–' : String(value)});
+  vm.runInContext(js.slice(start,end),context);
+  const html=context.voteCell('org/model',{unavailable:true});
+  assert.equal((html.match(/data-rate=/g)||[]).length,2);
+  assert.match(html,/count unavailable/);
+  assert.match(html,/▲ –/);
+  assert.doesNotMatch(html,/▲ 0/);
+});
+
+test('catalogue requests serve cached results during Retry-After without another API call',async()=>{
   let now=0;
   let calls=0;
   const context=vm.createContext({
-    Date:{now:()=>now},
+    Date:{now:()=>now}, Response, URLSearchParams, AbortSignal,
+    caches:{match:async url=>Response.json({lastFetch:1,items:[{repo:url}]})},
     fetch:async()=>{
       calls++;
       return calls===1 ? new Response(null,{status:429,headers:{'Retry-After':'45'}})
@@ -61,9 +79,10 @@ test('catalogue requests in the tab respect Retry-After across views',async()=>{
   });
   const helper=js.slice(js.indexOf('let catalogueRetryAt'),js.indexOf('// The intro paragraph'));
   vm.runInContext(helper,context);
-  await assert.rejects(context.fetchCatalogue('view=sources'),{retryAfter:45});
+  assert.equal((await (await context.fetchCatalogue('view=sources')).json()).degraded,true);
   now=44000;
-  await assert.rejects(context.fetchCatalogue('model=org%2Fmodel'),{retryAfter:1});
+  const cached=await (await context.fetchCatalogue('model=org%2Fmodel')).json();
+  assert.equal(cached.items[0].repo,'/api/catalog?model=org%2Fmodel');
   assert.equal(calls,1);
   now=45000;
   assert.equal((await context.fetchCatalogue('model=org%2Fmodel')).status,200);

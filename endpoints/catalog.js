@@ -1,6 +1,8 @@
 import { getCache } from '@vercel/functions';
+import { gzipSync } from 'node:zlib';
 import { snapshot,lastFetch } from '../lib/store.mjs';
 import { listing, sourceSummaries } from '../lib/catalog.mjs';
+import { catalogueView } from '../lib/catalogue-view.mjs';
 import { identity, keepLastCounts } from '../lib/reported.mjs';
 import { FAMILY_GROUPS, legacyFamily, rankFamily } from '../lib/family.mjs';
 import { matches, huggingFaceCandidates, pirateFaceSearch, pfConfirm, KNOWN_GAPS } from '../lib/sources.mjs';
@@ -49,9 +51,22 @@ const OFFLINE = {
   source: 'https://github.com/chloecaffeinexo/swarm-finder',
 };
 
+const snapshotBodies = new WeakMap();
+function snapshotBody(feeds) {
+  let body=snapshotBodies.get(feeds);
+  if (!body) {
+    // These enrichment ledgers are not read by the browser fallback and can
+    // double transfer size. Source rows, worth-saving picks and pings remain.
+    const browserFeeds=Object.fromEntries(Object.entries(feeds).filter(([site])=>!['hfmeta','family'].includes(site)));
+    body=gzipSync(JSON.stringify(browserFeeds),{level:3});
+    snapshotBodies.set(feeds,body);
+  }
+  return body;
+}
+
 function sendCatalogue(req,res,value,cacheable) {
   if (cacheable) {
-    res.setHeader('Vercel-CDN-Cache-Control', 'public, s-maxage=300, stale-while-revalidate=60');
+    res.setHeader('Vercel-CDN-Cache-Control', 'public, s-maxage=900, stale-while-revalidate=3600, stale-if-error=10800');
   }
   return sendCached(req,res,{
     body: JSON.stringify(value),
@@ -85,7 +100,10 @@ export default async function handler(req,res) {
     res.setHeader('Allow','GET, HEAD');
     return fail(405,'Only GET and HEAD are supported.');
   }
-  const opts=Object.fromEntries(new URL(req.url,'http://localhost').searchParams);
+  const queryParams=new URL(req.url,'http://localhost').searchParams;
+  const opts=Object.fromEntries(queryParams);
+  if (opts.view==='snapshot' && (queryParams.size!==1 || queryParams.getAll('view').length!==1))
+    return fail(400,'The snapshot view takes no additional parameters.');
   const q=opts.q=opts.q?.trim() || '';
   if (q.length>200 || opts.model?.length>200 || opts.owner?.length>200 || opts.hash?.length>200 || opts.format?.length>100) return fail(400,'Use 200 characters or fewer.');
   const cache=process.env.VERCEL ? getCache() : null;
@@ -97,16 +115,24 @@ export default async function handler(req,res) {
     return fail(429,'Rate limit reached. Try again in '+gate.retryAfter+' seconds.',{retryAfter:gate.retryAfter,offline:OFFLINE});
   }
   res.setHeader('X-RateLimit-Remaining',String(gate.remaining));
-  if (cache) {
-    const budget = await allowCatalogue(cache);
+  // The inexpensive snapshot response is exempt from the expensive listing
+  // budget. The per-address read limit still applies to both paths.
+  if (cache && opts.view !== 'snapshot') {
+    const budget=await allowCatalogue(cache);
     if (!budget.ok) {
-      res.setHeader('Retry-After', String(budget.retryAfter));
-      return fail(429, 'Catalogue busy. Try again in '+budget.retryAfter+' seconds.',
-        {retryAfter:budget.retryAfter, offline:OFFLINE});
+      res.setHeader('Retry-After',String(budget.retryAfter));
+      return fail(429,'Catalogue capacity reached.',{retryAfter:budget.retryAfter,offline:OFFLINE});
     }
   }
   try {
     const {feeds,mirror,degraded}=await snapshot();
+    if (opts.view === 'snapshot') {
+      const body=snapshotBody(feeds);
+      if (body.length>4000000) return fail(503,'The current snapshot is too large for this endpoint.',{offline:OFFLINE});
+      if (!degraded) res.setHeader('Vercel-CDN-Cache-Control','public, s-maxage=900, stale-while-revalidate=3600, stale-if-error=10800');
+      return sendCached(req,res,{body,contentType:'application/gzip',
+        cacheControl:degraded?'no-store':'public, max-age=0',allowConditional:!degraded});
+    }
     const now = Date.now();
     const sources = sourceSummaries(feeds, now);
     const pings = feeds.pings?.rows || [];
@@ -149,9 +175,11 @@ export default async function handler(req,res) {
     // Only model pages need the per-source rows. Browse keeps the totals and
     // the legacy pack/site fields without repeating provenance in each pack.
     const detail = !!opts.model || opts.details === '1';
-    const snapshotModel = opts.model ? listing(rows,{model:opts.model},now).items[0] : null;
+    const exporting=opts.export==='1';
+    const live=opts.live==='1' && !exporting && req.method==='GET';
+    const snapshotModel = live && opts.model ? listing(rows,{model:opts.model},now).items[0] : null;
     const search = q || (opts.model && !snapshotModel ? opts.model : '');
-    if (search && opts.view!=='popular' && opts.view!=='at-risk' && !/^[a-f0-9]{40,64}$/i.test(search)) {
+    if (live && search && opts.view!=='popular' && opts.view!=='at-risk' && !/^[a-f0-9]{40,64}$/i.test(search)) {
       let timer;
       try {
         rows=await Promise.race([resolve(rows,search),new Promise((_,reject)=>{
@@ -159,8 +187,7 @@ export default async function handler(req,res) {
         })]);
       } catch { partial=true; } finally {clearTimeout(timer);}
     }
-    const exporting=opts.export==='1';
-    const result=listing(rows,{...opts,repositories:null,views,all:exporting},now);
+    const result=catalogueView(rows,{...opts,repositories:null,views,all:exporting},now,fetchedAt);
     if (opts.model && !result.items.length && !q) {
       Object.assign(result, listing(rows,{q:opts.model,views},now));
     }

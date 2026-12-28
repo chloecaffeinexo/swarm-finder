@@ -27,9 +27,10 @@ test('a last-known report is shown but kept out of the total',()=>{
 test('Browse uses reported totals and shows unavailable downloads as unknown',()=>{
   const html=renderer().row({repo:'org/model',seeders:5,reportedSeeds:19,packCount:2},true);
   assert.match(html,/data-reported="19" href="\/model\/org%2Fmodel"/);
-  // The name carries a <wbr> after the owner slash so a long repo id breaks
-  // there before it breaks mid-word (23 December 2026 mobile feedback).
-  assert.match(html,/>org\/(<wbr>)?model</);
+  // Owner and model may use separate spans for responsive wrapping.
+  const label=html.match(/<span class="repo-label">([\s\S]*?)<\/a>/)?.[1];
+  assert.ok(label, 'model link has a visible repository label');
+  assert.equal(label.replace(/<[^>]*>/g, ''), 'org/model');
   // A decorative, aria-hidden signal mark may precede a positive reported count.
   assert.match(html,/data-col="Seeders">(?:<svg class="seed-signal"[^>]*aria-hidden="true"[^>]*>.*?<\/svg>)?19/)
   assert.match(html,/class="seed-signal"/);

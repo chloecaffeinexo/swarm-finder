@@ -58,6 +58,12 @@
   :focus-visible { outline:3px solid var(--gold); outline-offset:3px; }
   .skip { position:absolute; top:-10em; padding:1em; background:var(--paper); z-index:2; }
   .skip:focus { top:.4rem; }
+  /* Match the API and catalogue pages while keeping long policy text readable. */
+  main { width:min(1280px,94%); padding:2rem 0 4rem; }
+  main h1 { font-size:clamp(2rem,3vw,2.4rem); letter-spacing:-.025em; }
+  main h2 { border:0; border-bottom:1px solid var(--line); padding:0 0 .6rem; margin:2.4rem 0 .8rem; letter-spacing:-.015em; }
+  main p, main li { max-width:90ch; }
+  @media (max-width:600px) { main { padding-top:1.25rem; } }
   @media (prefers-reduced-motion: reduce) { * { transition: none !important; scroll-behavior: auto !important; } }
 </style>
 <link rel="stylesheet" href="/static-nav.css">

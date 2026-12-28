@@ -25,16 +25,54 @@ async function fetchWithRetry(url, options = {}, maxRetries = 2) {
     await new Promise(resolve => setTimeout(resolve, Math.min(2000, 250 * (2 ** attempt))));
   }
 }
-async function fetchCatalogue(queryString, options) {
+const catalogueCache = 'sf-catalogue-v1';
+async function rememberCatalogue(url, response) {
+  if (!globalThis.caches) return;
+  const cache = await caches.open(catalogueCache);
+  await cache.put(url, response);
+  const keys = await cache.keys();
+  for (const key of keys.slice(0, -12)) await cache.delete(key);
+}
+
+async function fetchCatalogue(queryString, options = {}) {
+  const url = '/api/catalog?' + queryString;
+  const params = new URLSearchParams(queryString);
+  const canFallback = !params.has('export') && !params.has('related');
   if (Date.now() >= catalogueRetryAt) {
-    const response = await fetchWithRetry('/api/catalog?' + queryString, options, 2);
-    if (response.status !== 429) return response;
-    const seconds = Number(response.headers.get('Retry-After'));
-    const wait = Number.isFinite(seconds) && seconds > 0 ? seconds : 60;
-    catalogueRetryAt = Math.max(catalogueRetryAt, Date.now() + wait * 1000);
+    try {
+      const timeout = AbortSignal.timeout(canFallback ? 5000 : 20000);
+      const signal = options.signal ? AbortSignal.any([options.signal, timeout]) : timeout;
+      const response = await fetch(url, {...options, signal});
+      if (response.ok) {
+        if (canFallback) rememberCatalogue(url, response.clone()).catch(()=>{});
+        return response;
+      }
+      if (response.status === 429) {
+        const wait = Number(response.headers.get('Retry-After'));
+        catalogueRetryAt = Date.now() + (wait > 0 ? wait : 60) * 1000;
+      } else if (response.status < 500 && response.status !== 408) return response;
+    } catch (error) {
+      if (options.signal?.aborted) throw error;
+    }
   }
-  const retryAfter = Math.max(1, Math.ceil((catalogueRetryAt - Date.now()) / 1000));
-  throw Object.assign(Error('Catalogue busy. Try again in ' + retryAfter + ' seconds.'), { retryAfter });
+  if (canFallback) {
+    let saved;
+    try {
+      const previous=await globalThis.caches?.match(url,{cacheName:catalogueCache});
+      if (previous) saved=await previous.json();
+    } catch { /* Browser storage can be unavailable. */ }
+    try {
+      const {savedCatalogue}=await import('/catalogue-backup.mjs');
+      const snapshot=await savedCatalogue(params);
+      if (saved?.lastFetch && saved.lastFetch >= snapshot.lastFetch)
+        return Response.json({...saved,degraded:true});
+      return Response.json(snapshot);
+    } catch {
+      if (saved?.lastFetch) return Response.json({...saved,degraded:true});
+    }
+  }
+  const retryAfter = Math.max(0, Math.ceil((catalogueRetryAt-Date.now())/1000));
+  throw Object.assign(Error('Catalogue temporarily unavailable.'), {retryAfter});
 }
 // The intro paragraph each view is served with. Render keeps it unless the
 // view has something live to say, so the page never shrinks under a visitor
@@ -230,10 +268,15 @@ function saveVotes() {
 }
 function voteCell(repo,votes) {
   const mine = myVotes[repo];
-  const button = (dir,glyph) => '<button class="vote '+(mine===dir?'mine':'')+'" data-rate="'+dir+
-    '" data-repo="'+esc(repo)+'" data-up="'+(votes?.up||0)+'" data-down="'+(votes?.down||0)+
-    '" aria-label="'+glyph+' '+count(dir==='up'?votes?.up||0:votes?.down||0)+' Rate '+esc(repo)+' '+(dir==='up'?'good':'bad')+
-    '"'+(mine?' disabled':'')+'>'+glyph+' '+(dir==='up'?count(votes?.up||0):count(votes?.down||0))+'</button>';
+  const unknown = !!votes?.unavailable;
+  const up=unknown ? null : votes?.up || 0, down=unknown ? null : votes?.down || 0;
+  const button = (dir,glyph) => {
+    const value=dir==='up'?up:down;
+    return '<button class="vote '+(mine===dir?'mine':'')+'" data-rate="'+dir+
+      '" data-repo="'+esc(repo)+'" data-up="'+(up ?? '')+'" data-down="'+(down ?? '')+
+      '" aria-label="'+glyph+' '+(value===null?'count unavailable':count(value))+' Rate '+esc(repo)+' '+(dir==='up'?'good':'bad')+
+      '"'+(mine?' disabled':'')+'>'+glyph+' '+count(value)+'</button>';
+  };
   return '<span class="votes">'+button('up','▲')+button('down','▼')+'</span>';
 }
 function paintVotes(repo,votes) {
@@ -242,8 +285,10 @@ function paintVotes(repo,votes) {
     if (votes) { b.dataset.up=votes.up||0; b.dataset.down=votes.down||0; }
     b.disabled=Boolean(myVotes[repo]);
     b.classList.toggle('mine',myVotes[repo]===dir);
-    b.textContent=(dir==='up'?'▲ ':'▼ ')+count(dir==='up'?+b.dataset.up:+b.dataset.down);
-    b.setAttribute('aria-label',b.textContent+' Rate '+repo+' '+(dir==='up'?'good':'bad'));
+    const raw=dir==='up'?b.dataset.up:b.dataset.down;
+    const value=raw==='' ? null : Number(raw);
+    b.textContent=(dir==='up'?'▲ ':'▼ ')+count(value);
+    b.setAttribute('aria-label',(dir==='up'?'▲ ':'▼ ')+(value===null?'count unavailable':count(value))+' Rate '+repo+' '+(dir==='up'?'good':'bad'));
   }
 }
 function noteRate(message) {
@@ -647,9 +692,9 @@ function details(item, next, open) {
       ' reported seeds'+(item.liveReportAt ? ' · Updated '+age(item.liveReportAt) : '')+'.</p>' : '')+
     (sourceTotals.length ? '<details class="by-source" data-disclosure="by-source"'+(open.has('by-source')?' open':'')+
       '><summary>By source</summary>'+countTable(sourceTotals,item,true)+'</details>' : '')+
-    '<div class="torrent-grid torrent-head"><span>Variant '+help('variant')+'</span><span>Size '+help('size')+'</span>'+
+    '<div class="torrent-panel"><div class="torrent-grid torrent-head"><span>Variant '+help('variant')+'</span><span>Size '+help('size')+'</span>'+
       '<span>Reported seeds '+help('seeds')+'</span><span>Leechers '+help('leechers')+'</span></div>'+
-    choices.slice(0,eligible.length).map(packRow).join('')+
+    choices.slice(0,eligible.length).map(packRow).join('')+'</div>'+
     (separate.length ? '<details class="other-listings" data-disclosure="other"'+(open.has('other')?' open':'')+
       '><summary>Other listings · '+count(separate.length)+'</summary><p class="count-note">Excluded from the reported total.</p>'+
       choices.slice(eligible.length).map(packRow).join('')+'</details>' : '')+
@@ -744,6 +789,807 @@ const lobePublisherMarks = {
   "xai-org": "<path d=\"M6.469 8.776L16.512 23h-4.464L2.005 8.776H6.47zm-.004 7.9l2.233 3.164L6.467 23H2l4.465-6.324zM22 2.582V23h-3.659V7.764L22 2.582zM22 1l-9.952 14.095-2.233-3.163L17.533 1H22z\"></path>",
   "lgai-exaone": "<path d=\"M12 0a12 12 0 110 24 12 12 0 010-24zm7.167 19.18a10.082 10.082 0 002.971-7.169v-.548l-.499.002h-6.68v1.12h6.038l-.002.034a9.038 9.038 0 01-8.993 8.41 8.957 8.957 0 01-6.375-2.642 8.963 8.963 0 01-2.64-6.376c0-2.406.939-4.67 2.64-6.373A8.961 8.961 0 0112 2.998l.572.007V1.882l-.57-.006A10.15 10.15 0 001.864 12.01c0 2.708 1.055 5.253 2.97 7.17A10.078 10.078 0 0012 22.15a10.08 10.08 0 007.171-2.97m-6.6-2.942V6.657h-1.14v10.705h3.529v-1.123H12.57zM9.704 8.183a1.533 1.533 0 10-3.067-.01 1.533 1.533 0 003.067.01z\"></path>",
 };
+// Original gold drawings for accounts whose usable official symbol was not
+// available at this size. These are not copies of company logos, and they
+// are not a claim of trademark clearance. The account name stays visible.
+const originalPublisherMarks = {
+  "alpha-vllm": "M12 3.2 20.5 20h-3.3l-1.6-3.6H8.4L6.8 20H3.5zm0 5.2-2.4 5.4h4.8z",
+  "alphaedge-ai": "M3.5 19.5h4.2v-4.2h4.2V11h4.2V6.8H20v-3H13.2v4.2H9v4.3H4.8v4.2H3.5z",
+  "ampixa": "M3 11h2.2v2H3zm3.2-4h2.2v10H6.2zm3.2-3h2.2v16H9.4zm3.2 2h2.2v12h-2.2zm3.2 3h2.2v6h-2.2zm3.2-1.5h2.2v9H19z",
+  "aryn": "M4 4h16v16H4zm2.2 2.2v11.6h11.6V6.2zM8 8.2h8v1.8H8zm0 3.4h8v1.8H8zm0 3.4h5.4v1.8H8z",
+  "baselabs": "M9 3h6v2h-1.2v4.1l4.8 8.2A2.4 2.4 0 0 1 16.5 21h-9a2.4 2.4 0 0 1-2.1-3.7l4.8-8.2V5H9zm2.4 2v4.6L8.2 15h7.6l-3.2-5.4V5z",
+  "ecogpt": "M19.5 4.5c-7.2.4-12.4 4.2-13.6 10.2-.5 2.4.2 4.4 1.8 5.6 3.8-5.2 7.2-7.6 11.2-9.1-3.3 2.4-6.1 5.4-8.6 9.6 6.6.6 10.6-4.2 9.2-16.3z",
+  "embeddedllm": "M8 3h2v3H8zm6 0h2v3h-2zM8 18h2v3H8zm6 0h2v3h-2zM3 8h3v2H3zm0 6h3v2H3zm15-6h3v2h-3zm0 6h3v2h-3zM7 7h10v10H7zm2.2 2.2v5.6h5.6V9.2z",
+  "flagrelease": "M5 3h2.2v18H5zm3.4 1.2h10.2l-2.4 4 2.4 4H8.4z",
+  "indexteam": "M4 4h11v3H4zm0 5h16v3H4zm0 5h13v3H4zm0 5h8v2H4z",
+  "kaitchup": "M4 5.5c2.4-1 4.8-1 7 0v13c-2.2-1-4.6-1-7 0zm9 0c2.2-1 4.6-1 7 0v13c-2.4-1-4.8-1-7 0z",
+  "kibokolabs": "M5 6.2c1.4-2.2 3.2-3.2 4.4-2.2.6.5.8 1.3.6 2.1 1.2-.4 2.8-.4 4 0-.2-.8 0-1.6.6-2.1 1.2-1 3 0 4.4 2.2 1.2 1.8 1.6 4.2 1.2 6.4-.6 3.6-3.4 6.2-8.2 6.2S5.4 16.2 4.8 12.6C4.4 10.4 4.8 8 5 6.2zm3.6 5.2c.7 0 1.2-.6 1.2-1.3S9.3 8.8 8.6 8.8s-1.2.6-1.2 1.3.5 1.3 1.2 1.3zm6.8 0c.7 0 1.2-.6 1.2-1.3s-.5-1.3-1.2-1.3-1.2.6-1.2 1.3.5 1.3 1.2 1.3zM9.2 15.1c.8.6 1.7.9 2.8.9s2-.3 2.8-.9l-1-1.3c-.5.4-1.1.6-1.8.6s-1.3-.2-1.8-.6z",
+  "kredor": "M9 4.5h6a3 3 0 0 1 3 3v5a3 3 0 0 1-3 3h-1.2L12 19.2 10.2 15.5H9a3 3 0 0 1-3-3v-5a3 3 0 0 1 3-3zm1.2 4.2v1.8h3.6V8.7zm0 3.2v1.8h5.2v-1.8z",
+  "marqo": "M10.5 3a7.5 7.5 0 1 0 4.6 13.4l4.2 4.2 1.8-1.8-4.2-4.2A7.5 7.5 0 0 0 10.5 3zm0 2.4a5.1 5.1 0 1 1 0 10.2 5.1 5.1 0 0 1 0-10.2zM8.2 10.4h4.6v1.8H8.2z",
+  "morbidcorp": "M6 3h12v18l-6-3.2L6 21zm2.2 2.2v12.2l3.8-2 3.8 2V5.2z",
+  "myzy-ai": "M4 10v4h2.4l3.2 3.2V6.8L6.4 10zm8.2-2.4a5 5 0 0 1 0 8.8l-1.1-1.6a3.1 3.1 0 0 0 0-5.6zm2.4-2.6a8.2 8.2 0 0 1 0 14l-1.1-1.6a6.3 6.3 0 0 0 0-10.8z",
+  "neuml": "M12 3.2a2.4 2.4 0 1 1 0 4.8 2.4 2.4 0 0 1 0-4.8zM5 15.2a2.4 2.4 0 1 1 0 4.8 2.4 2.4 0 0 1 0-4.8zm14 0a2.4 2.4 0 1 1 0 4.8 2.4 2.4 0 0 1 0-4.8zM11.1 7.6l-4.4 7.2 1.7 1 4.4-7.2zm1.8 0-1.7 1 4.4 7.2 1.7-1zM7.4 17.2h9.2v2H7.4z",
+  "raxcore-dev": "M12 2.5 20 7v10l-8 4.5L4 17V7zm0 2.6L6.2 8.2v7.6L12 18.9l5.8-3.1V8.2zM12 9a3 3 0 1 1 0 6 3 3 0 0 1 0-6z",
+  "rinna": "M4 5.5h16v10.2h-6.2L9 20v-4.3H4zm2.2 2.2v5.8h4.2V16l2.6-2.3h4.8V7.7z",
+  "sbintuitions": "M12 3.2c.4 3.8 2.2 5.6 6 6-3.8.4-5.6 2.2-6 6-.4-3.8-2.2-5.6-6-6 3.8-.4 5.6-2.2 6-6zM18.2 15.2c.2 1.6.9 2.3 2.5 2.5-1.6.2-2.3.9-2.5 2.5-.2-1.6-.9-2.3-2.5-2.5 1.6-.2 2.3-.9 2.5-2.5z",
+  "sfumato-ai": "M7.5 18.5c-2.4 0-4-1.6-4-3.6 0-1.8 1.2-3.2 3-3.6C6.8 8.4 9.2 6.5 12 6.5c2.2 0 4.1 1.2 5 3.1 2 .3 3.5 1.9 3.5 4 0 2.3-1.8 4.1-4.2 4.1H7.5zm.2-2.2h8.4c1.2 0 2.1-.8 2.1-1.9s-.9-2-2.2-2h-.8l-.3-.8A3.3 3.3 0 0 0 12 8.7c-1.7 0-3.1 1.2-3.4 2.8l-.2 1.1-1.1.1c-1 .1-1.7.8-1.7 1.7 0 1 .8 1.9 2.1 1.9z",
+  "thinkingmachines": "M4 18.5h16v2H4zM6 16V9h3v7zm4.5 0V5h3v11zm4.5 0v-5h3v5zM5 7.2 8.2 4l1.4 1.4L6.4 8.6z",
+  "timegravity": "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zm0 2.2a6.8 6.8 0 1 1 0 13.6 6.8 6.8 0 0 1 0-13.6zM11 7h2v5.2l3.4 2-1 1.7L11 13.2z",
+  "videosdk-live": "M3.5 7h11.2v10H3.5zm12.6 2.2 4.4-2.4v10.4l-4.4-2.4z",
+  "vidore": "M4 5h16v14H4zm2.2 2.2v9.6h11.6V7.2zM12 8.4c2.6 0 4.6 1.6 5.4 3.6-.8 2-2.8 3.6-5.4 3.6S7.4 14 6.6 12c.8-2 2.8-3.6 5.4-3.6zm0 1.8a1.8 1.8 0 1 0 0 3.6 1.8 1.8 0 0 0 0-3.6z",
+  "warlaxz": "M3.5 5.5h7.2c1.2 0 2.2.5 2.8 1.3.6-.8 1.6-1.3 2.8-1.3h4.2v13.2h-4.4c-1 0-1.8.3-2.6.9-.8-.6-1.6-.9-2.6-.9H3.5zm2.2 2.2v9.4h3.4c.8 0 1.5.2 2.1.6V8.4c-.6-.4-1.3-.7-2.1-.7zm7.2.7v9.3c.6-.4 1.3-.6 2.1-.6h3.3V7.7h-3.1c-.8 0-1.5.3-2.3.7z",
+  "yitutech": "M4 4h3.2l4.8 7.2L16.8 4H20l-6.6 9.4V20h-2.8v-6.6z",
+};
+// Original gold monograms for catalogue publisher accounts that still had
+// the neutral mark. The letters come from the account name already shown
+// beside the mark. These are not copies of company logos, and they are not
+// a claim of affiliation, permission or trademark clearance.
+const originalAccountMarks = new Set([
+  "0bserverx",
+  "0ppxnhximxr",
+  "0xsero",
+  "0xsojalsec",
+  "1-800-bad-code",
+  "1aurent",
+  "1of2",
+  "2point5p",
+  "3mper0rr",
+  "7dragons",
+  "abacusai",
+  "abelzimba",
+  "abenzerps",
+  "abhisheke203",
+  "abiray",
+  "abusedcookies",
+  "ace-step",
+  "acrastt",
+  "adamcodd",
+  "adamkarvonen",
+  "adpretko",
+  "aeala",
+  "aeon-7",
+  "aeona",
+  "aetherwiing",
+  "agentionai",
+  "agents-course",
+  "ahotrod",
+  "ai-sage",
+  "ai4bharat",
+  "aimeri",
+  "airesearch",
+  "aj9o9",
+  "akahsizrr",
+  "aktor-lab",
+  "albert",
+  "alefiury",
+  "alesha-pro",
+  "alissonerdx",
+  "allalong8afterall",
+  "allura-org",
+  "almanach",
+  "alogotron",
+  "alpindale",
+  "alsgyu",
+  "amanpriyanshu",
+  "amu",
+  "amunchet",
+  "andrewzhukowskii",
+  "anesnt2026",
+  "anthracite-org",
+  "antirez",
+  "anuragshas",
+  "aratako",
+  "arcinstitute",
+  "arpii21",
+  "arunavaonly",
+  "asadujjaman-emon",
+  "ash-eriga",
+  "asymptomatik",
+  "aubmindlab",
+  "audio-cpp",
+  "aungmoonlord",
+  "aurore-reveil",
+  "austin-starks",
+  "austism",
+  "autisticaf",
+  "autogluon",
+  "axiomofmind",
+  "aynkader",
+  "baekpica",
+  "bahushruth",
+  "banyohavlusu23",
+  "bartowski",
+  "bearzi",
+  "beer-gut-boomer",
+  "bennydaball",
+  "benthecarman",
+  "bertholomus",
+  "bgub",
+  "bigscience",
+  "bingsu",
+  "biohub",
+  "birder-project",
+  "bisoye",
+  "bitcoinismoral",
+  "bkai-foundation-models",
+  "black-ink-guild",
+  "blackfrost-ai",
+  "blanchefort",
+  "blearyhope",
+  "bltx96",
+  "bluuwhale",
+  "boapps",
+  "bobmcoy",
+  "boldingbuilds",
+  "boltzgen",
+  "breezedeus",
+  "bronya-rand",
+  "brucethemoose",
+  "bruhzwater",
+  "bsc-lt",
+  "bullerwins",
+  "calderaai",
+  "calebescobedo",
+  "cambash23",
+  "cambridgeltl",
+  "carbon225",
+  "cardamonnl",
+  "cardiffnlp",
+  "carypalmer",
+  "casual-autopsy",
+  "catplusplus",
+  "ccp6",
+  "ccssne",
+  "cdiamond",
+  "cgato",
+  "chaitanyaapex98",
+  "chaoticneutrals",
+  "chargoddard",
+  "chatrlabs",
+  "chavinlo",
+  "chenxie95",
+  "chenyumo",
+  "chiakelvin",
+  "chimingw",
+  "cidas",
+  "circlestone-labs",
+  "city96",
+  "cl-nagoya",
+  "classla",
+  "codacus",
+  "coder3101",
+  "cointegrated",
+  "colbert-ir",
+  "cole-denesik-dev4411",
+  "comethrusws",
+  "comfyanonymous",
+  "comodoro",
+  "compvis",
+  "concedo",
+  "conceptcountry",
+  "convaiinnovations",
+  "cookieshake",
+  "corxlabs",
+  "crestf411",
+  "cross-encoder",
+  "crownelius",
+  "csarron",
+  "cyberharem",
+  "d0ublec",
+  "da-z",
+  "daekeun-ml",
+  "danielhanchen",
+  "danny-dasilva",
+  "danteliu",
+  "darioooooo0o",
+  "darkartsforge",
+  "dascim",
+  "dataifyresearch",
+  "dattoad",
+  "davidau",
+  "davidondrej",
+  "davlan",
+  "dbmdz",
+  "dccuchile",
+  "dealignai",
+  "deeokay",
+  "deepchem",
+  "deepdml",
+  "deepnarra",
+  "deepphill",
+  "deepvk",
+  "deer-sec",
+  "depth-anything",
+  "developerjeremylive",
+  "diarizeapp",
+  "digitous",
+  "dima806",
+  "dingdust",
+  "disillusioned",
+  "distil-whisper",
+  "distilbert",
+  "docling-project",
+  "doctor-shotgun",
+  "dongfangshuo",
+  "dongnhdev",
+  "drbaph",
+  "dreadpoor",
+  "dreamingdodo",
+  "drowzeys",
+  "ds198799david",
+  "dslim",
+  "dunnbc22",
+  "dymoo",
+  "e-mimic",
+  "eas00000n",
+  "ebfio",
+  "eddiegulay",
+  "efficient-large-model",
+  "ehartford",
+  "eleutherai",
+  "elinas",
+  "elkulako",
+  "emilyalsentzer",
+  "empero-ai",
+  "emrecan",
+  "entropicengine",
+  "essacheez",
+  "est4ever",
+  "eternity0126",
+  "eva-unit-01",
+  "facebookai",
+  "fakhrijongkeng12",
+  "fbaldassarri",
+  "fblgit",
+  "fermionresearch",
+  "ferrariedhgs",
+  "finiteautomata",
+  "firworks",
+  "flair",
+  "flarerebellion",
+  "flaukowski",
+  "florian862-art",
+  "fluffykaeloky",
+  "fremycompany",
+  "froggeric",
+  "gabrielcosi",
+  "gagan3012",
+  "galilai-group",
+  "gbuzhf",
+  "ggerganov",
+  "gguf-org",
+  "giacomoarienti",
+  "gigant",
+  "gittensor-model-hub",
+  "goekdeniz-guelmez",
+  "goldhub",
+  "google-bert",
+  "google-t5",
+  "goorogoro13",
+  "gopika2233",
+  "gouki510",
+  "gptware",
+  "griffio",
+  "griko",
+  "grimlee",
+  "groundingpi",
+  "gryphe",
+  "gsai-ml",
+  "gufo-org",
+  "guitaripod",
+  "gvs",
+  "h94",
+  "hafsteinn",
+  "hakl36",
+  "hakurei",
+  "halee9",
+  "hamishivi",
+  "handy-computer",
+  "hangglidersrule",
+  "harness-hub",
+  "harveenchadha",
+  "hastagaras",
+  "hauhaucs",
+  "helsinki-nlp",
+  "henk717",
+  "heonsung",
+  "herimor",
+  "hexgrad",
+  "hfl",
+  "hikari07jp",
+  "hikaridawn",
+  "himitsui",
+  "hoangtran223",
+  "hriko15",
+  "huangdffs",
+  "hubertsiuzdak",
+  "hugger111",
+  "huggingfacetb",
+  "huggingtweets",
+  "huihui-ai",
+  "huihui_ai",
+  "hustvl",
+  "hutubros-lab",
+  "hyper-ai",
+  "idea-research",
+  "ifm",
+  "iiiorg",
+  "iitolstykh",
+  "ilyagusev",
+  "imvladikon",
+  "inclusionai",
+  "incmodel3",
+  "indhic-ai",
+  "indonesian-nlp",
+  "inflatebot",
+  "infosave",
+  "intervitens",
+  "intfloat",
+  "isilicon",
+  "ista-daslab",
+  "isvalorum",
+  "j-hartmann",
+  "jackrong",
+  "jaesunghuh",
+  "jakevin",
+  "janadasroor",
+  "jaredpalmer",
+  "jaybyte",
+  "jc-builds",
+  "jebcarter",
+  "jesdga",
+  "jglowa",
+  "jhgan",
+  "jhu-clsp",
+  "jhughes2112",
+  "jobcher",
+  "jonatasgrosman",
+  "jonathancoletti",
+  "jonathandinu",
+  "jondurbin",
+  "joshuaswarren",
+  "jphn2k15",
+  "jstarks",
+  "jundot",
+  "k2-fsa",
+  "kamilpyc",
+  "kanakjr",
+  "kandinskylab",
+  "katythecutie",
+  "kaushikvira",
+  "kblab",
+  "kentskooking",
+  "keremberke",
+  "kha-white",
+  "khalsuu",
+  "kidaa",
+  "kijai",
+  "kikansha-tomasu",
+  "kineticforge",
+  "kingabzpro",
+  "kingjones777",
+  "kingnish",
+  "kiwimaker",
+  "kldzj",
+  "klpeng",
+  "knifeayumu",
+  "koboldai",
+  "kojima-lab",
+  "koreapeter",
+  "kouhxp",
+  "koyomi010",
+  "kresnik",
+  "kreuzzelg",
+  "ku-nlp",
+  "kujirachan",
+  "kvcache-ai",
+  "kyutai",
+  "kyx0r",
+  "laion",
+  "larryvrh",
+  "launchmetrics",
+  "lava123456",
+  "leo97",
+  "leok7v",
+  "leventct",
+  "lfcc",
+  "lightx2v",
+  "liheyoung",
+  "litert-community",
+  "lizpreciatior",
+  "lk3-5opb48xb",
+  "llava-hf",
+  "lllyasviel",
+  "llm-jp",
+  "llmfan46",
+  "lmstudio-community",
+  "local-inference-lab",
+  "locutusque",
+  "lodestones",
+  "loetmacht",
+  "longtermrisk",
+  "lpfchan",
+  "lpiccinelli",
+  "lucyknada",
+  "luffythefox",
+  "lukaskremla",
+  "lukejacob2023",
+  "lukey03",
+  "lumineresearch",
+  "lvwerra",
+  "lxyuan",
+  "lykon",
+  "m-a-p",
+  "machineelves",
+  "machinez",
+  "mack-williams",
+  "mahmoudashraf",
+  "mannix-ita",
+  "maple728",
+  "marcjoni",
+  "marcus230",
+  "marinaraspaghetti",
+  "marsupialai",
+  "martin-ha",
+  "master-is-six",
+  "mathieu-thomas-josset",
+  "mattmdjaga",
+  "mattshumer",
+  "mayradai",
+  "maziyarpanahi",
+  "mcg-221",
+  "mcg-nju",
+  "mcgill-nlp",
+  "medico",
+  "medismera",
+  "mesmertech",
+  "mflux-community",
+  "mia-ailab",
+  "milanlproc",
+  "mingguksky",
+  "minhah",
+  "minishlab",
+  "mit",
+  "mixture88",
+  "mjm4dl",
+  "mlabonne",
+  "mlx-community",
+  "monologg",
+  "moritzlaurer",
+  "morsetechlab",
+  "mpoyraz",
+  "mradermacher",
+  "mrfakename",
+  "mrkinglollipop",
+  "mrm8488",
+  "mtgv",
+  "mudler",
+  "mugunth123",
+  "munekazu",
+  "mungert",
+  "muxodious",
+  "mykolal",
+  "naklecha",
+  "nanbeige",
+  "nandakishorm",
+  "naphula",
+  "nbailab",
+  "ncbi",
+  "nd911",
+  "neoquasar",
+  "nerkyor",
+  "neuralbioinfo",
+  "neuralmind",
+  "neurlang",
+  "nevermore9898",
+  "neversleep",
+  "newfiespooke",
+  "nguyenvulebinh",
+  "nimbz",
+  "nlpai-lab",
+  "nlptown",
+  "noctrex",
+  "nomadai22",
+  "nomeyslf",
+  "non123",
+  "norquinal",
+  "nostrbuild",
+  "nothingiisreal",
+  "nurke",
+  "nyxkrage",
+  "obi",
+  "obliteratus",
+  "oddthegreat",
+  "oliviarossi",
+  "omersaidd",
+  "one-rl-to-see-them-all",
+  "onecxi",
+  "onnx-community",
+  "onnxmodelzoo",
+  "open-world-agents",
+  "openaccess-ai-collective",
+  "openai-community",
+  "openasr",
+  "openassistant",
+  "openbmb",
+  "openeurollm",
+  "opengvlab",
+  "openmed",
+  "openmoss-team",
+  "openmuq",
+  "openuncensored",
+  "openvoiceos-model-exports",
+  "orenguteng",
+  "os-software",
+  "ostris",
+  "owlexterminator",
+  "paperscarecrow",
+  "papluca",
+  "parasiticrogue",
+  "parkyunmin",
+  "parler-tts",
+  "parveshiiii",
+  "patrickjohncyh",
+  "pearsonkyle",
+  "peasantsmith",
+  "peculiar-ragdoll",
+  "pekingu",
+  "pengsonal",
+  "phr00t",
+  "piecrust",
+  "pinocookie",
+  "pjain001",
+  "pku-alignment",
+  "plaguekind",
+  "plant313",
+  "pnnbao-ump",
+  "pocketdoc",
+  "prajjwal1",
+  "pretrainbench",
+  "prithivida",
+  "prithivmlmods",
+  "procreations",
+  "prometheus04",
+  "prompthero",
+  "prosusai",
+  "purpleyoba",
+  "pygmalionai",
+  "pysentimiento",
+  "qcri",
+  "qualiaadmin",
+  "quantfactory",
+  "quantstack",
+  "quanttrio",
+  "quasar-qat",
+  "quat3rnion",
+  "quimmedes",
+  "r0b0tlab",
+  "raghav-singhal",
+  "raphtlw",
+  "rapid-mlx",
+  "rawcell",
+  "razzzhf",
+  "readyart",
+  "realrebelai",
+  "reaperdoesntknow",
+  "rekody",
+  "relic-studios",
+  "reliquaryforge",
+  "ressl",
+  "rexwang8",
+  "rffrft",
+  "rhine-ai",
+  "rizvandwiki",
+  "rnosov",
+  "roadtonowhere",
+  "roostercogburn77",
+  "rwb-ai",
+  "saattrupdan",
+  "sahilmahendrakar",
+  "saidutta69",
+  "sakamakismile",
+  "sakurallm",
+  "samlowe",
+  "samuel77",
+  "samuelcardillo",
+  "samuelchristlie",
+  "sanasol2008",
+  "sanjiwatsuki",
+  "santhoshsathish94",
+  "sao10k",
+  "sauers",
+  "sc117",
+  "scarletdeath",
+  "sdadas",
+  "segment-any-text",
+  "sehyo",
+  "senku21x",
+  "senseable",
+  "sentence-transformers",
+  "sentence-transformers-testing",
+  "sentinel7",
+  "sercetexam9",
+  "sergiogmn",
+  "sg161222",
+  "sh0ck0r",
+  "shi-labs",
+  "shibing624",
+  "shinmegamiboson",
+  "sibbers",
+  "sicarius-prototyping",
+  "sicariussicariistuff",
+  "siraxe",
+  "skytanks",
+  "sliderforthewin",
+  "slprl",
+  "smalinin",
+  "smartpy",
+  "smilingwolf",
+  "smith42",
+  "snunlp",
+  "sofilyzia",
+  "solory",
+  "solsticeaifoundry",
+  "sometimesanotion",
+  "sophosympatheia",
+  "soumyarupsarkar",
+  "speechbrain",
+  "spinochenza",
+  "spk1337",
+  "sri2000us",
+  "sshleifer",
+  "stable-diffusion-v1-5",
+  "stanfordaimi",
+  "stanfordnlp",
+  "starvla",
+  "state-spaces",
+  "steadysurfdom",
+  "steelskull",
+  "strangerguardhf",
+  "strata-engine",
+  "studioyebisu-ship-it",
+  "sudoingx",
+  "sulabhkatiyar",
+  "sulphurai",
+  "superb",
+  "surasan",
+  "surya00-1",
+  "swiss-ai",
+  "swivid",
+  "sydelora",
+  "synthetic0x",
+  "t6833vu4",
+  "tachyphylaxis",
+  "tahadouaji",
+  "tanushgolwala",
+  "tarek07",
+  "tau",
+  "tavtav",
+  "tazmannner",
+  "te-sla",
+  "teenydroid",
+  "teezee",
+  "tehvenom",
+  "teknium",
+  "tellang",
+  "tencentbac",
+  "tensorfold",
+  "teo-bou",
+  "teskeslab",
+  "thaitea",
+  "thangla01",
+  "theainerd",
+  "thebi11iona1re",
+  "thedrummer",
+  "thenlper",
+  "theskullery",
+  "theycallmeloki",
+  "thireus",
+  "thompson7i",
+  "thudm",
+  "thundron",
+  "tiger-lab",
+  "timkond",
+  "timm",
+  "timpal0l",
+  "tinyllama",
+  "tohoku-nlp",
+  "tongyi-mai",
+  "tostai",
+  "trevorjs",
+  "trohrbaugh",
+  "trustsafeai",
+  "tuanna08go",
+  "tudor-iustin22",
+  "turboderp",
+  "twolven",
+  "uchihamadara",
+  "ukisai",
+  "ultimateintent",
+  "umairrkhn",
+  "umm-maybe",
+  "undi95",
+  "upc-rps-xlr",
+  "usyd-community",
+  "uzer4509",
+  "v0l",
+  "vcruz305",
+  "veedy",
+  "viddexa",
+  "vikhyatk",
+  "vishaltiwari2019",
+  "vllm-sr",
+  "voideclipseai",
+  "vortex5",
+  "vovanphuc",
+  "vumichien",
+  "w11wo",
+  "wahtastic",
+  "walmart-the-bag",
+  "wanghekai",
+  "warmbloodaban",
+  "warriormama777",
+  "warshanks",
+  "wavecut",
+  "webmp3",
+  "wertz6969",
+  "whereisai",
+  "wtdcode",
+  "wushuang98",
+  "wxli318",
+  "xbgoose",
+  "xenova",
+  "xinsir",
+  "xlabs-ai",
+  "xtools-at",
+  "xwin-lm",
+  "xxvoidsxx",
+  "xxx777xxxasd",
+  "yamatazen",
+  "yanauto",
+  "yaoxunji",
+  "yeh-cycraft",
+  "yehor",
+  "yikuan8",
+  "yileneko",
+  "yiyanghkust",
+  "yl4579",
+  "ynklab",
+  "yuhuili",
+  "yuxinlu1",
+  "yuyu1015",
+  "yyfz233",
+  "z-lab",
+  "zephel01",
+  "zerofata",
+  "zeromodels",
+  "zhengpeng7",
+  "zhihan1996",
+  "zhy26399",
+]);
+function originalAccountMark(owner) {
+  const parts = owner.replace(/[_./]+/g, '-').split('-').filter(Boolean);
+  const chars = [];
+  if (parts.length >= 2) {
+    for (const part of parts) {
+      const ch = [...part].find(c => /[a-z0-9]/i.test(c));
+      if (ch) chars.push(ch.toUpperCase());
+      if (chars.length === 2) break;
+    }
+  } else {
+    for (const ch of owner) {
+      if (/[a-z0-9]/i.test(ch)) chars.push(ch.toUpperCase());
+      if (chars.length === 2) break;
+    }
+  }
+  const label = (chars.join('') || '?').replace(/[&<>"']/g, '');
+  let hash = 2166136261;
+  for (const ch of owner) { hash ^= ch.charCodeAt(0); hash = Math.imul(hash, 16777619) >>> 0; }
+  const frame = hash % 2 === 0
+    ? '<circle cx="12" cy="12" r="9.4" fill="none" stroke="currentColor" stroke-width="1.5"/>'
+    : '<rect x="2.6" y="2.6" width="18.8" height="18.8" rx="4.2" fill="none" stroke="currentColor" stroke-width="1.5"/>';
+  return '<svg class="publisher-mark" aria-hidden="true" viewBox="0 0 24 24" fill="currentColor">'+frame+'<text x="12" y="15.6" text-anchor="middle" font-size="8.6" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-weight="700">'+label+'</text></svg>';
+}
 function publisherMark(repo) {
   let owner = String(repo).split('/')[0].toLowerCase();
   if (owner === 'ibm-research') owner = 'ibm-granite';
@@ -876,6 +1722,9 @@ function publisherMark(repo) {
   if (owner === 'angelslim') return '<span class="publisher-mark" aria-hidden="true"><span class="publisher-mask publisher-angelslim"></span></span>';
   if (owner === 'taylorai') return '<span class="publisher-mark" aria-hidden="true"><span class="publisher-mask publisher-taylorai"></span></span>';
   if (owner === 'tap-m') return '<span class="publisher-mark" aria-hidden="true"><span class="publisher-mask publisher-tap-m"></span></span>';
+  if (owner === 'kannaka') return '<svg class="publisher-mark" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M3 12c2.2-5 4.4-5 6.6 0s4.4 5 6.6 0 4.4-5 6.6 0"/></svg>';
+  if (Object.hasOwn(originalPublisherMarks, owner)) return '<svg class="publisher-mark" aria-hidden="true" viewBox="0 0 24 24" fill="currentColor" fill-rule="evenodd"><path d="'+originalPublisherMarks[owner]+'"/></svg>';
+  if (originalAccountMarks.has(owner)) return originalAccountMark(owner);
   if (Object.hasOwn(lobePublisherMarks, owner)) return '<svg class="publisher-mark" aria-hidden="true" viewBox="0 0 24 24" fill="currentColor" fill-rule="evenodd">'+lobePublisherMarks[owner]+'</svg>';
   const filled = Object.hasOwn(filledPublisherMarks, owner);
   const shape = filled ? filledPublisherMarks[owner] : Object.hasOwn(publisherMarks, owner) ? publisherMarks[owner] : 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18ZM8 12h8M12 8v8';
@@ -915,9 +1764,14 @@ function row(item, usesTotals, seedsLabel) {
   const sources = [...new Set((item.sites || []).map(s=>s.site).filter(Boolean).map(label))];
   const action = item.magnet ? openButton(item.magnet,repo,true)+copyButton(item.magnet,'Copy magnet',repo,true) :
     (item.sites?.length ? torrentAction(item,repo) : '–');
+  const slash=repo.indexOf('/');
+  const account=slash<0 ? repo : repo.slice(0,slash+1);
+  const modelName=slash<0 ? '' : repo.slice(slash+1);
+  const identity='<span class="repo-label"><span class="repo-owner">'+esc(account)+'</span>'+
+    '<span class="repo-tail">'+esc(modelName)+'</span></span>';
   return `<tr class="entry">
-    <td class="identity" data-col="Model"><a class="disclose" data-repo="${esc(repo)}"${baseline} href="${esc(link)}">${publisherMark(repo)}<span>${esc(repo).replace('/','/<wbr>')}</span></a>
-    ${sources.length ? '<small class="publisher-meta">'+(usesTotals?'Lead pack · ':'')+sources.map(esc).join(' · ')+'</small>' : ''}
+    <td class="identity" data-col="Model"><a class="disclose" data-repo="${esc(repo)}" title="${esc(repo)}"${baseline} href="${esc(link)}">${publisherMark(repo)}${identity}</a>
+    ${sources.length ? '<small class="publisher-meta" title="'+esc((usesTotals?'Lead pack · ':'')+sources.join(' · '))+'">'+(usesTotals?'Lead pack · ':'')+sources.map(esc).join(' · ')+'</small>' : ''}
     ${item.matchingPacks?'<small class="scope">Matching torrents</small>':''}</td>
     <td data-col="Format">${esc(item.format || '–')}${item.quant ? '<small>'+esc(item.quant)+'</small>' : ''}${usesTotals && (item.format || item.quant) ? '<small>Lead pack</small>' : ''}</td>
     <td data-col="Downloads">${count(item.downloads)}</td>
@@ -971,7 +1825,7 @@ for (const name of ['List','Grid']) {
 function renderWorth() {
   const {sections,meta}=data;
   const pf='https://pirateface.co/';
-  const getTorrent=r => r.magnet ? copyButton(r.magnet,'Copy magnet',r.repo,true)+openButton(r.magnet,r.repo,true) :
+  const getTorrent=r => r.magnet ? openButton(r.magnet,r.repo,true)+copyButton(r.magnet,'Copy magnet',r.repo,true) :
     r.gated ? '<a class="btn" href="'+esc(pf+r.repo)+'" rel="noopener" aria-label="Licence for '+esc(r.repo)+'">Licence</a>' :
     linkOrText(pf+r.repo, 'View on Pirate Face','btn');
   const cells=(r,cellsIn) => '<tr>'+cellsIn.map(cell =>
@@ -1076,7 +1930,9 @@ function setFreshness(next) {
     : 'Update time unknown';
   el('warning').textContent=[
     next.partial?'Live lookup incomplete. Showing catalogue matches.':'',
-    next.degraded?'Refresh unavailable. Showing saved reports.':'',
+    next.savedRanking?'Showing the last saved ranking. Counts are historical.':'',
+    next.snapshotFallback?'Rating totals, viewing ranks, related versions and live history are unavailable in saved results.':'',
+    next.degraded?(next.snapshotFallback?'Showing saved reports.':'Refresh unavailable. Showing saved reports.'):'',
   ].filter(Boolean).join(' ');
 }
 
@@ -1175,6 +2031,8 @@ function render() {
     return;
   }
   page=data.page;
+  const defaultSort=el('sort').options?.[0];
+  if (defaultSort && view==='browse') defaultSort.textContent=data.snapshotFallback && !query ? 'Most reported seeds (saved data)' : query ? 'Relevance' : 'Most viewed';
   if (data.formats) fillFacets('format','Any format',data.formats);
   if (data.licenses) fillFacets('license','Any licence',data.licenses);
   if (data.quants) fillFacets('quant','Any quant',data.quants);
@@ -1207,7 +2065,7 @@ function render() {
   notice.textContent=count(delayed.length)+(delayed.length===1?' source delayed':' sources delayed');
   notice.className=delayed.some(s=>s.state==='offline')?'ping offline':
     delayed.some(s=>s.state==='partial')?'ping partial':'ping unchecked';
-  el('intro').innerHTML=popular ? 'Ranked by activity from one recent torrent report.' :
+  el('intro').innerHTML=popular ? (data.savedRanking ? 'Ranked by activity at the last saved update.' : 'Ranked by activity from one recent torrent report.') :
     risk ? (el('availability').value==='low'?'One or two seeds observed in six hours.':introServed) :
     view==='browse' ? (homeRisk!=null && !query ? '<a href="/at-risk">'+count(homeRisk)+' '+(homeRisk===1?'model is':'models are')+
       ' at risk right now</a> &middot; seeders welcome' : '') :
@@ -1434,10 +2292,9 @@ async function load({automatic=false,focus}={}) {
     else apply();
   } catch (error) {
     if (current.signal.aborted) return;
-    el('status').textContent=error.retryAfter?'Catalogue busy':'Refresh failed';
+    el('status').textContent=data?'Showing previous results':'Catalogue unavailable';
     el('refresh').textContent='Retry';
-    el('warning').textContent=error.retryAfter?error.message
-      : data?'Showing the previous results. Select Retry.':'The catalogue could not load. Select Retry.';
+    el('warning').textContent=data?'Showing the previous results. Select Retry.':'The saved catalogue could not load. Select Retry.';
     // With nothing to fall back on, the failure is stated in place with its action.
     if (!data && !el('out').querySelector('.entry,.source-table,.pick'))
       el('out').innerHTML='<p class="empty">The catalogue could not load just now. Select Retry above, or refresh the page.</p>';
@@ -1849,10 +2706,9 @@ async function loadModel({automatic=false}={}) {
     else apply();
   } catch (error) {
     if (current.signal.aborted) return;
-    el('status').textContent=error.retryAfter?'Catalogue busy':'Refresh failed';
+    el('status').textContent=modelItem?'Showing previous results':'Catalogue unavailable';
     el('refresh').textContent='Retry';
-    el('warning').textContent=error.retryAfter?error.message
-      : modelItem?'Showing the previous results. Select Retry.':'The catalogue could not load. Select Retry.';
+    el('warning').textContent=modelItem?'Showing the previous results. Select Retry.':'The saved catalogue could not load. Select Retry.';
     if (!modelItem) el('out').innerHTML='<p class="empty">The model could not load just now. Select Retry above, or refresh the page.</p>';
   } finally {
     if (!current.signal.aborted) el('out').removeAttribute('aria-busy');

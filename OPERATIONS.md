@@ -64,11 +64,31 @@ bottleneck, review the publisher's 4,800-unit daily warning and 12,000-unit
 cut-off. At 4,800 per day, publishing uses about 149,000 units in 31 days,
 leaving about 51,000 for votes, visits, other cache writes and other projects.
 
-The catalogue budget admits up to 8,928 cache misses in a 31-day period at 12 per
-hour when the shared counter holds. At the observed mean of 0.54 CPU seconds per
-request, that is about 1.34 CPU hours. Allow separate headroom for refreshes,
-other routes, rejected requests and other projects. The hourly refresh targets
-744 runs in 31 days, down from 2,976 at 15-minute intervals.
+Expensive catalogue requests share the rolling four-per-minute and twelve-per-hour
+budget. On HTTP 429 the browser requests `/api/catalog?view=snapshot`, a compressed
+copy of the saved feed which has the normal per-address limit but does not use the
+expensive-listing budget. It filters and sorts that data locally. Complete responses
+can be reused by the CDN for 15 minutes; cached counts and votes can lag. If viewing
+ranks and rating totals are not in the snapshot the interface labels them unavailable.
+The snapshot endpoint is exempt from the global catalogue budget, so its own traffic,
+cold-start CPU, transfer and the hourly refresh must be monitored separately.
+
+On the observed snapshot the browser payload is about 1.13 MiB gzip after omitting
+two enrichment ledgers that the fallback does not use; first serialisation and
+compression used about 53ms CPU and a Browse calculation about 400ms locally.
+A warm in-process snapshot response measured about 1ms before that reduction.
+These are local measurements, not Vercel costs or guarantees. The endpoint refuses
+payloads over 4,000,000 bytes, leaving headroom under Vercel's 4.5 MB function
+response limit; the packaged fallback can still be used. Monitor snapshot growth,
+bandwidth, cold-start CPU and CDN cache hits. CDN retention and the shared budget
+are best-effort and instances can race. Test cold and warm responses, the published
+snapshot age, cold-browser fallback with a forced 429, and the next cycle's actual Active CPU.
+
+The deployment build uses the checked-in `data/release-fallback.json.gz` snapshot by default, or a verified gzip snapshot supplied through `SWARM_FALLBACK`. It validates the chosen input before touching previous build output. Refresh the checked-in snapshot from the most recent successful catalogue before a release. It packages the snapshot and browser modules for first-time
+visitors when the API is unavailable. The snapshot's original update time stays
+visible; a historical Popular ranking is labelled. The builder refuses to proceed without this input. If the live snapshot response is unavailable,
+the browser can use this packaged snapshot or a previously cached matching response. Do not describe the fallback as verified until a cold-browser
+429 test and the deployed asset have both been checked.
 
 If traffic still drives usage up, Hobby provides
 [one fixed-window WAF rate limit per project](https://vercel.com/docs/vercel-firewall/vercel-waf/rate-limiting).

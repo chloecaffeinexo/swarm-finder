@@ -2,6 +2,23 @@
 
 Keep only the ten most recent entries. Move older entries to Backups/CHANGELOG-archive.md.
 
+## 28 December 2026 · Catalogue consistency and resilience (v0.11.1)
+
+The catalogue, Worth saving and Sources use consistent compact rows and table
+panels. Model, API and data, and privacy pages follow the same design. The local
+publisher work adds 27 original gold drawings and 741 account-name monograms;
+the visible account name distinguishes accounts that share initials. The three
+unresolved publisher accounts retain the neutral mark. These drawings are not
+claims of company-logo ownership or trademark clearance.
+
+When the catalogue processing budget is exhausted, browsers can use the most
+recent available compressed snapshot for local search, filters and paging, with
+a packaged snapshot as a fallback. Missing rating totals and viewing ranks are marked
+unavailable; voting remains available when its service is online. Search and model
+requests use the saved catalogue by default; API clients can request a live source
+lookup with `live=1` when capacity permits. Complete responses can be reused by the
+CDN for 15 minutes.
+
 ## 27 December 2026 · Catalogue redesign (v0.11.0)
 
 The catalogue redesign adds the golden
@@ -335,35 +352,4 @@ copies of models already listed), and the README was restructured around it.
 The local dev server gained the parity it claimed: model names are decoded the
 way the deployed rewrite decodes them, and text responses are gzipped like the
 edge, so local timings and layout-shift readings match production.
-
-## 23 December 2026 · OpenFace served retained rows for a day: a body cap, not an outage (also v0.9.2)
-
-The hourly health check fired four times on 22 and 23 December with the same line:
-`openface failed its last fetch and is serving retained rows` (issue #1). The
-count beside it was the tell: 2,081 listings, every one of them present. A source
-that has gone dark serves nothing. This one was serving everything, a day old.
-
-The cause was ours. The 22 December audit added capped upstream body reads to
-`lib/sources.mjs` to stop a hostile upstream buffering gigabytes into a function,
-and left the OpenFace refresh reading the snapshot through the 8 MiB page
-default. The slim snapshot measures 11.83 MiB, so every 15-minute cycle threw
-`upstream body too large`, `collect()` retained the previous rows as designed,
-and the feed reported itself failed while holding the whole catalogue. The
-trimmed hourly mirror, which is 3.6 MB and was sitting right there, was never
-tried on that path. OpenFace itself was fine throughout.
-
-The refresh now names the snapshot budget explicitly, and `openFaceSnapshot()`
-in `lib/sources.mjs` falls back to the hourly trimmed mirror when the live
-snapshot fails, so an OpenFace problem costs one cycle of freshness instead of a
-failed feed. A failure now records `failureReason`, which the health check prints
-in brackets and the Sources page shows in place of "failed or was incomplete":
-`upstream body too large` sends you to this repo, not to OpenFace. The reason
-clears on recovery rather than lingering. The health check's issue template also
-gained a first instruction, because the old one opened with "check the site named
-above by hand", which was the wrong place to look for a day.
-
-Measured after the fix: `openFaceSnapshot()` returns 2,812 entries and 2,082
-model rows in 3.0 seconds. 212 tests pass (three new: the snapshot budget is
-named on every snapshot read, a failure records why and a recovery clears it, and
-the problem line carries the reason).
 

@@ -1166,3 +1166,98 @@ html[data-theme="high-visibility"] .watchToggle[aria-pressed="true"] {
 .rowButtons .copy,.rowButtons .btn,.pick td button,.pick td .btn { min-height:44px }
 .watch { min-width:44px; min-height:44px }
 .rowButtons .icon,.rowButtons .watch-pack { width:44px; min-height:44px }
+
+/* Keep desktop list rows as compact as Worth saving. The catalogue carries
+   extra source and risk details, so let long identities expand on hover or
+   keyboard focus rather than forcing every row to their height. */
+@media (width > 1200px) {
+  #out:not(.grid-layout) .model-list tr.entry td { padding-block:.18rem; font:.84rem/1.35 var(--mono) }
+  #out:not(.grid-layout) .model-list td[data-col="Seeders"] small { font-size:.75rem; line-height:1.15 }
+  #out:not(.grid-layout) .model-list td.identity { position:relative; padding-left:64px }
+  #out:not(.grid-layout) .model-list .identity .disclose { display:flex; min-height:0; max-width:100% }
+  #out:not(.grid-layout) .model-list .identity .publisher-mark { position:absolute; left:8px; top:50%; transform:translateY(-50%) }
+  #out:not(.grid-layout) .model-list .identity .disclose > span:last-child,
+  #out:not(.grid-layout) .model-list .publisher-meta { display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
+  #out:not(.grid-layout) .model-list .identity .disclose > span.repo-label { display:flex; min-width:0; white-space:normal }
+  #out:not(.grid-layout) .model-list .identity .repo-owner { flex:0 0 auto; max-width:100%; white-space:normal; overflow-wrap:anywhere }
+  #out:not(.grid-layout) .model-list .identity .repo-tail { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
+  #out:not(.grid-layout) .model-list tr.entry:is(:hover,:focus-within) .identity .repo-label { flex-wrap:wrap }
+  #out:not(.grid-layout) .model-list tr.entry:is(:hover,:focus-within) .identity .repo-tail { flex:1 1 5rem; overflow:visible; white-space:normal; overflow-wrap:anywhere }
+  #out:not(.grid-layout) .model-list .publisher-meta { margin-left:0 }
+  #out:not(.grid-layout) .model-list tr.entry:is(:hover,:focus-within) .identity .disclose > span:last-child,
+  #out:not(.grid-layout) .model-list tr.entry:is(:hover,:focus-within) .publisher-meta { overflow:visible; white-space:normal; overflow-wrap:anywhere }
+}
+
+/* Consistent, comfortably sized column headings across the desktop lists. */
+@media (width > 1200px) {
+  #out:not(.grid-layout) .model-list thead th,
+  #out .pick table:not(.model-list) thead th,
+  #out .source-table thead th {
+    height:46px; padding:0 .5rem; vertical-align:middle;
+    color:var(--muted); font:600 .8125rem/1.4 Inter,system-ui,sans-serif;
+    text-transform:uppercase; letter-spacing:.06em;
+  }
+  #out .source-table thead th { height:46px }
+}
+
+/* Worth saving and Sources share the catalogue's raised table surface. */
+@media (width > 940px) {
+  #out .pick table:not(.model-list), #out .source-table {
+    border:1px solid var(--line); border-radius:12px; border-collapse:separate;
+    border-spacing:0; background:var(--card);
+  }
+  #out .pick table:not(.model-list) thead, #out .source-table thead { background:transparent; border:0 }
+  #out .pick table:not(.model-list) thead th, #out .source-table thead th {
+    border-block:0; border-bottom:1px solid var(--line)
+  }
+  #out .pick table:not(.model-list) thead th:first-child, #out .source-table thead th:first-child { border-top-left-radius:11px }
+  #out .pick table:not(.model-list) thead th:last-child, #out .source-table thead th:last-child { border-top-right-radius:11px }
+  #out .pick table:not(.model-list) tbody tr:last-child td,
+  #out .source-table tbody tr:last-child :is(td,th) { border-bottom:0 }
+}
+#out .pick table:not(.model-list) tbody tr:hover,
+#out .pick table:not(.model-list) tbody tr:focus-within,
+#out .source-table tbody tr:hover, #out .source-table tbody tr:focus-within {
+  background:color-mix(in srgb, var(--gold) 7%, var(--paper));
+}
+/* Small screens use the same individual cards as the catalogue. */
+@media (max-width:600px) {
+  #out .pick table:not(.model-list), #out .source-table { border:0; background:transparent }
+  #out .pick table:not(.model-list) tbody, #out .source-table tbody { border:0 }
+  #out .pick table:not(.model-list) thead {
+    display:table-header-group; position:absolute; width:1px; height:1px;
+    overflow:hidden; clip-path:inset(50%); white-space:nowrap; visibility:visible;
+  }
+  #out .pick table:not(.model-list) tbody tr, #out .source-table tbody tr {
+    display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px;
+    padding:16px; margin-bottom:12px; border:1px solid var(--line);
+    border-radius:12px; background:var(--card);
+  }
+  #out .pick table:not(.model-list) tbody td { grid-column:span 1 }
+  #out .pick table:not(.model-list) tbody td.identity,
+  #out .pick table:not(.model-list) tbody td[data-col="Get torrent"],
+  #out .pick table:not(.model-list) tbody td[data-col="Rate"] { grid-column:1/-1 }
+  #out .pick table:not(.model-list) td[data-col="Get torrent"]:has(a.icon[href^="magnet:"]) {
+    display:flex; align-items:stretch; gap:8px;
+  }
+  #out .pick table:not(.model-list) td[data-col="Get torrent"]:has(a.icon[href^="magnet:"])::before { content:none }
+  #out .pick table:not(.model-list) td[data-col="Get torrent"] a.icon[href^="magnet:"] {
+    flex:1 1 auto; width:auto; min-height:44px; gap:8px; margin:0;
+    color:var(--gold); border-color:var(--gold);
+  }
+  #out .pick table:not(.model-list) td[data-col="Get torrent"] a.icon[href^="magnet:"]::after { content:"Magnet" }
+  #out .pick table:not(.model-list) td[data-col="Get torrent"] button.copy { width:44px; min-height:44px; margin:0 }
+}
+
+/* Model details use the same header and raised surface as the catalogue. */
+@media (min-width:601px) {
+  .model-view .wordmark span { font-size:1.5rem }
+  .model-view .wordmark img { width:40px; height:40px }
+}
+.torrent-panel { border:1px solid var(--line); border-radius:12px; background:var(--card) }
+.torrent-panel .torrent-head {
+  border:0; border-bottom:1px solid var(--line); border-radius:11px 11px 0 0;
+  color:var(--muted); font:600 .8125rem/1.4 Inter,system-ui,sans-serif;
+  text-transform:uppercase; letter-spacing:.06em;
+}
+.torrent-panel .torrent-row:last-child { border-bottom:0 }

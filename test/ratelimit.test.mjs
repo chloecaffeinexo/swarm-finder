@@ -2,7 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
 import { once } from 'node:events';
+import { gunzipSync } from 'node:zlib';
 import catalogue from '../endpoints/catalog.js';
+import { getCache } from '@vercel/functions';
 import { publish } from '../lib/store.mjs';
 import { allowCatalogue, allowRead, READ_LIMITS } from '../lib/ratelimit.mjs';
 
@@ -23,53 +25,32 @@ test('catalogue shares its rolling budget across concurrent requests', async () 
   assert.equal((await allowCatalogue(cache, 3660000)).ok, false);
 });
 
-test('HTTP catalogue rejects the fifth visitor before searching upstream', async t => {
-  const cache = store();
-  const context = Symbol.for('@vercel/request-context');
-  const previous = globalThis[context];
-  const wasVercel = process.env.VERCEL;
-  const httpFetch = globalThis.fetch;
-  let originCalls = 0;
-  t.mock.method(globalThis, 'fetch', async () => {
-    originCalls++;
-    throw Error('Unexpected upstream call');
-  });
-  globalThis[context] = { get: () => ({ cache }) };
-  process.env.VERCEL = '1';
-  const server = createServer(catalogue);
-  t.after(() => {
-    server.close();
-    if (previous === undefined) delete globalThis[context];
-    else globalThis[context] = previous;
-    if (wasVercel === undefined) delete process.env.VERCEL;
-    else process.env.VERCEL = wasVercel;
-  });
-  await publish({ openface: { rows: [], fetchedAt: Date.now() } });
-  server.listen(0, '127.0.0.1');
-  await once(server, 'listening');
-  const get = (query, ip, method = 'GET') => httpFetch(
-    'http://127.0.0.1:' + server.address().port + '/api/catalog?' + query,
-    { method, headers: { 'x-real-ip': '203.0.113.' + ip } },
-  );
-
-  const accepted = await Promise.all([1, 2, 3, 4].map(ip => get('view=sources', ip)));
-  for (const response of accepted) {
-    assert.equal(response.status, 200);
-    assert.match(response.headers.get('Vercel-CDN-Cache-Control'), /s-maxage=300/);
-    await response.json();
-  }
-  const refused = await get('q=org%2Fnew-model', 5);
-  assert.equal(refused.status, 429);
-  assert.equal(refused.headers.get('Cache-Control'), 'no-store');
-  assert.equal(refused.headers.has('Vercel-CDN-Cache-Control'), false);
-  const body = await refused.json();
-  assert.equal(Number(refused.headers.get('Retry-After')), body.retryAfter);
-  assert.ok(body.retryAfter > 0 && body.retryAfter <= 60);
-  assert.match(body.offline.snapshot, /^https:\/\/github\.com\//);
-  assert.equal(originCalls, 0);
-  const head = await get('view=sources', 6, 'HEAD');
-  assert.equal(head.status, 429);
-  assert.equal(await head.text(), '');
+test('budget bounds expensive listings while a cold visitor can fetch the saved snapshot', async t => {
+  const cache=store(), context=Symbol.for('@vercel/request-context'), previous=globalThis[context];
+  const wasVercel=process.env.VERCEL, httpFetch=globalThis.fetch;
+  let originCalls=0;
+  t.mock.method(globalThis,'fetch',async()=>{originCalls++;throw Error('Unexpected upstream call')});
+  globalThis[context]={get:()=>({cache})}; process.env.VERCEL='1';
+  const server=createServer(catalogue);
+  t.after(()=>{server.close();if(previous===undefined)delete globalThis[context];else globalThis[context]=previous;
+    if(wasVercel===undefined)delete process.env.VERCEL;else process.env.VERCEL=wasVercel});
+  const now=Date.now();
+  await publish({openface:{rows:[{site:'openface',repo:'org/model',infohash:'a'.repeat(40),seeders:3,fetchedAt:now}],fetchedAt:now},
+    family:{rows:[{site:'family',repo:'org/model'}],fetchedAt:now},hfmeta:{rows:[{site:'hfmeta',repo:'org/model'}],fetchedAt:now}});
+  for(let i=0;i<4;i++)await allowCatalogue(getCache(),now);
+  server.listen(0,'127.0.0.1');await once(server,'listening');
+  const get=(query,method='GET')=>httpFetch('http://127.0.0.1:'+server.address().port+'/api/catalog?'+query,
+    {method,headers:{'x-real-ip':'203.0.113.5'}});
+  const limited=await get('view=browse');assert.equal(limited.status,429);
+  const varied=await get('view=snapshot&extra=1');assert.equal(varied.status,400);
+  const response=await get('view=snapshot');assert.equal(response.status,200);
+  assert.match(response.headers.get('content-type'),/application\/gzip/);
+  assert.match(response.headers.get('Vercel-CDN-Cache-Control'),/s-maxage=900/);
+  const saved=JSON.parse(gunzipSync(Buffer.from(await response.arrayBuffer())));
+  assert.equal(saved.openface.rows[0].repo,'org/model');assert.equal(saved.openface.fetchedAt,now);
+  assert.equal('family' in saved,false);assert.equal('hfmeta' in saved,false);
+  const head=await get('view=snapshot','HEAD');assert.equal(head.status,200);assert.equal(await head.text(),'');
+  assert.equal(originCalls,0);
 });
 
 test('read limit allows a working session and stops a flood', async () => {

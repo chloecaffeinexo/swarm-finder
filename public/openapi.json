@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Swarm Finder Public API",
-    "version": "0.11.0",
+    "version": "0.11.1",
     "summary": "Public, read-only API for open-weight AI model BitTorrent swarms.",
     "description": "Read-only endpoints serving cached catalogue listings, bulk pack exports, 7- to 30-day seeder history, aggregate visit counts, daily dump metadata, feeds, sitemaps and mirror provenance. Unknown seeder counts are represented as null, never zero. Distinct infohashes represent separate swarms, and DHT peer estimates are reported separately from tracker counts.",
     "license": {
@@ -32,10 +32,11 @@
                 "popular",
                 "at-risk",
                 "worth-saving",
-                "sources"
+                "sources",
+                "snapshot"
               ]
             },
-            "description": "Catalogue view (default browse)."
+            "description": "Catalogue view (default browse). snapshot returns compressed saved feeds for local processing."
           },
           {
             "name": "q",
@@ -45,6 +46,15 @@
               "maxLength": 200
             },
             "description": "Free-text search query."
+          },
+          {
+            "name": "live",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": ["1"]
+            },
+            "description": "Request an optional live source lookup for a search or model. The shared catalogue processing budget applies; when it is exhausted the API can return 429 and the browser can use saved snapshot data."
           },
           {
             "name": "model",
@@ -228,6 +238,9 @@
               }
             },
             "content": {
+              "application/gzip": {
+                "schema": { "type": "string", "format": "binary" }
+              },
               "application/json": {
                 "schema": {
                   "oneOf": [

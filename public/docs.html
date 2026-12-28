@@ -65,6 +65,20 @@
   :focus-visible { outline:3px solid var(--gold); outline-offset:3px; }
   .skip { position:absolute; top:-10em; padding:1em; background:var(--paper); z-index:2; }
   .skip:focus { top:.4rem; }
+  /* The same calm gold-and-black surfaces and type scale as the catalogue. */
+  main { width:min(1280px,94%); padding:2rem 0 4rem; }
+  main h1 { font-size:clamp(2rem,3vw,2.4rem); letter-spacing:-.025em; }
+  main h2 { border:0; border-bottom:1px solid var(--line); padding:0 0 .6rem; margin:2.4rem 0 .8rem; letter-spacing:-.015em; scroll-margin-top:1rem; }
+  main p, main li { max-width:90ch; }
+  main .lede { max-width:90ch; }
+  main nav[aria-label="Sections"] { justify-content:flex-start; gap:.45rem; border:1px solid var(--line); border-radius:12px; background:var(--card); padding:.65rem; margin:1.4rem 0 2rem; }
+  main nav[aria-label="Sections"] a { min-height:40px; padding:.3rem .65rem; border:1px solid var(--line); border-radius:7px; color:var(--fg); font-size:.875rem; }
+  main nav[aria-label="Sections"] a:hover { color:var(--gold); border-color:var(--gold); }
+  main pre { max-width:100%; box-sizing:border-box; border-radius:10px; line-height:1.6; }
+  main table { display:block; max-width:100%; overflow-x:auto; border:1px solid var(--line); border-radius:10px; }
+  main th { background:var(--card); color:var(--muted); font:600 .8125rem/1.4 Inter,system-ui,sans-serif; text-transform:uppercase; letter-spacing:.06em; }
+  main button { border-radius:6px; }
+  @media (max-width:600px) { main { padding-top:1.25rem; } main nav[aria-label="Sections"] { gap:.35rem; } }
   @media (prefers-reduced-motion: reduce) { * { transition: none !important; scroll-behavior: auto !important; } }
 </style>
 <link rel="stylesheet" href="/static-nav.css">
@@ -92,8 +106,8 @@
   <h1>API &amp; data</h1>
   <p class="lede">Everything on this site is public and unauthenticated: no login, no API keys,
   no per-user tracking. All endpoints are read-only <code>GET</code> (or <code>HEAD</code>) and
-  read the cached catalogue, which refreshes on its own hourly schedule; a request never
-  triggers a fresh crawl. This page is plain HTML: read it in a browser, with curl, or with any
+  read the cached catalogue, which refreshes on its own hourly schedule. An optional
+  <code>live=1</code> lookup can check sources when capacity permits. This page is plain HTML: read it in a browser, with curl, or with any
   agent.</p>
   <nav aria-label="Sections">
     <a href="#limits">Rate limits</a>
@@ -115,10 +129,16 @@
   600 requests an hour with a 20-request burst window of 10 seconds. Responses carry
   <code>X-RateLimit-Limit</code> and <code>X-RateLimit-Remaining</code>; a 429 carries
   <code>Retry-After</code>. The limit keys on the platform-set forwarded address, never a
-  client-supplied header.</p>
+  client-supplied header. Expensive catalogue requests also share a smaller processing
+  budget. If it is reached, the site can use a saved snapshot in the browser; rating totals
+  and viewing ranks that the snapshot does not contain are marked unavailable.
+  Rating controls remain available while the voting service is online.</p>
 
   <h2 id="catalog">Catalogue: <code>GET /api/catalog</code></h2>
-  <p>The paginated catalogue, 50 models per page. Parameters: <code>view</code>
+  <p>The paginated catalogue, 50 models per page. Use <code>view=snapshot</code> to
+  obtain the saved feeds as a gzip file for local processing; it is not an export of
+  current votes or viewing ranks. The browser uses this as a fallback when needed.</p>
+  <p>Parameters: <code>view</code>
   (<code>browse</code>, <code>popular</code>, <code>at-risk</code>, <code>worth-saving</code>),
   <code>page</code>, <code>q</code> (name, <code>owner/name</code>, or a 40/64-character
   infohash; capped at 200 characters), <code>source</code>, <code>availability</code>,
@@ -189,7 +209,7 @@ curl -s "https://swarm.qcai.uk/feeds/at-risk.json"</code></pre>
   <h2 id="dump">Daily dump</h2>
   <p>The whole catalogue is built into a dated torrent every day, seeded and signed, and
   published over HTTPS. If this site is ever down, the dump still has everything.</p>
-  <table>
+  <table tabindex="0" aria-label="Daily dump locations">
     <caption>Daily dump locations</caption>
     <tr><th scope="col">What</th><th scope="col">Where</th></tr>
     <tr><td>Magnet of the current dump</td><td><code>https://data.qcai.uk/latest-magnet.txt</code></td></tr>

@@ -245,3 +245,51 @@ These exact accounts stayed on the neutral mark after the Hugging Face avatar re
 | [AngelSlim](https://huggingface.co/AngelSlim) | AngelSlim | Profile links to the AngelSlim documentation at angelslim.readthedocs.io | AngelSlim swirl from that documentation icon, not the Tencent mark, `public/brand-icons/angelslim.png` |
 | [TaylorAI](https://huggingface.co/TaylorAI) | Taylor | Profile links to trytaylor.ai and github.com/taylorai | Geometric wolf from the github.com/taylorai organisation avatar, `public/brand-icons/taylorai.png` |
 | [Tap-M](https://huggingface.co/Tap-M) | Tap | Profile links to tap.pm | Fingerprint from https://tap.pm/favicon.png, `public/brand-icons/tap-m.png` |
+
+## Original gold drawings, 28 December 2026
+
+These exact accounts were still on the neutral mark because their available official symbols were wordmarks, photographs, illustrations, or shapes that did not stay recognisable at 44px. Each now uses an original gold drawing made for this site. The drawings are not copies of company logos, and this note is not permission or trademark clearance. The account name stays visible as text. Accounts whose identity was not established stay on the neutral mark.
+
+| Publisher account | Profile name | Identity evidence | Original drawing |
+|---|---|---|---|
+| [thinkingmachines](https://huggingface.co/thinkingmachines) | Thinking Machines Lab | Profile names Thinking Machines Lab and links to thinkingmachines.ai | Rising bars, not the THINKING MACHINES wordmark |
+| [IndexTeam](https://huggingface.co/IndexTeam) | Index Team | Profile name Index Team. A collection credits the Index-1.9B family to Bilibili IndexTeam; that is model attribution, not a reason to use a bilibili mark | Stacked index bars |
+| [Marqo](https://huggingface.co/Marqo) | Marqo | Verified profile links to marqo.ai and github.com/marqo-ai | Magnifying glass |
+| [Alpha-VLLM](https://huggingface.co/Alpha-VLLM) | Alpha-VLLM | Profile links to github.com/Alpha-VLLM | Letter A |
+| [alphaedge-ai](https://huggingface.co/alphaedge-ai) | AlphaEdgeAI | Profile links to alphaedge-ai.com | Stepped edge |
+| [ecogpt](https://huggingface.co/ecogpt) | EcoGPT | Profile links to ecogpt.com and github.com/EcoGPT | Leaf |
+| [EmbeddedLLM](https://huggingface.co/EmbeddedLLM) | EmbeddedLLM | Profile links to embeddedllm.com and github.com/EmbeddedLLM | Chip |
+| [FlagRelease](https://huggingface.co/FlagRelease) | FlagRelease | Profile describes FlagRelease as a project built on FlagOS. The harbor.baai.ac.cn mention is not treated as ownership by BAAI | Flag |
+| [kibokolabs](https://huggingface.co/kibokolabs) | Kiboko Labs Ltd | Profile links to kibokolabs.com | Small animal face |
+| [WarlaxZ](https://huggingface.co/WarlaxZ) | Article Fiesta | Profile name Article Fiesta; links to articlefiesta.com | Open book |
+| [ampixa](https://huggingface.co/ampixa) | Ampixa Labs | Profile links to ampixa.com and github.com/ampixa | Waveform bars |
+| [Aryn](https://huggingface.co/Aryn) | Aryn Inc. | Profile links to aryn.ai | Document frame |
+| [baselabs](https://huggingface.co/baselabs) | baselabs | Profile links to labs.baseten.co, titled Base Labs, a research lab by Baseten. The drawing is not the Baseten mark | Flask |
+| [kaitchup](https://huggingface.co/kaitchup) | The Kaitchup | Profile links to kaitchup.substack.com and describes tutorials and models for open-weight LLMs | Open book |
+| [Kannaka](https://huggingface.co/Kannaka) | Kannaka Labs | Profile links to github.com/kannaka-labs and describes Kannaka Labs | Wave |
+| [kredor](https://huggingface.co/kredor) | KREDOR | Verified profile; links to kredor.com; details say NLP, dictation | Speech bubble |
+| [MorbidCorp](https://huggingface.co/MorbidCorp) | HEIR | Account name MorbidCorp; profile links to morbid.ai; published models are Morbid actuarial and insurance models. The display name HEIR is not treated as a separate company | Bookmark |
+| [MYZY-AI](https://huggingface.co/MYZY-AI) | MYZY-AI | Model card for Muyan-TTS points to github.com/MYZY-AI/Muyan-TTS. The profile link chatpods.com is a parked lander and is not used as identity | Speaker |
+| [NeuML](https://huggingface.co/NeuML) | NeuML | Verified profile links to neuml.com and github.com/neuml | Connected nodes |
+| [raxcore-dev](https://huggingface.co/raxcore-dev) | RaxCore | Profile links to raxcore.dev and github.com/raxcore-dev | Hexagon core |
+| [rinna](https://huggingface.co/rinna) | rinna Co., Ltd. | Verified profile links to rinna.co.jp and github.com/rinnakk | Speech bubble |
+| [sbintuitions](https://huggingface.co/sbintuitions) | SB Intuitions | Profile links to sbintuitions.co.jp | Spark |
+| [sfumato-ai](https://huggingface.co/sfumato-ai) | sfumato-ai | Model card says the weights were built by Sfumato and links to github.com/sfumato-ai/tela. sfumato.ai is a parked domain | Cloud |
+| [Timegravity](https://huggingface.co/Timegravity) | Timegravity Labs Private Limited | Profile links to timegravity.ai | Clock |
+| [videosdk-live](https://huggingface.co/videosdk-live) | videosdk.live | Verified profile links to videosdk.live and github.com/videosdk-live | Video camera |
+| [vidore](https://huggingface.co/vidore) | Vidore | Profile name Vidore. The profile says the ViDoRe benchmark was developed by ILLUIN Technology; that is not treated as ownership, and the ILLUIN mark is not used | Document with an eye |
+| [YituTech](https://huggingface.co/YituTech) | YITU Technology | Profile name YITU Technology; links to github.com/yitu-opensource, whose organisation title is YITUTech | Letter Y |
+
+Left on the neutral mark:
+
+| Account | Why |
+|---|---|
+| [cognitivecomputations](https://huggingface.co/cognitivecomputations) | One member, no public models, and the profile links to the placeholder somewebsitebla.com. The default avatar gives no mark, and the account is not treated as the separately mapped dphn account. |
+| [codellama](https://huggingface.co/codellama) | The profile says this is an unofficial organisation for Code Llama and points to Meta Llama for the official repositories. It is not mapped to Meta, and an original publisher mark would overstate that unofficial account. |
+| [vmo247](https://huggingface.co/vmo247) | Profile name Arizona, no linked site, landscape photograph avatar. A model card repeats Google Gemma authorship. The account identity is not established. |
+
+## Original gold monograms, 28 December 2026
+
+Catalogue publisher accounts that still used the neutral mark, and whose identity is the account itself, now use an original gold monogram. The letters are taken from the account name already shown beside the mark. A circle or rounded square is chosen from the account name. These drawings are not copies of company logos, and this note is not permission or trademark clearance. Community accounts named after another project are not mapped to that project's logo.
+
+The earlier original drawings remain. Accounts whose identity is not established stay on the neutral mark, including cognitivecomputations, codellama and vmo247. A catalogue label that is a model title rather than a publisher account also stays neutral.

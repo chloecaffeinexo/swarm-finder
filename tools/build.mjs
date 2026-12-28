@@ -4,7 +4,12 @@ import {cpSync, mkdirSync, writeFileSync, readFileSync, rmSync} from 'node:fs';
 import {views, viewHtml} from '../lib/views.mjs';
 import {noticeScript} from './site-notice.mjs';
 import {bundledListing} from './bundle-listing.mjs';
+import {validateFallback} from './validate-fallback.mjs';
 
+// A release without this asset strands first-time visitors during an outage.
+// Check before the builder touches any previous output.
+const backup=process.env.SWARM_FALLBACK || 'data/release-fallback.json.gz';
+validateFallback(readFileSync(backup));
 const out='.vercel/output';
 const json=(path,data)=>writeFileSync(path,JSON.stringify(data,null,2));
 // Wipe any previous output first (audit fix 11): a stale function directory
@@ -13,6 +18,13 @@ const json=(path,data)=>writeFileSync(path,JSON.stringify(data,null,2));
 rmSync(out,{recursive:true,force:true});
 mkdirSync(out,{recursive:true});
 cpSync('public',out+'/static',{recursive:true});
+// A packaged snapshot lets a cold browser recover without the API.
+if (backup) {
+  cpSync(backup,out+'/static/catalogue-backup.json.gz');
+  for (const name of ['catalog','catalogue-view','reported','search','magnet','suggestions'])
+    cpSync('lib/'+name+'.mjs',out+'/static/'+name+'.mjs');
+}
+
 // The page script ships self-contained: the module import it used to carry
 // broke every archived copy (see tools/bundle-listing.mjs). Writing it over
 // the copied file keeps the emitted site's one script path unchanged.
@@ -74,6 +86,7 @@ for (const name of ['catalog','refresh','vote','view','dump','page','feed','hist
   // Every function bundles lib too: the read limits made dump import
   // lib/ratelimit.mjs, and a dump bundle without lib crashes at module load.
   cpSync('lib',dir+'/lib',{recursive:true});
+  if (backup && ['catalog','page','status','sitemap'].includes(name)) cpSync(backup,dir+'/swarm-catalog.json.gz');
   // The page function serves the same shell as the home page, with the model's head injected.
   if (name==='page') cpSync('public/index.html',dir+'/page.html');
   cpSync('package.json',dir+'/package.json');
