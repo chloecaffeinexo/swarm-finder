@@ -42,7 +42,7 @@ form button { min-height:44px; padding-inline:1.6rem; text-transform:uppercase; 
 form input { min-height:44px }
 .fresh,#sources,footer,.sources,.meta,#intro,#status,.empty { font-size:.875rem; color:var(--muted) }
 .fresh { margin:.45rem 0 0; gap:0 1rem }
-#freshness { margin-right:0 }
+#freshness { margin-right:0; font-size:.9em; color:var(--muted) }
 .fresh button,#reset { padding:0; background:none; border:0; color:var(--gold); min-height:40px }
 details { border-block-end:1px solid var(--line); padding:.5rem 0 }
 summary { font-weight:600; padding-block:.55rem; min-height:40px }

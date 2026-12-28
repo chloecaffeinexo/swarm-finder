@@ -58,5 +58,5 @@ test('a current reply needs a complete import, and an expired miss is unchecked'
   assert.match(sourceStatus({...source,failed:true},ok,now).reason,/import failed/);
   assert.match(sourceStatus({...source,latestObservedAt:0},ok,now).reason,/observations overdue/);
   assert.equal(sourceStatus(source,{at:now,ok:false},now).state,'offline');
-  assert.equal(sourceStatus(source,{at:now-3600001,ok:false},now).state,'unchecked');
+  assert.equal(sourceStatus(source,{at:now-26*3600000-1,ok:false},now).state,'unchecked');
 });

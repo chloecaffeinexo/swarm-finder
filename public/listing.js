@@ -535,7 +535,7 @@ const HELP = {
   variant: ['What is a variant?', 'Each row is a separate torrent. A quantised version can use less memory. Check its file size and format.'],
   dht: ['What are DHT peers?', 'An estimate of clients on the network. Some may still be downloading. It is an estimate only, separate from the tracker counts and the reported seeds and leechers.'],
   revision: ['What is a revision?', 'The version of the model files used to build this torrent.'],
-  status: ['How are source statuses decided?', 'A successful check and complete import are Healthy. Incomplete data is Partial. No answer means the last check received no reply. Checks expire after one hour.'],
+  status: ['How are source statuses decided?', 'Answered last check means the source responded and its import completed. Incomplete data is Partial. No answer means the last check received no reply. Checks expire after 26 hours.'],
 };
 let helpId = 0;
 function help(key) {
@@ -647,7 +647,7 @@ function details(item, next, open) {
     const python = p.sites.some(s => s.hasPythonCode === true);
     const gated = p.sites.find(s=>s.gated);
     const warning = [python ? 'Python files inside' : '', gated && !p.magnet ? (gated.termsName || 'Licence required') : '',
-      !p.magnet ? 'No magnet' : '', p.peak === 0 ? 'No seeds observed in six hours' :
+      !p.magnet ? 'No magnet' : '', p.peak === 0 ? (next.savedRanking?'No seeds in six hours before last update':'No seeds observed in six hours') :
         p.peak > 0 && p.peak <= 2 ? 'At risk' : ''].filter(Boolean).join(' · ');
     const counts = p.reportedSeeds === undefined
       ? '<span>'+count(p.seeders)+'<small class="count-note">Leading report</small></span>'
@@ -1930,7 +1930,7 @@ function setFreshness(next) {
     : 'Update time unknown';
   el('warning').textContent=[
     next.partial?'Live lookup incomplete. Showing catalogue matches.':'',
-    next.savedRanking?'Showing the last saved ranking. Counts are historical.':'',
+    next.savedRanking?'Showing results from the last update. Counts are historical.':'',
     next.snapshotFallback?'Rating totals, viewing ranks, related versions and live history are unavailable in saved results.':'',
     next.degraded?(next.snapshotFallback?'Showing saved reports.':'Refresh unavailable. Showing saved reports.'):'',
   ].filter(Boolean).join(' ');
@@ -1939,7 +1939,7 @@ function setFreshness(next) {
 function renderSources(next) {
   const pings=new Map((next.pings || []).map(p=>[p.name,p]));
   const states={
-    healthy:['✓','Healthy'], partial:['◐','Partial'], offline:['×','No answer'], unchecked:['·','Unchecked'],
+    healthy:['✓','Answered last check'], partial:['◐','Partial'], offline:['×','No answer'], unchecked:['·','Unchecked'],
   };
   const opened=new Set([...el('out').querySelectorAll('details[open]')].map(d=>d.id));
   const rows=next.sources.filter(s=>s.site!=='worthsaving').map(s=>{
@@ -1968,7 +1968,7 @@ function renderSources(next) {
   // per-source table does: refresh cycle, DHT publication, dump age.
   const strip=[
     next.lastFetch?'Catalogue updated '+age(next.lastFetch):'Catalogue update time unknown',
-    next.degraded?'Refresh currently unavailable':'Refresh targets hourly',
+    next.degraded?'Refresh currently unavailable':'Updates daily',
     dht ? (dht.published ? 'DHT estimates published '+age(dht.measuredAt)+(dht.stale?' · no fresh publication':'')+
       ' · '+count(dht.hashes)+' hashes' : 'DHT estimates not published yet') : '',
     '<span id="dumpStatus"></span>',
@@ -1980,7 +1980,7 @@ function renderSources(next) {
     (dht ? '<details><summary>DHT estimates</summary><p>'+
       (dht.published ? 'Published '+age(dht.measuredAt)+(dht.stale?' · No fresh publication':'') : 'No publication yet')+
       ' · '+count(dht.hashes)+' hashes</p></details>' : '')+
-    '<details><summary>Coverage and refresh schedule</summary><p>Checks target hourly. Each site updates at its own pace. Pirate Face is sampled in batches. The tracker check covers independently listed public hashes.</p>'+
+    '<details><summary>Coverage and refresh schedule</summary><p>Checks target daily. Each site updates at its own pace. Pirate Face checks known served torrents in batches; other packs and new models are sampled over multiple updates. Older unchecked listings keep their last observation. The tracker check covers independently listed public hashes.</p>'+
     (next.gaps||[]).map(g=>'<p><strong>'+esc(g.site)+'</strong> '+esc(g.reason)+'</p>').join('')+'</details>'+
     '<details id="recentChanges"><summary>Recent changes</summary><span id="recentList" class="count-note">Loading…</span>'+
     '<p><a href="https://github.com/chloecaffeinexo/swarm-finder/blob/main/CHANGELOG.md" rel="noopener">Full changelog on GitHub</a></p></details>';
@@ -2066,9 +2066,9 @@ function render() {
   notice.className=delayed.some(s=>s.state==='offline')?'ping offline':
     delayed.some(s=>s.state==='partial')?'ping partial':'ping unchecked';
   el('intro').innerHTML=popular ? (data.savedRanking ? 'Ranked by activity at the last saved update.' : 'Ranked by activity from one recent torrent report.') :
-    risk ? (el('availability').value==='low'?'One or two seeds observed in six hours.':introServed) :
+    risk ? (data.savedRanking?'Based on reports from the six hours before the last update.':el('availability').value==='low'?'One or two seeds observed in six hours.':introServed) :
     view==='browse' ? (homeRisk!=null && !query ? '<a href="/at-risk">'+count(homeRisk)+' '+(homeRisk===1?'model is':'models are')+
-      ' at risk right now</a> &middot; seeders welcome' : '') :
+      ' at risk at the last update</a> &middot; seeders welcome' : '') :
     introServed;
   el('intro').innerHTML+=' <span class="count-note">'+(usesTotals?'Seeders add reported counts across torrents and sources; the same seeder can appear more than once.':risk?'Seeders are from the at-risk torrent.':'Seeders are from the leading torrent.')+' Downloads are shown where available.</span>';
   const head=['Model','Format','Downloads','Size','Seeders','Leechers',...(risk?['Days at risk']:[]),'Get torrent','Watch','Rate']

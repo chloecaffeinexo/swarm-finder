@@ -125,8 +125,8 @@ export function evaluateHealth(data, now = Date.now()) {
   const problems = [];
   const age = data.lastFetch ? Math.round((now - data.lastFetch) / 60000) : null;
   if (age == null) problems.push('The catalogue has never reported a fetch time.');
-  else if (age > 150) problems.push(`The catalogue has not refreshed for ${age} minutes (the schedule fires hourly).`);
-  else if (age > 90) problems.push(`The catalogue is ${age} minutes old, past its 90-minute freshness flag.`);
+  else if (age > 27*60) problems.push(`The catalogue has not refreshed for ${age} minutes (the schedule fires daily).`);
+  else if (age > 26*60) problems.push(`The catalogue is ${age} minutes old, past its 26-hour freshness flag.`);
   for (const s of data.sources || []) {
     if (!s.count) problems.push(`${s.site} returned no listings.`);
     else if (s.failed) problems.push(`${s.site} failed its last fetch and is serving retained rows` +

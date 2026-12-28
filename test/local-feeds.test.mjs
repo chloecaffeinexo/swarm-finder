@@ -35,12 +35,20 @@ test('a fresh loaded snapshot is published locally without Vercel, and served ag
   assert.equal(onDisk.updated, t0);
 });
 
-test('a stale snapshot is never published as fresh', async () => {
+test('a daily snapshot publishes historical rankings with the original timestamp', async () => {
   resetLocalFeedMemory();
   const file = await tmpFile();
   const load = async () => ({ feeds: feeds(t0 - 3 * H), mirror: true });
+  const published=await readLocalPublishedFeeds({ now: t0, load, file });
+  assert.equal(published.updated,t0-3*H);
+  assert.match(published.xml.popular,/org\/active/);
+});
+
+test('a snapshot older than the daily grace window is not published', async () => {
+  resetLocalFeedMemory();
+  const file = await tmpFile();
+  const load = async () => ({ feeds: feeds(t0 - 27 * H), mirror: true });
   assert.equal(await readLocalPublishedFeeds({ now: t0, load, file }), null);
-  await assert.rejects(readFile(file, 'utf8'));
 });
 
 test('an earlier publication is kept, not refreshed, once the snapshot goes stale', async () => {
@@ -50,14 +58,14 @@ test('an earlier publication is kept, not refreshed, once the snapshot goes stal
   const published = await readLocalPublishedFeeds({ now: t0 + 60000, load: fresh, file });
   assert.equal(published.updated, t0 + 60000);
   // Same snapshot, now three hours old: no republication, the old time stands,
-  // and the endpoint's two-hour rule then reports it stale.
+  // and the endpoint keeps it available through the daily window.
   const stale = await readLocalPublishedFeeds({ now: t0 + 3 * H, load: fresh, file });
   assert.equal(stale.updated, t0 + 60000);
-  // A newer snapshot that is itself stale is not published either.
+  // A newer snapshot is published at its actual snapshot time.
   const newerStale = async () => ({ feeds: feeds(t0 + 90 * 60000) });
   const kept = await readLocalPublishedFeeds({ now: t0 + 3 * H, load: newerStale, file });
-  assert.equal(kept.updated, t0 + 60000);
-  assert.equal(kept.snapshotTime, t0);
+  assert.equal(kept.updated, t0 + 90 * 60000);
+  assert.equal(kept.snapshotTime, t0 + 90 * 60000);
 });
 
 test('entry IDs continue across newer snapshots and across a restart', async () => {

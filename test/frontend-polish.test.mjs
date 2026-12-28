@@ -126,7 +126,7 @@ test('Sources opens with a one-line status strip for refresh, DHT and dump',()=>
   const html=elements.get('out').innerHTML;
   assert.match(html,/class="status-line"/);
   assert.match(html,/Catalogue updated 12 minutes ago/);
-  assert.match(html,/Refresh targets hourly/);
+  assert.match(html,/Updates daily/);
   assert.match(html,/DHT estimates published 12 minutes ago · 4021 hashes/);
   assert.match(html,/id="dumpStatus"/);
   assert.match(html,/A dash means unknown/);

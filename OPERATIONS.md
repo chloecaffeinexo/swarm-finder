@@ -17,7 +17,7 @@ Set `"active": null` to hide the banner or use a message name such as `"active":
 ## The three things that are actually independent
 
 The site is the convenience layer. Three things sit behind it and none of them
-depends on the hourly Vercel schedule that does the refreshing:
+depends on the daily Vercel schedule that does the refreshing:
 
 | Thing | Where | What it survives |
 |---|---|---|
@@ -26,7 +26,7 @@ depends on the hourly Vercel schedule that does the refreshing:
 | DHT estimates | `dht` branch, `dht-latest.json`, written by the daily Action | Anything on Vercel; the file is on GitHub |
 
 The site already reads the rolling snapshot by itself when its own cache is
-missing or older than 90 minutes (`lib/store.mjs`), and marks the response
+missing or older than 26 hours (`lib/store.mjs`), and marks the response
 `mirror: true` when it does. So "the catalogue has stopped updating" and "the
 site is showing nothing" are different failures with different answers.
 
@@ -71,7 +71,7 @@ expensive-listing budget. It filters and sorts that data locally. Complete respo
 can be reused by the CDN for 15 minutes; cached counts and votes can lag. If viewing
 ranks and rating totals are not in the snapshot the interface labels them unavailable.
 The snapshot endpoint is exempt from the global catalogue budget, so its own traffic,
-cold-start CPU, transfer and the hourly refresh must be monitored separately.
+cold-start CPU, transfer and the daily refresh must be monitored separately.
 
 On the observed snapshot the browser payload is about 1.13 MiB gzip after omitting
 two enrichment ledgers that the fallback does not use; first serialisation and

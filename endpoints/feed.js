@@ -6,6 +6,8 @@ import { clientIp } from '../lib/client-ip.mjs';
 import { sendCached } from '../lib/hot-cache.mjs';
 
 const VIEWS=new Set(['popular','at-risk','worth-saving']);
+export const feedIsCurrent = (updated, now = Date.now()) =>
+  Number.isFinite(updated) && updated <= now && now-updated < 26*3600000;
 // Feeds are published by the refresh cycle and served from the cache. This
 // endpoint never collects anything itself, so a feed reader can never be used
 // to make the site fetch from a source.
@@ -31,7 +33,7 @@ export default async function handler(req,res) {
     // this app already loaded instead of answering 503 on every request.
     const stored=process.env.VERCEL ? await readPublishedFeeds(getCache()) : await readLocalPublishedFeeds();
     const body=json ? stored?.json?.[view] : stored?.xml?.[view];
-    if (!body || !Number.isFinite(stored.updated) || Date.now()-stored.updated>=2*3600000) {
+    if (!body || !feedIsCurrent(stored.updated)) {
       res.statusCode=503;res.setHeader('Cache-Control','no-store');
       return res.end('Feed unavailable or stale. Try again shortly.');
     }

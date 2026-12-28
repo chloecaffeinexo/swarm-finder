@@ -17,13 +17,13 @@ test('a healthy site produces no problems, so a cron run stays silent', () => {
 });
 
 test('a stale catalogue is reported in minutes, with the schedule interval', () => {
-  const problems = evaluateHealth({ ...healthy, lastFetch: now - 300 * minute }, now);
+  const problems = evaluateHealth({ ...healthy, lastFetch: now - 1700 * minute }, now);
   assert.equal(problems.length, 1);
-  assert.match(problems[0], /not refreshed for 300 minutes/);
-  assert.match(problems[0], /hourly/);
-  // Past the site's own 90-minute freshness flag, before it is an outage.
-  const late = evaluateHealth({ ...healthy, lastFetch: now - 100 * minute }, now);
-  assert.match(late[0], /100 minutes old, past its 90-minute freshness flag/);
+  assert.match(problems[0], /not refreshed for 1700 minutes/);
+  assert.match(problems[0], /daily/);
+  // Past the 26-hour freshness flag, before the 27-hour outage threshold.
+  const late = evaluateHealth({ ...healthy, lastFetch: now - 1570 * minute }, now);
+  assert.match(late[0], /1570 minutes old, past its 26-hour freshness flag/);
   // A response with no fetch time at all is a problem, not a pass.
   assert.match(evaluateHealth({ ...healthy, lastFetch: null }, now)[0], /never reported a fetch time/);
 });
@@ -112,7 +112,7 @@ test('evaluateHealth and fmtStatus surface dump states and retained rows separat
 
   assert.equal(classifyCatalogueState({ fetchedAt: now - 10 * 60000, degraded: false, mirror: false }, now), 'current');
   assert.equal(classifyCatalogueState({ fetchedAt: now - 75 * 60000, degraded: false, mirror: false }, now), 'current');
-  assert.equal(classifyCatalogueState({ fetchedAt: now - 91 * 60000, degraded: false, mirror: false }, now), 'delayed');
+  assert.equal(classifyCatalogueState({ fetchedAt: now - 1561 * 60000, degraded: false, mirror: false }, now), 'delayed');
   assert.equal(classifyCatalogueState({ fetchedAt: 0 }, now), 'unavailable');
 
   const statusText = fmtStatus({

@@ -77,7 +77,7 @@ json(out+'/config.json',{
     {src:'/feeds/(popular|at-risk|worth-saving)\\.json',dest:'/api/feed?view=$1&format=json'},
     {handle:'filesystem'}
   ],
-  schedules:{'swarm-refresh':{schedule:'0 * * * *',function:'api/refresh'}}
+  schedules:{'swarm-refresh':{schedule:'0 0 * * *',function:'api/refresh'}}
 });
 for (const name of ['catalog','refresh','vote','view','dump','page','feed','history','sitemap','visit','visits','status']) {
   const dir=out+'/functions/api/'+name+'.func';

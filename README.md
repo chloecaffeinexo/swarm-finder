@@ -167,7 +167,7 @@ clock, so the list survives even if this site is down: a dated
 plus a README, announced on open trackers. The magnet and torrent file for
 today's dump are under **Help & FAQs**. The daily magnet is also available at
 <https://data.qcai.uk/latest-magnet.txt>. Seeders welcome. The live site
-stays the better tool: it refreshes hourly, and search, At risk and
+stays the better tool: it refreshes daily, and search, At risk and
 Worth saving only exist there.
 
 ## What the numbers mean
@@ -184,7 +184,8 @@ Worth saving only exist there.
   a positive report anywhere in the window disqualifies the pack. Choose **1–2 seeders**
   for packs whose six hour peak is one or two. The qualifying pack leads the model's row,
   and any seeded packs of the same model sit inside it. A tracker can miss peers on other
-  trackers or DHT. Zero is a reason to check a pack, not proof the model has disappeared.
+  trackers or DHT. Between daily updates the last ranking is shown as historical once
+  the six-hour window has passed. Zero is a reason to check a pack, not proof the model has disappeared.
 - **Trackers** counts distinct tracker URLs in the magnet or, if absent, the tracker reports
   published by the source. Expand the row to see the available breakdown. Listed endpoints
   can be offline. Webseeds and completed downloads are separate from current peers.
@@ -247,10 +248,9 @@ source lookup with `live=1` when capacity permits. Export-all and some live deta
 still require the API. Cache eviction and concurrent instances
 can weaken the shared budget.
 
-The private Vercel Schedule emitted by `tools/build.mjs` targets hourly. Hobby includes a
+The private Vercel Schedule emitted by `tools/build.mjs` targets daily. Hobby includes a
 [15-minute timing window](https://vercel.com/docs/schedules/limits). A 31-day month targets
-744 runs before manual invocations, out of 5,000 shared team runs. This uses Schedules beta.
-A conventional Hobby cron job cannot run that frequently.
+31 runs before manual invocations, out of 5,000 shared team runs. This uses Schedules beta.
 
 `endpoints/refresh.js` runs the source adapters in `lib/import.mjs`. Each cycle also
 enriches unknown quantisation, size and licence details from the model repository, capped
@@ -278,7 +278,7 @@ the rolling [mirror release](https://github.com/chloecaffeinexo/swarm-finder/rel
 
 A daily GitHub workflow (`.github/workflows/dht-estimate.yml`) walks the DHT for every v1
 infohash in the catalogue and publishes the peer estimates to the `dht` data branch. The
-refresh cycle ingests `dht-latest.json` from there at most hourly, into its own cache entry,
+refresh cycle ingests `dht-latest.json` from there daily, into its own cache entry,
 so a stopped or failed estimator changes nothing about the catalogue. The dependency
 (`bittorrent-dht`, in `tools/dht/`) runs only inside that workflow; the site and the CLI
 stay zero-dependency.
@@ -287,7 +287,7 @@ A weekly GitHub workflow (`.github/workflows/archive-snapshot.yml`) saves the si
 pages to the Wayback Machine every Tuesday at 03:00 UTC, so the site stays viewable through
 the Internet Archive if it is ever down. A failed save fails the run.
 Scheduled jobs can run late. If the cache is missing or overdue, the server checks the backup.
-The site flags delays over 90 minutes. A warm instance reuses data briefly and the CDN may
+The site flags delays over 26 hours. A warm instance reuses data briefly and the CDN may
 serve a response for up to 90 seconds. The page checks for updates hourly when
 visible and idle. Keep the pointer inside the results or select Refresh to control this.
 Refresh reads the latest available snapshot. It does not force every tracker to respond.
@@ -416,7 +416,7 @@ adds a visitor. No addresses, user agents or per-person records are stored. The 
 
 Atom feeds for feed readers: `popular`, `at-risk` and `worth-saving`, each listing up to 50
 models with the site's own ordering, a link to the model and its magnet where one exists.
-Published by the hourly refresh cycle and served from the cache; an entry keeps its
+Published by the daily refresh cycle and served from the cache; an entry keeps its
 publish time while it stays in the list and receives a new one if it returns after leaving.
 `Content-Type: application/atom+xml`, cached for 15 minutes. `503` when no fresh publication
 exists, `429` when the shared read limit is reached. The page head carries the three feeds as

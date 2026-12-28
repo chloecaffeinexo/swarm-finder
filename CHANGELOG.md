@@ -2,6 +2,14 @@
 
 Keep only the ten most recent entries. Move older entries to Backups/CHANGELOG-archive.md.
 
+## Unreleased · Daily catalogue updates
+
+Catalogue checks target once a day. Pirate Face's batch endpoint refreshes
+matching known torrents; entries not rechecked stay available with their
+original timestamps. Historical Popular
+and At risk results remain labelled. The update time is shown in smaller text.
+The saved feeds and health checks allow for the daily schedule.
+
 ## 27 December 2026 · Catalogue redesign (v0.11.0)
 
 The shared Find a model banner and search appear on catalogue and model pages,
