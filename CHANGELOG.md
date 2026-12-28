@@ -2,7 +2,7 @@
 
 Keep only the ten most recent entries. Move older entries to Backups/CHANGELOG-archive.md.
 
-## 28 December 2026 · Catalogue consistency and resilience (v0.11.1)
+## 27 December 2026 · Catalogue redesign (v0.11.0)
 
 The catalogue, Worth saving and Sources use consistent compact rows and table
 panels. Model, API and data, and privacy pages follow the same design. The local
@@ -18,8 +18,6 @@ unavailable; voting remains available when its service is online. Search and mod
 requests use the saved catalogue by default; API clients can request a live source
 lookup with `live=1` when capacity permits. Complete responses can be reused by the
 CDN for 15 minutes.
-
-## 27 December 2026 · Catalogue redesign (v0.11.0)
 
 The catalogue redesign adds the golden
 swarm, responsive catalogue cards and navigation, list and grid views, and

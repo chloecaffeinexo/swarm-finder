@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Swarm Finder Public API",
-    "version": "0.11.1",
+    "version": "0.11.0",
     "summary": "Public, read-only API for open-weight AI model BitTorrent swarms.",
     "description": "Read-only endpoints serving cached catalogue listings, bulk pack exports, 7- to 30-day seeder history, aggregate visit counts, daily dump metadata, feeds, sitemaps and mirror provenance. Unknown seeder counts are represented as null, never zero. Distinct infohashes represent separate swarms, and DHT peer estimates are reported separately from tracker counts.",
     "license": {
