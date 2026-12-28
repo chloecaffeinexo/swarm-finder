@@ -28,7 +28,8 @@ test('a model page names the model in its head and uses the shared model card',(
   assert.match(html,/og:image" content="https:\/\/swarm\.qcai\.uk\/og-model-1200x630\.png"/);
   assert.match(html,/twitter:image" content="https:\/\/swarm\.qcai\.uk\/og-model-1200x630\.png"/);
   assert.match(html,/<h1 id="results"[^>]*>meta-llama\/Llama-3\.1-8B<\/h1>/);
-  assert.doesNotMatch(html,/class="hero"/);
+  assert.match(html,/class="hero"/);
+  assert.match(html,/<p class="hero-title">x<\/p>/);
   assert.doesNotMatch(html,/content="old"/);
 });
 

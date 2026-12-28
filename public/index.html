@@ -45,8 +45,7 @@
 <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
 <meta name="theme-color" content="#0a0908">
 <script>try { var t = localStorage.getItem('theme'); if (t === 'light' || t === 'high-visibility') document.documentElement.setAttribute('data-theme', t); } catch (e) {}
-// The hero and its larger search belong to the browse home page only, so mark the root
-// here, before first paint, rather than letting the layout settle and then move.
+// Mark Browse before first paint for its route-specific results layout.
 try { if (location.pathname.replace(/\/+$/, '') === '') document.documentElement.classList.add('home'); } catch (e) {}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -156,7 +155,7 @@ try { if (location.pathname.replace(/\/+$/, '') === '') document.documentElement
     <div class="hero-copy"><h1>Find a model<span>.</span></h1>
     <p>Search open-weight AI models across torrent sites.</p></div>
   </section>
-  <form role="search" id="f">
+  <form role="search" id="f" action="/">
     <span class="search-field">
       <svg class="search-glyph" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17 17l5 5M19 10.5a8.5 8.5 0 1 1-17 0 8.5 8.5 0 1 1 17 0"/></svg>
       <input type="search" id="q" name="q" aria-label="Search models" placeholder="Model, owner or hash" maxlength="200">

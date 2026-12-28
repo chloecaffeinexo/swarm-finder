@@ -4,6 +4,10 @@ Keep only the ten most recent entries. Move older entries to Backups/CHANGELOG-a
 
 ## 27 December 2026 · Catalogue redesign (v0.11.0)
 
+The shared Find a model banner and search appear on catalogue and model pages,
+with each page keeping its own heading. Search from model, Sources and Worth
+saving pages opens Browse.
+
 The catalogue, Worth saving and Sources use consistent compact rows and table
 panels. Model, API and data, and privacy pages follow the same design. The local
 publisher work adds 27 original gold drawings and 741 account-name monograms;

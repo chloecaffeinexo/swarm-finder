@@ -71,8 +71,8 @@ test('docs code blocks that scroll sideways can be reached by keyboard', () => {
 });
 
 test('the decorative swarm remains available in high visibility and forced colours', () => {
-  assert.doesNotMatch(css, /html\[data-theme="high-visibility"\]\.home #ornament\s*\{\s*display:\s*none/);
-  assert.match(css, /@media\(forced-colors:active\)\s*\{\s*html\.home #ornament\s*\{\s*color:CanvasText/);
+  assert.doesNotMatch(css, /html\[data-theme="high-visibility"\] #ornament\s*\{\s*display:\s*none/);
+  assert.match(css, /@media\(forced-colors:active\)\s*\{\s*html #ornament\s*\{\s*color:CanvasText/);
   assert.match(read('public/index.html'), /forced \? getComputedStyle\(canvas\)\.color/);
 });
 

@@ -138,7 +138,6 @@ if (view==='model') {
   // The server page already names the model in the heading and title; the
   // catalogue controls do not apply to one model's page.
   el('controls').hidden=true;
-  el('f').hidden=true;
 } else {
   if (view!=='browse') el('results').textContent=titles[view];
   if (view==='browse') {
@@ -154,15 +153,16 @@ if (view==='model') {
 document.querySelector('link[rel=canonical]').href='https://swarm.qcai.uk'+location.pathname;
 document.querySelector('nav a[href="'+location.pathname+'"]')?.setAttribute('aria-current','page');
 if (view!=='browse') {
-  el('q').placeholder='Filter these models';
-  el('f').querySelector('button[type=submit]').textContent='Filter';
+  if (view==='popular' || view==='at-risk') {
+    el('q').placeholder='Filter these models';
+    el('f').querySelector('button[type=submit]').textContent='Filter';
+  }
 }
 if (worth) {
-  // The Worth saving page mirrors Pirate Face's picks: no search, filters or pager.
-  el('f').hidden=true;
+  // Worth saving keeps its own picks; the search goes to Browse.
   el('controls').hidden=true;
 }
-if (sourcesView) {el('f').hidden=true;el('controls').hidden=true;}
+if (sourcesView) el('controls').hidden=true;
 let page=Math.max(1,Number(params.get('page'))||1);
 let query=el('q').value.trim();
 let data,controller;
@@ -2458,7 +2458,7 @@ followFooterLink();
 el('f').onsubmit=e=>{
   e.preventDefault();
   const term=el('q').value.trim();
-  if (view==='model') { location.assign('/?q='+encodeURIComponent(term)); return; }
+  if (view==='model' || worth || sourcesView) { location.assign('/?q='+encodeURIComponent(term)); return; }
   query=term;el('sort').options[0].textContent=query?'Relevance':'Most viewed';page=1;load();
 };
 for (const id of CONTROLS) el(id).onchange=()=>{

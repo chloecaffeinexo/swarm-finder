@@ -249,20 +249,18 @@ footer p,#sources p { max-width:80ch }
 }
 @media(prefers-reduced-motion:reduce) { * { transition:none!important; animation:none!important; scroll-behavior:auto!important } }
 
-/* ---- Home hero ----
-   The browse route opens with the point of the site and the search box, then the live
-   catalogue straight after it. viewHtml drops this whole section on /popular, /at-risk
-   and /worth-saving, so those pages keep their own single heading. Type, palette and the
-   cream-over-gold split follow qcai-dev-site/brand/STYLE-GUIDE.md, same as the wordmark. */
+/* ---- Shared catalogue hero ----
+   The banner and search appear above each catalogue or model page. Each route
+   keeps its own page heading; the banner is decorative on non-Browse views. */
 .hero { display:flex; flex-wrap:wrap; align-items:center; gap:.3rem 1rem; padding-top:.9rem }
-.hero h1 { font-size:clamp(1.55rem,2.6vw,2.15rem); color:var(--gold) }
+.hero :is(h1,.hero-title) { font-size:clamp(1.55rem,2.6vw,2.15rem); color:var(--gold) }
 .hero-stats { margin:0 0 0 auto; font:.82rem/1.5 var(--mono); color:var(--muted) }
 .hero-stats strong { color:var(--fg) }
 html.home form { margin-top:.55rem }
 /* The results heading is the page title on each route. */
 .heading :is(h1,h2) { margin:0; font:800 clamp(1.85rem,3vw,2.3rem)/1.15 "Big Shoulders Display",Impact,sans-serif; text-transform:uppercase; letter-spacing:.02em; overflow-wrap:anywhere }
-@media(max-width:680px) { .heading :is(h1,h2) { font-size:2rem } .hero h1 { letter-spacing:-.01em } }
-@media(forced-colors:active) { .hero h1 { color:CanvasText; background:none } }
+@media(max-width:680px) { .heading :is(h1,h2) { font-size:2rem } .hero :is(h1,.hero-title) { letter-spacing:-.01em } }
+@media(forced-colors:active) { .hero :is(h1,.hero-title) { color:CanvasText; background:none } }
 
 #filters,#tools { width:100%; order:1; display:flex; align-items:center; gap:.7rem 1rem; flex-wrap:wrap;
   padding:.75rem 0; border-block:1px solid var(--line) }
@@ -871,19 +869,19 @@ html.home .fresh #status { min-width:8.5em }
   #navToggle { width:44px; padding:0; font-size:.75rem }
 }
 
-/* The approved Browse hero keeps the artwork decorative and clear of search. */
-html.home .hero { position:relative; display:flex; min-height:200px; padding:40px 24px 24px; overflow:hidden; isolation:isolate }
-html.home .hero-copy { max-width:55% }
-html.home .hero h1 { margin:0; color:var(--fg); font:700 clamp(2rem,4vw,3.5rem)/1.1 Inter,system-ui,sans-serif; letter-spacing:-.035em; text-transform:none }
-html.home .hero h1 span { color:var(--gold) }
-html.home .hero p { color:var(--muted); margin:12px 0 0; max-width:32rem }
-html.home #ornament { display:block; position:absolute; z-index:-1; inset:0 0 0 auto; width:58%; height:100%; mask-image:linear-gradient(90deg,transparent,#000 36%,#000 89%,transparent) }
+/* Keep the shared artwork decorative and clear of search. */
+html .hero { position:relative; display:flex; min-height:200px; padding:40px 24px 24px; overflow:hidden; isolation:isolate }
+html .hero-copy { max-width:55% }
+html .hero :is(h1,.hero-title) { margin:0; color:var(--fg); font:700 clamp(2rem,4vw,3.5rem)/1.1 Inter,system-ui,sans-serif; letter-spacing:-.035em; text-transform:none }
+html .hero :is(h1,.hero-title) span { color:var(--gold) }
+html .hero p { color:var(--muted); margin:12px 0 0; max-width:32rem }
+html #ornament { display:block; position:absolute; z-index:-1; inset:0 0 0 auto; width:58%; height:100%; mask-image:linear-gradient(90deg,transparent,#000 36%,#000 89%,transparent) }
 @media(max-width:600px) {
-  html.home .hero { min-height:150px; padding:24px 0 20px }
-  html.home .hero-copy { max-width:75% }
-  html.home #ornament { width:52%; height:70%; opacity:.48 }
+  html .hero { min-height:150px; padding:24px 0 20px }
+  html .hero-copy { max-width:75% }
+  html #ornament { width:52%; height:70%; opacity:.48 }
 }
-@media(forced-colors:active) { html.home #ornament { color:CanvasText; mask-image:none } }
+@media(forced-colors:active) { html #ornament { color:CanvasText; mask-image:none } }
 /* On every other view the shell's empty #status waits in the fresh line for
    the module to claim it; hidden here so the first paints match the settled
    line exactly, gap included. */
