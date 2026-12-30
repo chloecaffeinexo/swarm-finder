@@ -6,7 +6,6 @@ import { catalogueView } from '../lib/catalogue-view.mjs';
 import { identity, keepLastCounts } from '../lib/reported.mjs';
 import { FAMILY_GROUPS, legacyFamily, rankFamily } from '../lib/family.mjs';
 import { matches, huggingFaceCandidates, pirateFaceSearch, pfConfirm, KNOWN_GAPS } from '../lib/sources.mjs';
-import { tally, voteStore } from '../lib/votes.mjs';
 import { counts24, viewStore } from '../lib/viewcounts.mjs';
 import { suggestions } from '../lib/suggestions.mjs';
 import { readHistory, trend, atRiskStreak } from '../lib/history.mjs';
@@ -146,13 +145,12 @@ export default async function handler(req,res) {
     let rows=snapshotView(feeds).rows;
     const indexRows=rows;
     let partial=false;
-    const votes=await tally(voteStore(process.env.VERCEL ? getCache() : null)).catch(()=>({}));
     const views=await counts24(viewStore(process.env.VERCEL ? getCache() : null)).catch(()=>({}));
     if (opts.view==='worth-saving') {
       const sections={historic:[],ranking:[],needs:[]};
       for (const row of worth.rows) {
         const bucket=sections[row.section];
-        if (bucket) bucket.push({...row,votes:votes[row.repo] || null});
+        if (bucket) bucket.push({...row});
       }
       sections.historic.sort((a,b)=>a.order-b.order);
       sections.ranking.sort((a,b)=>(a.rank||99)-(b.rank||99));
@@ -264,7 +262,7 @@ export default async function handler(req,res) {
     const suggested=(q || opts.model || opts.owner) && !result.total ? suggestions(indexRows,q || opts.model || opts.owner) : [];
     const worthDownloads = new Map(worth.rows.filter(row=>row.repo && Number.isFinite(row.downloads)).map(row=>[row.repo.toLowerCase(),row.downloads]));
     for (const item of result.items) {
-      item.votes=votes[item.repo] || null;
+      // Voting permanently removed
       item.downloads=worthDownloads.get(item.repo.toLowerCase()) ?? null;
     }
     // At risk rows carry the seven-day direction, so a rescue can be aimed at

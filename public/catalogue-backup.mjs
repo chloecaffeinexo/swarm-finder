@@ -22,7 +22,7 @@ async function getBackup() {
 
 export async function savedCatalogue(params) {
   const opts = Object.fromEntries(new URLSearchParams(params));
-  if (opts.export || opts.related) throw Error('This action requires the catalogue API');
+  if (opts.related) throw Error('This action requires the catalogue API');
   if (!backup || Date.now()-backupAt>=900000) {
     backupAt=Date.now();
     backup=getBackup().catch(error=>{ backup=null; throw error; });
@@ -36,17 +36,17 @@ export async function savedCatalogue(params) {
   if (opts.view === 'sources') return shared;
   if (opts.view === 'worth-saving') {
     const worth=worthSavingView(feeds.worthsaving || {rows:[]});
-    for (const section of Object.values(worth.sections)) for (const item of section) item.votes={unavailable:true};
     return {...shared,...worth};
   }
   const fallbackSortChanged=(!opts.view || opts.view==='browse') && !opts.q && (!opts.sort || opts.sort==='views');
   if (fallbackSortChanged) { opts.sort='reportedSeeds'; opts.dir='desc'; }
+  if (opts.export === '1') opts.all = true;
   const result = catalogueView(rows, opts, now, lastFetch);
   if (opts.model && !result.items.length && !opts.q) {
     Object.assign(result, catalogueView(rows, {q:opts.model}, now, lastFetch));
   }
   const downloads=new Map((feeds.worthsaving?.rows || []).filter(row=>row.repo && Number.isFinite(row.downloads)).map(row=>[row.repo.toLowerCase(),row.downloads]));
-  for (const item of result.items) { item.votes={unavailable:true}; item.downloads=downloads.get(item.repo.toLowerCase()) ?? null; }
+  for (const item of result.items) { item.downloads=downloads.get(item.repo.toLowerCase()) ?? null; }
   const search = opts.q || opts.model || opts.owner;
   if (search && !result.total) result.suggestions = suggestions(rows, search);
   if (!opts.model && opts.q) for (const item of result.items) item.searchScope = opts.q;

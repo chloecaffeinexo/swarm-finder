@@ -1,0 +1,17 @@
+[Unit]
+Description=Swarm Finder Local Server (Static Edition + Query API + SQLite)
+After=network.target
+
+[Service]
+Type=simple
+User=swarmfinder
+WorkingDirectory=/opt/swarm-finder
+ExecStart=/usr/bin/node /opt/swarm-finder/tools/serve-local.mjs --store /var/lib/swarm-finder/editions-store --db /var/lib/swarm-finder/mutable.sqlite --port 8808
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=true
+ProtectSystem=strict
+ReadWritePaths=/var/lib/swarm-finder
+
+[Install]
+WantedBy=multi-user.target

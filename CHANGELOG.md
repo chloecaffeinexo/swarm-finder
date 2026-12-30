@@ -2,13 +2,17 @@
 
 Keep only the ten most recent entries. Move older entries to Backups/CHANGELOG-archive.md.
 
-## Unreleased · Daily catalogue updates
+## 30 December 2026 · Saved catalogue and independent hosting tools (v0.11.1)
 
 Catalogue checks target once a day. Pirate Face's batch endpoint refreshes
 matching known torrents; entries not rechecked stay available with their
 original timestamps. Historical Popular
 and At risk results remain labelled. The update time is shown in smaller text.
 The saved feeds and health checks allow for the daily schedule.
+
+Browser exports can use the saved catalogue during API outages and are marked partial. Voting has retired. The old endpoint returns HTTP 410.
+
+Independent editions add browser search, filtering and pagination, three themes, mobile source and download details, freshness warnings and recovery packages. The Linux collector checks known listings, retains the previous edition on failure, compresses private state and shares identical immutable files. Publication checks cover the complete file inventory.
 
 ## 27 December 2026 · Catalogue redesign (v0.11.0)
 

@@ -1,0 +1,11 @@
+[Unit]
+Description=Swarm Finder Daily Collection & Edition Build Timer
+
+[Timer]
+Unit=swarm-finder-daily.service
+OnCalendar=*-*-* 00:15:00 UTC
+Persistent=true
+RandomizedDelaySec=120
+
+[Install]
+WantedBy=timers.target

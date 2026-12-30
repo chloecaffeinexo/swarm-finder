@@ -36,7 +36,7 @@ test('Browse uses reported totals and shows unavailable downloads as unknown',()
   assert.match(html,/class="seed-signal"/);
   assert.match(html,/data-col="Downloads">–/);
   assert.match(html,/data-col="Get torrent"/);
-  assert.match(html,/data-col="Rate"/);
+  assert.doesNotMatch(html,/data-col="Rate"/);
   assert.doesNotMatch(html,/aria-expanded|class="expanded"/);
 });
 

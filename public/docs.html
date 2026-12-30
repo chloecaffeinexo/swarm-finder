@@ -130,14 +130,13 @@
   <code>X-RateLimit-Limit</code> and <code>X-RateLimit-Remaining</code>; a 429 carries
   <code>Retry-After</code>. The limit keys on the platform-set forwarded address, never a
   client-supplied header. Expensive catalogue requests also share a smaller processing
-  budget. If it is reached, the site can use a saved snapshot in the browser; rating totals
-  and viewing ranks that the snapshot does not contain are marked unavailable.
-  Rating controls remain available while the voting service is online.</p>
+  budget. If it is reached, the site can use a saved snapshot in the browser; viewing ranks are unavailable. Browser exports can use the saved catalogue and are marked partial.
+  Voting has been permanently removed (<code>/api/vote</code> returns HTTP 410 Gone).</p>
 
   <h2 id="catalog">Catalogue: <code>GET /api/catalog</code></h2>
   <p>The paginated catalogue, 50 models per page. Use <code>view=snapshot</code> to
   obtain the saved feeds as a gzip file for local processing; it is not an export of
-  current votes or viewing ranks. The browser uses this as a fallback when needed.</p>
+  live viewing ranks. The browser uses this as a fallback when needed.</p>
   <p>Parameters: <code>view</code>
   (<code>browse</code>, <code>popular</code>, <code>at-risk</code>, <code>worth-saving</code>),
   <code>page</code>, <code>q</code> (name, <code>owner/name</code>, or a 40/64-character
@@ -148,7 +147,7 @@
   <p>Each model item carries <code>repo</code>, <code>magnet</code>, <code>packs</code> (one per
   torrent, with per-pack <code>dht</code> estimates where fresh), <code>seeders</code>,
   <code>leechers</code>, <code>checked</code>, <code>stale</code>, <code>sizeBytes</code>,
-  <code>license</code>, <code>quant</code>, <code>votes</code> and <code>views</code>. A missing
+  <code>license</code>, <code>quant</code> and <code>views</code>. A missing
   or <code>null</code> field means unknown, never zero.</p>
   <p>Use <code>model=owner/name</code> for exact model selection before pagination, with optional
   <code>q</code> to retain the matching-torrent scope. <code>view=sources</code> returns source

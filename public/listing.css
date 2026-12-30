@@ -81,7 +81,6 @@ td:first-child,.model-page { white-space:normal; overflow-wrap:anywhere }
 .old,.alert,#warning { color:var(--alert); font-weight:600 }
 td small { display:block; color:var(--muted); font-size:.7rem }
 .rowButtons { display:flex; gap:.3rem; justify-content:flex-end; align-items:center }
-.votes { display:inline-flex; gap:.25rem }
 /* Row buttons shrink to the row, not the row to the buttons; the mobile block
    below restores touch sizes. */
 .rowButtons .copy,.rowButtons .btn { min-height:30px; padding:0 .5rem; font-size:.75rem }
@@ -99,7 +98,6 @@ td small { display:block; color:var(--muted); font-size:.7rem }
 .watchlist { display:flex; gap:.5rem; align-items:center; flex-wrap:wrap; margin-top:.3rem }
 .watchlist .watchCount { font:.78rem var(--mono); color:var(--muted); margin-right:auto }
 .watchlist button { min-height:30px; padding:0 .6rem; font-size:.75rem }
-.vote.mine { color:var(--gold); border-color:var(--gold) }
 .pick h2 { font:800 1.7rem/1.2 "Big Shoulders Display",Impact,sans-serif; text-transform:uppercase; margin:1.6rem 0 .2rem }
 .pick .credit { margin:.2rem 0 .6rem; font-size:.83rem; color:var(--muted) }
 .pick .empty { margin:.3rem 0 }
@@ -119,7 +117,6 @@ td small { display:block; color:var(--muted); font-size:.7rem }
 }
 .pick .identity .disclose { display:inline-flex; align-items:center; color:var(--fg); text-decoration:underline; text-underline-offset:.2em }
 .pick .identity .disclose:hover { color:var(--gold) }
-.pick td .votes { vertical-align:middle }
 @media(max-width:940px) {
   .pick table,.pick tbody { display:block }
   .pick thead { display:none }
@@ -129,9 +126,9 @@ td small { display:block; color:var(--muted); font-size:.7rem }
   .pick td::before { display:block; content:attr(data-col); font:500 .72rem/1.4 Inter,system-ui,sans-serif; color:var(--muted) }
   .pick td.identity { grid-column:1/-1; order:-1 }
   .pick td.identity::before { content:none }
-  .pick td[data-col="Get torrent"],.pick td[data-col="Rate"] { grid-column:span 3; white-space:normal }
+  .pick td[data-col="Get torrent"] { grid-column:span 3; white-space:normal }
   .pick td[data-col="Get torrent"] { grid-column:1 / span 3 }
-  .pick td[data-col="Get torrent"]::before,.pick td[data-col="Rate"]::before { margin-bottom:.25rem }
+  .pick td[data-col="Get torrent"]::before { margin-bottom:.25rem }
   .pick td .btn,.pick td button { min-height:40px }
   .pick td .icon { width:40px }
 }
@@ -147,7 +144,6 @@ td small { display:block; color:var(--muted); font-size:.7rem }
 .packblock > details > summary { padding-right:15rem }
 .packblock .rowButtons { position:absolute; top:.95rem; right:0 }
 .health { display:block; margin-left:1rem; font-weight:400; color:var(--fg) }
-.rating { display:flex; align-items:center; gap:.7rem; margin-top:.65rem }
 .meta .packs { color:var(--gold); white-space:nowrap }
 .disclose:focus-visible { outline-offset:0 }
 .report { grid-template-columns:1fr 1.15fr 1.6fr; align-items:start }
@@ -798,7 +794,6 @@ html.home .fresh #status { min-width:8.5em }
   .model-list th[data-col="Leechers"] { width:7% }
   .model-list th[data-col="Get torrent"] { width:10% }
   .model-list th[data-col="Watch"] { width:10% }
-  .model-list th[data-col="Rate"] { width:11% }
   .model-list td small { white-space:normal; overflow-wrap:anywhere }
 }
 #navToggle { display:none }
@@ -859,7 +854,6 @@ html.home .fresh #status { min-width:8.5em }
   .pick .model-list tr.entry td.identity { grid-column:1/-1 }
   .pick .model-list tr.entry td[data-col="Get torrent"] { grid-column:1 }
   .pick .model-list tr.entry td[data-col="Watch"] { grid-column:2 }
-  .pick .model-list tr.entry td[data-col="Rate"] { grid-column:1/-1 }
   .pick .model-list tr.entry td small { white-space:normal }
   .pick .model-list tr.entry .watch { min-height:44px }
 }
@@ -979,7 +973,6 @@ html:not(.home) .fresh > #status:first-child { display:none }
 
 @media (max-width:600px) {
   .pick .model-list tr.entry td[data-col="Watch"] { grid-column:1 }
-  .pick .model-list tr.entry td[data-col="Rate"] { grid-column:2 }
 }
 
 /* At-risk adds a real column, so reserve it space rather than squeezing it
@@ -998,7 +991,6 @@ html:not(.home) .fresh > #status:first-child { display:none }
   .model-list:has(th[data-col="Days at risk"]) th[data-col="Days at risk"] { width:9% }
   .model-list:has(th[data-col="Days at risk"]) th[data-col="Get torrent"] { width:15% }
   .model-list:has(th[data-col="Days at risk"]) th[data-col="Watch"] { width:10% }
-  .model-list:has(th[data-col="Days at risk"]) th[data-col="Rate"] { width:11% }
 }
 
 /* The approved tablet search stacks the field above two equal actions. */
@@ -1234,7 +1226,6 @@ html[data-theme="high-visibility"] .watchToggle[aria-pressed="true"] {
   #out .pick table:not(.model-list) tbody td { grid-column:span 1 }
   #out .pick table:not(.model-list) tbody td.identity,
   #out .pick table:not(.model-list) tbody td[data-col="Get torrent"],
-  #out .pick table:not(.model-list) tbody td[data-col="Rate"] { grid-column:1/-1 }
   #out .pick table:not(.model-list) td[data-col="Get torrent"]:has(a.icon[href^="magnet:"]) {
     display:flex; align-items:stretch; gap:8px;
   }

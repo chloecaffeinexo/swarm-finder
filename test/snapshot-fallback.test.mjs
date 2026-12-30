@@ -20,10 +20,10 @@ test('cold browser uses the live saved snapshot and labels unavailable data',asy
   const {savedCatalogue}=await import(moduleUrl+'#current');
   const browse=await savedCatalogue(new URLSearchParams({view:'browse',q:'org/model'}));
   assert.equal(browse.items[0].repo,'org/model');assert.equal(browse.items[0].downloads,123);
-  assert.deepEqual(browse.items[0].votes,{unavailable:true});assert.equal(browse.snapshotFallback,true);
+  assert.equal(browse.items[0].votes,undefined);assert.equal(browse.snapshotFallback,true);
   assert.equal(browse.lastFetch,now);assert.deepEqual(calls,['/api/catalog?view=snapshot']);
   const worth=await savedCatalogue(new URLSearchParams({view:'worth-saving'}));
-  assert.equal(worth.sections.historic[0].votes.unavailable,true);
+  assert.equal(worth.sections.historic[0].votes,undefined);
 });
 
 test('packaged snapshot is used if the current snapshot endpoint fails',async t=>{
@@ -34,4 +34,14 @@ test('packaged snapshot is used if the current snapshot endpoint fails',async t=
   assert.equal(result.items[0].repo,'org/model');assert.equal(result.mirror,true);
   assert.equal(result.fallbackSortChanged,true);
   assert.deepEqual(calls,['/api/catalog?view=snapshot','/catalogue-backup.json.gz']);
+});
+
+test('saved exports include all matching pages',async t=>{
+  const feeds=fixture(Date.now());
+  feeds.openface.rows=Array.from({length:65},(_,i)=>({...feeds.openface.rows[0],
+    repo:'org/model'+i,infohash:i.toString(16).padStart(40,'0')}));
+  t.mock.method(globalThis,'fetch',async()=>new Response(gzipSync(JSON.stringify(feeds))));
+  const {savedCatalogue}=await import(moduleUrl+'#export');
+  const result=await savedCatalogue(new URLSearchParams({view:'browse',q:'org',export:'1'}));
+  assert.equal(result.items.length,65);
 });

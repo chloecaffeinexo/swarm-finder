@@ -54,15 +54,8 @@ test('publisher marks use exact case-insensitive accounts and keep repacks neutr
   assert.match(qwen,/aria-hidden="true"/);
 });
 
-test('saved results retain rating controls without inventing zero counts',()=>{
-  const start=js.indexOf('function voteCell('),end=js.indexOf('function noteRate(',start);
-  const context=vm.createContext({myVotes:{},esc:String,count:value=>value == null ? '–' : String(value)});
-  vm.runInContext(js.slice(start,end),context);
-  const html=context.voteCell('org/model',{unavailable:true});
-  assert.equal((html.match(/data-rate=/g)||[]).length,2);
-  assert.match(html,/count unavailable/);
-  assert.match(html,/▲ –/);
-  assert.doesNotMatch(html,/▲ 0/);
+test('catalogue and model pages have no voting controls',()=>{
+  assert.doesNotMatch(js,/data-rate=|voteCell|\/api\/vote|sf-votes/);
 });
 
 test('catalogue requests serve cached results during Retry-After without another API call',async()=>{

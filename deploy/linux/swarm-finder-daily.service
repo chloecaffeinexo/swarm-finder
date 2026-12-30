@@ -1,0 +1,15 @@
+[Unit]
+Description=Swarm Finder Daily Collection and Edition Publication
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+User=swarmfinder
+WorkingDirectory=/opt/swarm-finder
+ExecStart=/usr/bin/node /opt/swarm-finder/tools/daily-collection.mjs --live --root /var/lib/swarm-finder/daily --store /var/lib/swarm-finder/editions-store --snapshot /var/lib/swarm-finder/initial-snapshot.json.gz
+TimeoutStartSec=130min
+UMask=0027
+NoNewPrivileges=true
+ProtectSystem=strict
+ReadWritePaths=/var/lib/swarm-finder

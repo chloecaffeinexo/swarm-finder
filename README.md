@@ -96,9 +96,7 @@ the site has one: Pirate Face and Hugging Face by repository, NostrFace by infoh
 AI Seedbank and Atomic Chat by listing, drforbin.ai through its browse search. OpenFace,
 Model Registry and LibreAGI publish no per-listing page, so those names link to the site.
 
-Open a model's page to vote under **Rate this model**. Worth saving shows votes inline. One
-rating per model per address per day, a ten-second wait between rating different models, and
-server-side rate and spam checks; the counts are anonymous and no account is needed.
+Voting has retired. The former endpoint returns HTTP 410 Gone.
 
 A pack reported smaller than 1 MiB is a stub or junk listing, not a model size, so it shows
 as unknown rather than in kilobytes, and Browse, Popular and At risk leave such packs out
@@ -238,14 +236,13 @@ The IQ2_S post and the current repository magnet have different hashes and are s
 
 The catalogue permits up to four uncached, expensive requests a minute and twelve
 an hour across visitors. Complete responses can be reused by Vercel's CDN for
-15 minutes, so cached counts and votes can lag. When this budget is exhausted,
+15 minutes, so cached counts can lag. When this budget is exhausted,
 the browser fetches a compressed saved snapshot and performs browsing, search,
-filtering and pagination locally. It shows the snapshot time; rating totals and viewing
+filtering and pagination locally. It shows the snapshot time; viewing
 ranks unavailable in the snapshot are labelled rather than invented. A packaged
 snapshot is the last fallback if the snapshot endpoint is unavailable. Search and
 model requests use saved catalogue data by default; API clients can request a live
-source lookup with `live=1` when capacity permits. Export-all and some live details
-still require the API. Cache eviction and concurrent instances
+source lookup with `live=1` when capacity permits. The browser can export all matching saved rows when the API is unavailable. These exports are marked partial. Related versions and live history still require the API. Cache eviction and concurrent instances
 can weaken the shared budget.
 
 The private Vercel Schedule emitted by `tools/build.mjs` targets daily. Hobby includes a
@@ -323,7 +320,7 @@ Every read endpoint (`/api/catalog`, `/api/dump`, `/api/history`, `/api/status`,
 `/api/visits` and the feeds)
 shares one per-address limit: 600 requests an hour and a 20-request burst window of 10 seconds.
 Responses carry `X-RateLimit-Limit` and `X-RateLimit-Remaining`; a 429 carries `Retry-After`.
-The vote and view endpoints have their own tighter limits. The limits key on the platform-set
+The view endpoint has its own tighter limits. The limits key on the platform-set
 forwarded address, never a client-supplied `x-forwarded-for` entry.
 
 ### `GET /api/catalog`
@@ -347,7 +344,7 @@ The paginated catalogue. Parameters:
 Each model item carries `repo`, `hash` (v1 infohash), `magnet`, `trackers`, `packs` (one entry
 per pack with its own hash and listings, and `dht` with `peers` and `at` when a fresh DHT
 estimate exists for that hash), `seeders`, `leechers`, `checked` (last observation
-time), `stale`, `sizeBytes`, `license`, `spec`, `quant`, `votes` and `views`. A missing or
+time), `stale`, `sizeBytes`, `license`, `spec`, `quant`, and `views`. A missing or
 `null` field means unknown, never zero. `worth-saving` returns `sections` and `meta` instead.
 Exports (`export=1`) carry the estimate as `dhtPeers` per row. The URL fields (`sites[].url`,
 `sites[].torrentUrl` and `sites[].magnet`) are raw upstream values: a consumer must check the
@@ -488,6 +485,14 @@ Publish each software update with a new package version, changelog entry and mat
 tag and release. Verify both [swarm.qcai.uk](https://swarm.qcai.uk/) and
 [swarm-finder.vercel.app](https://swarm-finder.vercel.app/) against the same production
 commit. Data refreshes update only the rolling mirror.
+
+## Independent saved editions
+
+Run `node tools/build-edition.mjs --snapshot data/release-fallback.json.gz --out <new-directory>` for a local preview. The resulting partial edition supports search, filters and pagination in the browser. It includes model pages, exports, three themes and freshness warnings. Serve the directory at the root of a static web server.
+
+The independent Linux collector in `tools/daily-collection.mjs` requires explicit `--live` to fetch sources. Its daily run checks prior listings, validates the new edition and retains the last accepted version on failure. The optional Linux units are in `deploy/linux`. The current Vercel deployment uses its existing daily refresh and packaged browser fallback.
+
+Keep the collector's state private. New ledgers and checkpoints use gzip and older JSON remains readable. Immutable staging files can share storage with the edition store. Use separate backups and plan disk capacity for retained editions. Run `node --test test/offline-suite/*.test.mjs` with the packaged snapshot or set `SF_SNAPSHOT_PATH` to a saved feed archive.
 
 ## Something not working?
 
