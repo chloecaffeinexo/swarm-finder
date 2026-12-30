@@ -2,6 +2,10 @@
 
 Keep only the ten most recent entries. Move older entries to Backups/CHANGELOG-archive.md.
 
+## 30 December 2026 · Voting endpoint fix (v0.11.2)
+
+The retired voting endpoint now returns HTTP 410 without loading static page assets.
+
 ## 30 December 2026 · Saved catalogue and independent hosting tools (v0.11.1)
 
 Catalogue checks target once a day. Pirate Face's batch endpoint refreshes
@@ -330,40 +334,4 @@ The site's public pages are now snapshot to the Wayback Machine every
 Tuesday at 03:00 UTC by a scheduled workflow, so the site stays viewable
 through the Internet Archive if it is ever down; a failed save fails the run
 and emails the repo owner.
-
-## 23 December 2026 · The deferred audit pass: model pages arrive whole, a modern touch-up, badges and closed disclosures (also v0.9.2)
-
-The accessibility and performance audit deferred from deploy day ran against the
-live site: Lighthouse mobile on home, model pages and Sources scored 100 for
-accessibility, SEO and best practices everywhere, but model pages measured a
-layout shift of 0.599 on a simulated phone, the whole listing popping in after a
-loading line once the catalogue answered. The server already held each model's
-item when it built the page, so the page now carries it as JSON beside the
-structured data and paints it immediately; the manual and five-minute refreshes
-still fetch live. Model pages measure 0.99 performance with zero shift, and the
-same reserves now hold the home page's loading state, intro line and pager
-steady from the first paint, so nothing above the results grows under a visitor.
-
-The screen-reader pass folded its findings in: the seven-day delta and the
-streak threshold on At risk rows are now read out as text instead of living
-only in hover tooltips, and the docs page's copy button announces its result.
-The verification summary a pack carries, previously a plain line inside its
-source details, wears the page's shared badge treatment — words first, a check
-or warning glyph echoing them, the status colours, a hairline edge — so a
-checked pack reads at a glance. It renders when the verification helper has
-actually checked a pack; none of today's packs carry one yet.
-
-The visual touch-up keeps the layout, the colours and every typeface and
-softens the dated edges: the search bar is one rounded card holding the field
-and the gold button, the results and Sources tables sit inside rounded bordered
-cards, row hover is a warm gold wash instead of the pixel dither, controls and
-the active nav tab pick up matching radius and washes, and everything eases in
-under a tenth of a second. Every expandable section now starts closed, opens
-only by choice and never remembers an open state; the PyroSoft Model Archive
-was measured and recorded as a non-feed (its magnets are differently packed
-copies of models already listed), and the README was restructured around it.
-
-The local dev server gained the parity it claimed: model names are decoded the
-way the deployed rewrite decodes them, and text responses are gzipped like the
-edge, so local timings and layout-shift readings match production.
 

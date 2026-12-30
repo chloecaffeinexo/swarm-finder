@@ -149,9 +149,9 @@ const FIXTURE_FEEDS = {
   },
 };
 
-test('public/openapi.json is valid OpenAPI 3.1 with documented v0.11.1 params, headers and refs', () => {
+test('public/openapi.json is valid OpenAPI 3.1 with documented v0.11.2 params, headers and refs', () => {
   assert.equal(spec.openapi, '3.1.0');
-  assert.equal(spec.info.version, '0.11.1');
+  assert.equal(spec.info.version, '0.11.2');
   assert.ok(spec.paths['/api/catalog']);
   assert.ok(spec.paths['/api/status']);
   assert.ok(spec.paths['/api/dump']);
