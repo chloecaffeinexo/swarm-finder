@@ -11,7 +11,7 @@ import { seedLedgerFromSnapshot } from '../../lib/collection-ledger.mjs';
 import { validateCandidateEdition } from '../../lib/publication-gate.mjs';
 import { createLocalServer } from '../../tools/serve-local.mjs';
 
-const snapshot = process.env.SF_SNAPSHOT_PATH || 'data/release-fallback.json.gz';
+const snapshot = [process.env.SF_SNAPSHOT_PATH, 'data/cloudflare-trial.json.gz'].find(p => p && existsSync(p));
 const original = JSON.parse(gunzipSync(readFileSync(snapshot)).toString());
 const feeds = {};
 let remaining = 8;

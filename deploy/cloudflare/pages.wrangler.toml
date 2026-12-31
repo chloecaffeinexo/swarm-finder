@@ -1,0 +1,18 @@
+# Template only for Cloudflare Pages Free (A$0, static-first edition).
+# Public browsing, filtering, model pages, alerts, feeds, exports, /api/status,
+# /api/visits and /refresh-status.json are served directly as static assets with
+# zero Function calls and zero D1 bindings required for public traffic.
+# If using Wrangler from the project root, copy this file there and change
+# pages_build_output_dir to "sf-cloudflare-pages". Dashboard settings can be used instead.
+name = "swarm-finder-cloudflare"
+pages_build_output_dir = "../../sf-cloudflare-pages"
+compatibility_date = "2025-09-01"
+compatibility_flags = ["nodejs_compat"]
+
+[vars]
+SF_CLOUDFLARE_ENV = "production"
+SF_CLOUDFLARE_PROFILE = "free"
+
+[env.preview.vars]
+SF_CLOUDFLARE_ENV = "preview"
+SF_CLOUDFLARE_PROFILE = "free"

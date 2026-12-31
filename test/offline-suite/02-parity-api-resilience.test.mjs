@@ -1,13 +1,13 @@
 // Offline verification suite — Part 2: Search Parity (>=100 queries), API & Exports,
 // Accessibility, Concurrency, Backup/Restore, and Complete Offline Operation.
-// Covers required tests 13 through 18 against the saved catalogue.
+// Covers required tests 13 through 18 against data/cloudflare-trial.json.gz.
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, mkdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { gunzipSync } from 'node:zlib';
 import { listing } from '../../lib/catalog.mjs';
 import { buildSearchIndex, querySearchIndex } from '../../lib/search-index.mjs';
@@ -19,7 +19,7 @@ import { createQueryApi } from '../../lib/query-api.mjs';
 import { createLocalServer } from '../../tools/serve-local.mjs';
 import { classifyFreshness } from '../../lib/freshness.mjs';
 
-const SNAPSHOT_PATH = process.env.SF_SNAPSHOT_PATH || 'data/release-fallback.json.gz';
+const SNAPSHOT_PATH = [process.env.SF_SNAPSHOT_PATH, 'data/cloudflare-trial.json.gz'].find(p => p && existsSync(p));
 const RUN_ROOT = join(tmpdir(), 'sf-test-runs', `suite02-${Date.now()}-${randomUUID().slice(0, 6)}`);
 mkdirSync(RUN_ROOT, { recursive: true });
 function freshDir(label) {
@@ -28,11 +28,28 @@ function freshDir(label) {
   return d;
 }
 
-const feeds = JSON.parse(gunzipSync(readFileSync(SNAPSHOT_PATH)).toString('utf8'));
+const snapshotBytes = readFileSync(SNAPSHOT_PATH);
+const snapshotSha256 = createHash('sha256').update(snapshotBytes).digest('hex');
+// Fixed fixture expectations keyed by snapshot SHA-256; newer snapshots are verified
+// against independent reference results from lib/catalog.mjs at the same simulated time.
+const KNOWN_FIXTURES = {
+  '39dec9f5193551307542281493dafc5c3cf892c82495c95b05b80c2eca352dbd': {
+    label: '2026-12-28',
+    browse: 3997,
+    groupedExport: 4008,
+    swarms: 5030,
+    sampleRepo: 'Qwen/Qwen2.5-7B-Instruct',
+  },
+};
+const fixtureExpectation = KNOWN_FIXTURES[snapshotSha256] || null;
+const feeds = JSON.parse(gunzipSync(snapshotBytes).toString('utf8'));
 const BOOKKEEPING = new Set(['worthsaving', 'hfmeta', 'family', 'pings']);
 const rows = Object.entries(feeds).filter(([k]) => !BOOKKEEPING.has(k)).flatMap(([, f]) => f.rows || []);
 const lastFetch = Math.max(0, ...Object.values(feeds).map(f => f.fetchedAt || 0));
 const FROZEN_NOW = lastFetch + 60_000;
+const REFERENCE_BROWSE = listing(rows, { view: 'browse' }, FROZEN_NOW);
+const REFERENCE_ALL = listing(rows, { all: true }, FROZEN_NOW);
+const SAMPLE_REPO = fixtureExpectation?.sampleRepo || REFERENCE_BROWSE.items[0]?.repo || 'Qwen/Qwen2.5-7B-Instruct';
 
 // Build one full production-scale edition from current.gz (with ALL static model HTML pages!)
 const fullEdDir = join(freshDir('full-ed'), 'ed-2026-12-28-partial');
@@ -64,14 +81,22 @@ test('Test 13: Search parity across >= 100 representative queries at frozen time
     worthSavingRows: feeds.worthsaving?.rows || [],
   });
 
-  // Verify counting rules preserved
-  const browseRef = listing(rows, { view: 'browse' }, FROZEN_NOW);
+  // Verify counting rules preserved against independent reference results and fixture-specific totals
+  const browseRef = REFERENCE_BROWSE;
+  const allRef = REFERENCE_ALL;
   const browseIdx = querySearchIndex(idx, { view: 'browse' });
-  assert.ok(browseRef.total > 0);
+  const allIdx = querySearchIndex(idx, { all: true });
   assert.equal(browseIdx.total, browseRef.total);
   assert.equal(browseIdx.swarms, browseRef.swarms);
-  const allIdx = querySearchIndex(idx, { all: true });
-  assert.equal(allIdx.total, listing(rows, {all:true}, FROZEN_NOW).total);
+  assert.equal(allIdx.total, allRef.total);
+  assert.equal(allIdx.swarms, allRef.swarms);
+  if (fixtureExpectation) {
+    assert.equal(browseRef.total, fixtureExpectation.browse);
+    assert.equal(browseIdx.total, fixtureExpectation.browse);
+    assert.equal(browseIdx.swarms, fixtureExpectation.swarms);
+    assert.equal(allRef.total, fixtureExpectation.groupedExport);
+    assert.equal(allIdx.total, fixtureExpectation.groupedExport);
+  }
 
   const searchTerms = [
     'qwen', 'llama', 'mistral', 'gemma', 'deepseek', 'phi', 'whisper', 'flux', 'sdxl', 'codellama',
@@ -194,28 +219,31 @@ test('Test 14: Full API, export parity, retired voting (410), unified 26h/48h fr
   assert.equal(f49.severity, 'warning_prominent');
 
   // History fallback when mutable DB is unavailable
-  const histRes = apiNoDb.handleRequest({ method: 'GET', path: '/api/history', query: { repo: 'Qwen/Qwen2.5-7B-Instruct' } }, FROZEN_NOW);
+  const histRes = apiNoDb.handleRequest({ method: 'GET', path: '/api/history', query: { repo: SAMPLE_REPO } }, FROZEN_NOW);
   assert.equal(histRes.status, 200);
   const hist = JSON.parse(histRes.body);
   assert.equal(hist.source, 'saved_edition_fallback');
   assert.equal(hist.days.length, 1);
 
   // Model detail & related versions
-  const modelRes = apiNoDb.handleRequest({ method: 'GET', path: '/api/catalog', query: { model: 'Qwen/Qwen2.5-7B-Instruct' } }, FROZEN_NOW);
+  const modelRes = apiNoDb.handleRequest({ method: 'GET', path: '/api/catalog', query: { model: SAMPLE_REPO } }, FROZEN_NOW);
   assert.equal(modelRes.status, 200);
   const modelBody = JSON.parse(modelRes.body);
-  assert.equal(modelBody.item.repo, 'Qwen/Qwen2.5-7B-Instruct');
+  assert.equal(modelBody.item.repo, SAMPLE_REPO);
   assert.ok(modelBody.item.packs.length >= 1);
 
   // JSON & CSV exports
   const jsonExp = apiNoDb.handleRequest({ method: 'GET', path: '/api/catalog', query: { export: '1', format: 'json' } }, FROZEN_NOW);
   assert.equal(jsonExp.status, 200);
-  assert.equal(JSON.parse(jsonExp.body).total, listing(rows, {all:true}, FROZEN_NOW).total);
+  const jsonTotal = JSON.parse(jsonExp.body).total;
+  assert.equal(jsonTotal, REFERENCE_ALL.total);
+  if (fixtureExpectation) assert.equal(jsonTotal, fixtureExpectation.groupedExport);
 
   const csvExp = apiNoDb.handleRequest({ method: 'GET', path: '/api/catalog', query: { export: '1', format: 'csv' } }, FROZEN_NOW);
   assert.equal(csvExp.status, 200);
   const csvLines = csvExp.body.trim().split('\n');
-  assert.equal(csvLines.length, 1 + JSON.parse(jsonExp.body).total);
+  assert.equal(csvLines.length, REFERENCE_ALL.total + 1); // header + grouped items
+  if (fixtureExpectation) assert.equal(csvLines.length, fixtureExpectation.groupedExport + 1);
 });
 
 test('Test 15: Accessibility, responsive layout, static limits (<20k files, <25 MiB) & zero vendor dependency', () => {

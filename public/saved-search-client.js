@@ -259,6 +259,7 @@
       try { localStorage.setItem('sf-watch',JSON.stringify([...set])); }
       catch { status.textContent='Your browser could not save the watchlist.'; return; }
       sync();
+      document.dispatchEvent(new Event('sf-watch-changed'));
       if (current.get('watched') === '1') run(current,{historyMode:'none'});
     });
     return b;
@@ -433,6 +434,7 @@
       list.forEach(x=>w.add(x.trim())); packs.forEach(x=>p.add(x.trim().toLowerCase()));
       localStorage.setItem('sf-watch',JSON.stringify([...w]));
       localStorage.setItem('sf-watch-packs',JSON.stringify([...p]));
+      document.dispatchEvent(new Event('sf-watch-changed'));
       run(current,{historyMode:'replace'});
     } catch { status.textContent='Could not import that watchlist.'; }
   });

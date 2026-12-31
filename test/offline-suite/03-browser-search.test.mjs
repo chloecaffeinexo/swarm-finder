@@ -10,7 +10,7 @@ import {buildEdition,buildRecoveryPackage} from '../../lib/edition.mjs';
 import {listing} from '../../lib/catalog.mjs';
 import {BOOKKEEPING_FEEDS} from '../../lib/collection-ledger.mjs';
 
-const snapshot=process.env.SF_SNAPSHOT_PATH || 'data/release-fallback.json.gz';
+const snapshot=[process.env.SF_SNAPSHOT_PATH,'data/cloudflare-trial.json.gz'].find(p=>p&&existsSync(p));
 const feeds=JSON.parse(gunzipSync(readFileSync(snapshot)).toString('utf8'));
 const now=Math.max(...Object.values(feeds).map(f=>f.fetchedAt||0))+60000;
 const root=mkdtempSync(join(tmpdir(),'sf-browser-search-'));
