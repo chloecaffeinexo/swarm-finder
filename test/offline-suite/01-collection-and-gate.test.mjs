@@ -252,6 +252,31 @@ test('Test 4: Known Pirate Face repository outside discovery cursor is individua
   assert.equal(gate.ok, true);
 });
 
+test('An omitted tracker measurement can remain unknown without weakening identity checks', async () => {
+  const trackerAdapter = {
+    batchSize: 10,
+    async checkBatch() {
+      return { results: new Map([[H1, { seeders: 0, leechers: 2 }]]) };
+    },
+  };
+  const previousLedger = seedLedgerFromSnapshot(makeBaselineSnapshot(), { now: T0 });
+  const result = await runCollection({
+    windowId: '2026-12-31',
+    previousLedger,
+    sources: makeMockSources(),
+    trackerAdapter,
+    allowUnknownTrackerMeasurements: true,
+    stateDir: freshDir('tracker-gaps'),
+    clock: () => T1,
+  });
+  assert.equal(result.ledger.completeness, 'complete');
+  assert.equal(result.ledger.unresolved.length, 0);
+  assert.equal(result.feeds.opentrackr.partial, true);
+  assert.ok(result.feeds.opentrackr.unknown > 0);
+  assert.equal(result.feeds.opentrackr.rows.find(r => r.infohash === H1).seeders, 0);
+  assert.equal(result.feeds.opentrackr.rows.find(r => r.infohash === H2), undefined);
+});
+
 test('Test 5: Failed tracker batch blocks publication', async () => {
   const prevLedger = seedLedgerFromSnapshot(makeBaselineSnapshot(), { now: T0 });
   const col = await runCollection({

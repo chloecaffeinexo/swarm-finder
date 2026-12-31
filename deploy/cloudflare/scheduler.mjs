@@ -166,6 +166,10 @@ export async function triggerCloudflareBuild(env, {
     if (typeof now !== 'number' || !Number.isSafeInteger(now) || now < MIN_CLOCK_MS || now > MAX_CLOCK_MS) {
       stop('clock_invalid');
     }
+    if (env.SF_CLOUDFLARE_TRIAL_END_MS !== undefined) {
+      const end = integerSetting(env.SF_CLOUDFLARE_TRIAL_END_MS, 'SF_CLOUDFLARE_TRIAL_END_MS', MIN_CLOCK_MS, MAX_CLOCK_MS);
+      if (now >= end) return { status: 'trial_ended', triggered: false };
+    }
     day = utcDay(now);
     month = day.slice(0, 7);
 
@@ -175,9 +179,11 @@ export async function triggerCloudflareBuild(env, {
     let hook;
     try {
       hook = new URL(env.SF_CLOUDFLARE_DEPLOY_HOOK);
+      const currentPagesHook = /^\/client\/v4\/pages\/webhooks\/deploy_hooks\/[^/]+$/.test(hook.pathname);
+      const legacyPagesHook = /^\/client\/v4\/accounts\/[^/]+\/pages\/projects\/[^/]+\/deploy_hooks\/[^/]+$/.test(hook.pathname);
       if (hook.protocol !== 'https:' || hook.hostname !== 'api.cloudflare.com' ||
-          hook.username || hook.password || hook.search || hook.hash ||
-          !/^\/client\/v4\/accounts\/[^/]+\/pages\/projects\/[^/]+\/deploy_hooks\/[^/]+$/.test(hook.pathname)) {
+          hook.port || hook.username || hook.password || hook.search || hook.hash ||
+          (!currentPagesHook && !legacyPagesHook)) {
         throw new Error('Invalid hook');
       }
     } catch {

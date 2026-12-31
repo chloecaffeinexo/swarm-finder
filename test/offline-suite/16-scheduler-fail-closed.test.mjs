@@ -137,6 +137,19 @@ test('Scheduler baseline: a verified, reserved slot triggers exactly once and re
   assert.equal(rows[0].last_outcome, 'triggered');
 });
 
+test('The current Pages deploy hook works during the trial and the cutoff prevents any build', async () => {
+  const f = freshFiles();
+  const hook = hookCounter();
+  const env = envFor(openDb(f.collector), openDb(f.visitors), {
+    SF_CLOUDFLARE_DEPLOY_HOOK: 'https://api.cloudflare.com/client/v4/pages/webhooks/deploy_hooks/test-hook',
+    SF_CLOUDFLARE_TRIAL_END_MS: String(T0 + 1000),
+  });
+  assert.equal((await run(env, hook)).status, 'triggered');
+  const expired = await run(env, hook, { clock: () => T0 + 1000 });
+  assert.deepEqual(expired, { status: 'trial_ended', triggered: false });
+  assert.equal(hook.calls, 1);
+});
+
 test('Database read failure (capacity or control state) never triggers the hook', async () => {
   for (const pattern of [/FROM sf_scheduler_capacity/, /FROM sf_collector_objects/]) {
     const f = freshFiles();
